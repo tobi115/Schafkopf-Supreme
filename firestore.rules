@@ -1,5 +1,5 @@
 rules_version = '2';
-// Schafkopf Trainer – Sicherheitsregeln (Version 3: Stammtisch-Codes, dauerhafte Stammtische)
+// Schafkopf Trainer – Sicherheitsregeln (Version 4: Stammtisch-Name und gespeicherte Kasse)
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
@@ -104,7 +104,7 @@ service cloud.firestore {
       }
       allow read: if signedIn() && (resource == null || me() in resource.data.invited);
       allow create: if signedIn() && request.resource.data.host == me()
-        && request.resource.data.keys().hasOnly(['host','hostName','rules','rulesVer','seats','invited','accepted','left','members','beat','props','status','session','code','open','t'])
+        && request.resource.data.keys().hasOnly(['host','hostName','rules','rulesVer','seats','invited','accepted','left','members','beat','props','status','session','code','open','name','bal','games','t'])
         && request.resource.data.status == 'lobby'
         && request.resource.data.seats is list && request.resource.data.seats.size() == 4
         && request.resource.data.invited is list && request.resource.data.invited.size() <= 4
@@ -116,7 +116,8 @@ service cloud.firestore {
            && request.resource.data.host == resource.data.host
            && request.resource.data.invited.toSet().hasAll(resource.data.invited.toSet())
            && request.resource.data.invited.size() <= 12
-           && request.resource.data.status in ['lobby','play','closed'])
+           && request.resource.data.status in ['lobby','play','closed']
+           && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 30)))
         // Mitspieler: nur eigene Einträge (zusagen, bereit, online, Vorschlag, austreten)
         || (me() in resource.data.invited
            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['accepted','left','ready','beat','props','members'])
