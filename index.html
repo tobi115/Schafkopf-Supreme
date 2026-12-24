@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='2.0.2';</script>
+<script>var SK_VERSION='2.1.0';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -508,6 +508,20 @@ body.noanim #tour .tr-ring::after{opacity:.6}
 #tip.on{z-index:12}
 
 #namedlg .btn{justify-content:center;text-align:center}
+#namedlg .nd-priv{font-size:12px;color:#6b7a6e;margin:10px 0 0;line-height:1.4}
+
+/* Leistung auf Handy/Tablet: weniger teure Filter */
+@media (pointer:coarse){
+ #ov,#view{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ .card svg{filter:drop-shadow(0 2px 3px rgba(0,0,0,.32))}
+ .backs i,.backs i svg,.pile i{filter:none!important}
+ #hand .card.sel svg{filter:drop-shadow(0 0 6px rgba(242,193,78,.95))}
+ #hand .card.hint svg{filter:drop-shadow(0 0 7px #8fd3ff)}
+ #trick .card.tw svg{filter:drop-shadow(0 0 8px rgba(242,193,78,.9))}
+}
+.st-me{display:flex;align-items:center;gap:8px;background:#fff6d8;border:1px solid #f2c14e;border-radius:14px;padding:10px 12px;margin:6px 0 4px}
+.st-me div{flex:1}.st-me span{display:block;font-size:12px;color:#6b7a6e}.st-me b{font:800 22px ui-monospace,monospace;letter-spacing:3px;color:#1b5e3a}.st-me .btn{min-height:42px;padding:0 12px}
+.st-f i{position:relative}.st-f i.on::after{content:'';position:absolute;right:-2px;bottom:-2px;width:12px;height:12px;border-radius:50%;background:#2fbf5f;border:2px solid #fff}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="rr" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#fff4ec"/><rect width="7" height="7" fill="#b8323a"/><rect x="7" y="7" width="7" height="7" fill="#b8323a"/></pattern><pattern id="rg" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#f3f7ee"/><rect width="7" height="7" fill="#2f7d45"/><rect x="7" y="7" width="7" height="7" fill="#2f7d45"/></pattern><pattern id="rk" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#f4f8ff"/><rect width="7" height="7" fill="#3b7cc4"/><rect x="7" y="7" width="7" height="7" fill="#3b7cc4"/></pattern></defs></svg>
 <div id="app"><div id="rot"><div>📱↻<br>Bitte das Handy hochkant halten – der Trainer ist fürs Hochformat gebaut.</div></div>
@@ -1276,10 +1290,15 @@ function frCard(c){
  else for(const [x,y,f] of PIPS[r])o+=sym(s,50+(x-50)*.72,y,r===6?16:18,f);
  return o;
 }
+// Kartenbilder einmal als Blob-URL anlegen (statt jedes Mal ~40 KB Base64 im DOM) – spürbar flüssiger auf dem Handy
+const _imgURL={};
+function imgURL(set,key,b64){const k=set+key;if(_imgURL[k])return _imgURL[k];let u='data:image/jpeg;base64,'+b64;
+  try{if(typeof URL!=='undefined'&&URL.createObjectURL&&typeof atob==='function'){const bin=atob(b64),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);u=URL.createObjectURL(new Blob([a],{type:'image/jpeg'}));}}catch(e){}
+  return _imgURL[k]=u;}
 function chemCard(c){
  const s=c>>3,r=c&7,lab=['7','8','9','U','O','K','10','A'][r],col=['#2b6f86','#1a1a1a','#c8102e','#2f62b8'][s];
  const im=typeof CHEM_IMG!=='undefined'?CHEM_IMG[c]:'';
- let o=`<rect x="1" y="1" width="98" height="154" rx="7" fill="#fff"/><image href="data:image/jpeg;base64,${im}" xlink:href="data:image/jpeg;base64,${im}" x="3" y="2" width="94" height="152" preserveAspectRatio="xMidYMid meet"/>`;
+ let o=`<rect x="1" y="1" width="98" height="154" rx="7" fill="#fff"/><image href="${imgURL('c',c,im)}" xlink:href="${imgURL('c',c,im)}" x="3" y="2" width="94" height="152" preserveAspectRatio="xMidYMid meet"/>`;
  o+=mirror(`<rect x="4" y="4" width="21" height="37" rx="4" fill="#fff" stroke="${col}" stroke-width="1.4"/><text x="14.5" y="20" text-anchor="middle" font-size="${lab.length>1?13:16}" font-weight="800" font-family="Georgia,serif" fill="${col}">${lab}</text>`+sym(s,14.5,31.5,13));
  return o;
 }
@@ -1293,7 +1312,7 @@ const TSTACK={
 };
 function tradCard(c){
  const im=typeof TRAD_IMG!=='undefined'?TRAD_IMG[c]:'',w=87.2,x=(100-w)/2,id='trc'+c;
- return `<defs><clipPath id="${id}"><rect x="${x}" y="1" width="${w}" height="154" rx="7.5"/></clipPath></defs><rect x="${x}" y="1" width="${w}" height="154" rx="7.5" fill="#fff"/><image clip-path="url(#${id})" href="data:image/jpeg;base64,${im}" xlink:href="data:image/jpeg;base64,${im}" x="${x}" y="1" width="${w}" height="154" preserveAspectRatio="none"/><rect x="${x+.3}" y="1.3" width="${w-.6}" height="153.4" rx="7.2" fill="none" stroke="#bcbcbc" stroke-width=".7"/>`;
+ return `<defs><clipPath id="${id}"><rect x="${x}" y="1" width="${w}" height="154" rx="7.5"/></clipPath></defs><rect x="${x}" y="1" width="${w}" height="154" rx="7.5" fill="#fff"/><image clip-path="url(#${id})" href="${imgURL('t',c,im)}" xlink:href="${imgURL('t',c,im)}" x="${x}" y="1" width="${w}" height="154" preserveAspectRatio="none"/><rect x="${x+.3}" y="1.3" width="${w-.6}" height="153.4" rx="7.2" fill="none" stroke="#bcbcbc" stroke-width=".7"/>`;
 }
 function cardSVG(c){
  const key=DECK+(SHOW_IDX?'i':'')+c;if(_cache[key])return _cache[key];
@@ -1313,7 +1332,13 @@ const mkCode=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=
 const MOCKUID=/[?&]mock=1/.test(location.search)?(sessionStorage.getItem('sk_mockuid')||(()=>{const u='u'+Math.random().toString(36).slice(2,10);sessionStorage.setItem('sk_mockuid',u);return u;})()):'';
 const PKEY='sk_prof'+(MOCKUID?'_'+MOCKUID:'');
 let PROF=lsGet(PKEY,null);
-function saveProf(){lsSet(PKEY,PROF);if(NET.ok&&PROF&&PROF.reg)NET.update('users/'+NET.uid,{name:PROF.name,avatar:PROF.avatar||'',stats:PROF.stats,lastSeen:Date.now()}).catch(()=>{});}
+function saveProf(){lsSet(PKEY,PROF);if(NET.ok&&PROF&&PROF.reg)NET.update('users/'+NET.uid,{stats:slimStats(PROF.stats),lastSeen:PROF.hideSeen?0:Date.now()}).catch(()=>{});}
+const slimStats=S=>{const o={};for(const k of ['games','wins','online','onlineWins','solos','solosWon','best'])o[k]=Math.max(0,Math.min(1e6,Math.round(+((S||{})[k])||0)));return o;};
+// Schimpfwörter-Filter für Namen (einfach, ergänzbar)
+const BADW=['arsch','fick','fotze','hure','nazi','hitler','wichs','schlampe','missgeburt','spast','neger','nutte','penis','vagina','sieg heil','hurensohn','idiot','depp','trottel'];
+const nameOk=v=>NAME_RE.test(v)&&!BADW.some(w=>v.toLowerCase().replace(/[^a-zäöüß]/g,'').includes(w.replace(/ /g,'')));
+// Missbrauchsschutz im Gerät (zusätzlich zu den Server-Regeln)
+const RL={};function rateOk(k,ms,msg){const t=Date.now();if(RL[k]&&t-RL[k]<ms){toast(msg||'Bitte kurz warten');return false;}RL[k]=t;return true;}
 function profStats(){if(!PROF)return null;PROF.stats=Object.assign({games:0,wins:0,money:0,online:0,onlineWins:0,solos:0,solosWon:0,streak:0,best:0,schneider:0,schwarz:0,since:Date.now()},PROF.stats||{});PROF.ach=PROF.ach||[];return PROF.stats;}
 const ACH=[
  ['first','Erstes Spiel','Dein erstes Spiel gespielt',S=>S.games>=1],
@@ -1338,13 +1363,13 @@ function avImg(p){if(p===0)return PROF&&PROF.avatar||'';if(ONL()){const a=(p+ONL
 function pickAvatar(){const i=document.createElement('input');i.type='file';i.accept='image/*';
   i.onchange=()=>{const f=i.files&&i.files[0];if(!f)return;const img=new Image(),u=URL.createObjectURL(f);
     img.onload=()=>{const S=160,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');const m=Math.min(img.width,img.height);
-      x.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,S,S);URL.revokeObjectURL(u);PROF.avatar=c.toDataURL('image/jpeg',.82);saveProf();renderProfile();try{renderSeats();}catch(e){}toast('Profilbild gespeichert','s');};
+      x.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,S,S);URL.revokeObjectURL(u);PROF.avatar=c.toDataURL('image/jpeg',.82);saveProf();if(NET.ok&&PROF.reg)NET.set('avatars/'+NET.uid,{img:PROF.avatar}).catch(e=>console.warn(e));renderProfile();try{renderSeats();}catch(e){}toast('Profilbild gespeichert','s');};
     img.onerror=()=>toast('Das Bild konnte nicht gelesen werden');img.src=u;};
   i.click();}
 
 // ===================== Netz-Schicht: Firebase oder lokale Simulation =====================
 // Firebase-Zugang: in der Datei firebase-config.js (window.SK_FIREBASE={apiKey:...,projectId:...}) – siehe ANLEITUNG.
-const NET={ok:false,busy:null,uid:null,kind:'',err:''};
+const NET={ok:false,busy:null,uid:null,kind:'',err:'',NOW:'__now__'};
 function netMode(){if(/[?&]mock=1/.test(location.search))return 'mock';if(window.SK_FIREBASE&&window.SK_FIREBASE.apiKey)return 'firebase';return '';}
 function netInit(){if(NET.ok)return Promise.resolve(true);if(NET.busy)return NET.busy;const m=netMode();
   if(!m){NET.err='Kein Server eingerichtet';return Promise.resolve(false);}
@@ -1364,6 +1389,9 @@ function mockInit(){const KEY='sk_mockdb';const ch=new BroadcastChannel('sk_mock
     update:async(p,patch)=>{const d=all();const o=d[p]||{};for(const k in patch)setPath(o,k,patch[k]);d[p]=o;put(d);changed();},
     create:async(p,v)=>{const d=all();if(d[p])return false;d[p]=v;put(d);changed();return true;},
     del:async p=>{const d=all();delete d[p];put(d);changed();},
+    batch:async ops=>{const d=all();const now=Date.now();const fix=v=>{const o={};for(const k in v)o[k]=v[k]===NET.NOW?now:v[k];return o;};
+      for(const x of ops){if(x.op==='create'&&d[x.path])throw new Error('exists');}
+      for(const x of ops){if(x.op==='delete')delete d[x.path];else if(x.op==='update'){const o=d[x.path]||{};const f=fix(x.data);for(const k in f)setPath(o,k,f[k]);d[x.path]=o;}else d[x.path]=fix(x.data);}put(d);changed();},
     listenDoc:(p,cb)=>{let last;const f=()=>{const s=JSON.stringify(all()[p]||null);if(s!==last){last=s;cb(JSON.parse(s));}};subs.push(f);f();return ()=>{const i=subs.indexOf(f);if(i>=0)subs.splice(i,1);};},
     listenWhere:(coll,field,op,val,cb)=>{let last;const f=()=>{const d=all();const r=kids(d,coll).map(p=>({id:p.slice(coll.length+1),...d[p]})).filter(x=>op==='=='?x[field]===val:Array.isArray(x[field])&&x[field].includes(val));const s=JSON.stringify(r);if(s!==last){last=s;cb(r);}};subs.push(f);f();return ()=>{const i=subs.indexOf(f);if(i>=0)subs.splice(i,1);};},
     listenColl:(coll,cb)=>{let last;const f=()=>{const d=all();const r=kids(d,coll).map(p=>({id:p.slice(coll.length+1),...d[p]}));const s=JSON.stringify(r);if(s!==last){last=s;cb(r);}};subs.push(f);f();return ()=>{const i=subs.indexOf(f);if(i>=0)subs.splice(i,1);};}});
@@ -1371,12 +1399,16 @@ function mockInit(){const KEY='sk_mockdb';const ch=new BroadcastChannel('sk_mock
 // ---- Firebase (Anmeldung anonym je Gerät, Daten in Firestore) ----
 async function fbInit(){const V='10.12.2',B='https://www.gstatic.com/firebasejs/'+V+'/';
   const [A,AU,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
-  const app=A.initializeApp(window.SK_FIREBASE);const auth=AU.getAuth(app);
+  const app=A.initializeApp(window.SK_FIREBASE);
+  if(window.SK_APPCHECK_KEY){try{const AC=await import(B+'firebase-app-check.js');AC.initializeAppCheck(app,{provider:new AC.ReCaptchaV3Provider(window.SK_APPCHECK_KEY),isTokenAutoRefreshEnabled:true});}catch(e){console.warn('AppCheck',e);}}
+  const auth=AU.getAuth(app);
   const cred=await new Promise((res,rej)=>{const un=AU.onAuthStateChanged(auth,u=>{if(u){un();res(u);}});AU.signInAnonymously(auth).catch(rej);});
   NET.uid=cred.uid;let db;try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache()});}catch(e){db=F.getFirestore(app);}
   const D=p=>F.doc(db,p);
   Object.assign(NET,{
-    get:async p=>{const s=await F.getDoc(D(p));return s.exists()?s.data():null;},
+    get:async p=>{try{const s=await F.getDoc(D(p));return s.exists()?s.data():null;}catch(e){return null;}},
+    batch:async ops=>{const b=F.writeBatch(db);const fix=v=>{const o={};for(const k in v)o[k]=v[k]===NET.NOW?F.serverTimestamp():v[k];return o;};
+      for(const x of ops){if(x.op==='delete')b.delete(D(x.path));else if(x.op==='update')b.set(D(x.path),fix(x.data),{merge:true});else b.set(D(x.path),fix(x.data));}await b.commit();},
     set:(p,v)=>F.setDoc(D(p),v),
     update:(p,patch)=>F.setDoc(D(p),Object.keys(patch).reduce((o,k)=>{const ps=k.split('.');let t=o;for(let i=0;i<ps.length-1;i++)t=t[ps[i]]=t[ps[i]]||{};t[ps[ps.length-1]]=patch[k];return o;},{}),{merge:true}),
     create:p=>v=>null,
@@ -1387,31 +1419,53 @@ async function fbInit(){const V='10.12.2',B='https://www.gstatic.com/firebasejs/
   NET.create=async(p,v)=>{try{return await F.runTransaction(db,async t=>{const s=await t.get(D(p));if(s.exists())return false;t.set(D(p),v);return true;});}catch(e){console.warn(e);return false;}};
 }
 // ---- Registrierung: eindeutiger Name + Spieler-ID ----
-async function netRegister(){if(!PROF||!NET.ok)return false;if(PROF.reg&&PROF.uid===NET.uid)return true;
+let REGP=null;function netRegister(){if(REGP)return REGP;REGP=netRegister0().finally(()=>{REGP=null;});return REGP;}
+async function netRegister0(){if(!PROF||!NET.ok)return false;if(PROF.reg&&PROF.uid===NET.uid)return true;
+  const ex=await NET.get('users/'+NET.uid);
+  if(ex&&ex.name){PROF.name=ex.name;PROF.code=ex.code;PROF.friends=ex.friends||[];PROF.blocked=ex.blocked||[];PROF.uid=NET.uid;PROF.reg=true;PROF.taken=false;lsSet(PKEY,PROF);return true;}
   const low=PROF.name.toLowerCase();const own=await NET.get('names/'+low);
   if(own&&own.uid!==NET.uid){PROF.taken=true;lsSet(PKEY,PROF);return false;}
-  if(!own&&!await NET.create('names/'+low,{uid:NET.uid})){PROF.taken=true;lsSet(PKEY,PROF);return false;}
-  for(let i=0;i<5;i++){const c=await NET.get('codes/'+PROF.code);if(c&&c.uid===NET.uid)break;if(!c&&await NET.create('codes/'+PROF.code,{uid:NET.uid}))break;PROF.code=mkCode();}
-  PROF.uid=NET.uid;PROF.reg=true;PROF.taken=false;profStats();
-  await NET.set('users/'+NET.uid,{name:PROF.name,code:PROF.code,avatar:PROF.avatar||'',stats:PROF.stats,friends:PROF.friends||[],lastSeen:Date.now()});lsSet(PKEY,PROF);return true;}
-async function netRename(nn){if(!NET.ok){PROF.name=nn;saveProf();return true;}const low=nn.toLowerCase(),old=PROF.name.toLowerCase();
-  if(low!==old){const ex=await NET.get('names/'+low);if(ex&&ex.uid!==NET.uid)return false;if(!ex&&!await NET.create('names/'+low,{uid:NET.uid}))return false;if(PROF.reg)NET.del('names/'+old).catch(()=>{});}
-  PROF.name=nn;PROF.taken=false;if(!PROF.reg)return netRegister();saveProf();return true;}
+  for(let i=0;i<5;i++){const c=await NET.get('codes/'+PROF.code);if(!c||c.uid===NET.uid)break;PROF.code=mkCode();}
+  profStats();
+  try{await NET.batch([{op:'set',path:'users/'+NET.uid,data:{name:PROF.name,code:PROF.code,stats:slimStats(PROF.stats),friends:PROF.friends||[],blocked:PROF.blocked||[],lastSeen:PROF.hideSeen?0:Date.now(),tName:NET.NOW}},
+    {op:'create',path:'names/'+low,data:{uid:NET.uid}},{op:'create',path:'codes/'+PROF.code,data:{uid:NET.uid}}]);}
+  catch(e){console.warn(e);PROF.taken=true;lsSet(PKEY,PROF);return false;}
+  if(PROF.avatar)NET.set('avatars/'+NET.uid,{img:PROF.avatar}).catch(()=>{});
+  PROF.uid=NET.uid;PROF.reg=true;PROF.taken=false;lsSet(PKEY,PROF);return true;}
+async function netRename(nn){if(!nameOk(nn))return false;if(!NET.ok||!PROF.reg){PROF.name=nn;PROF.taken=false;saveProf();if(NET.ok)return netRegister();return true;}
+  const low=nn.toLowerCase(),old=PROF.name.toLowerCase();if(low===old){PROF.name=nn;saveProf();return true;}
+  if(!rateOk('rename',60000,'Den Namen kannst du nur einmal pro Minute ändern'))return true;
+  const ex=await NET.get('names/'+low);if(ex&&ex.uid!==NET.uid)return false;
+  try{await NET.batch([{op:'create',path:'names/'+low,data:{uid:NET.uid}},{op:'delete',path:'names/'+old},{op:'update',path:'users/'+NET.uid,data:{name:nn,tName:NET.NOW}}]);}catch(e){console.warn(e);return false;}
+  PROF.name=nn;lsSet(PKEY,PROF);return true;}
+async function deleteProfile(){if(!confirm('Profil wirklich löschen? Name, Spieler-ID, Freunde, Profilbild und Statistik werden auf diesem Gerät und auf dem Server gelöscht. Das lässt sich nicht rückgängig machen.'))return;
+  if(NET.ok&&PROF&&PROF.reg){try{await NET.batch([{op:'delete',path:'names/'+PROF.name.toLowerCase()},{op:'delete',path:'codes/'+PROF.code},{op:'delete',path:'avatars/'+NET.uid},{op:'delete',path:'users/'+NET.uid}]);}catch(e){console.warn(e);toast('Löschen auf dem Server fehlgeschlagen – bitte mit Internet nochmal versuchen');return;}}
+  try{localStorage.removeItem(PKEY);localStorage.removeItem('sk_stat');}catch(e){}location.reload();}
 // ---- Freunde, Einladungen ----
 const SOC={reqIn:[],reqOut:[],friends:{},tables:[],unsub:[]};
 function onNetReady(){netRegister().then(ok=>{if(!ok){renderProfile();renderStammtisch();return;}
   for(const u of SOC.unsub)u();SOC.unsub=[];
-  SOC.unsub.push(NET.listenWhere('reqs','to','==',NET.uid,r=>{SOC.reqIn=r.filter(x=>x.status==='open');renderStammtisch();badgeOnline();}));
-  SOC.unsub.push(NET.listenWhere('reqs','from','==',NET.uid,r=>{SOC.reqOut=r;for(const x of r)if(x.status==='ok'&&!(PROF.friends||[]).includes(x.to)){PROF.friends=(PROF.friends||[]).concat(x.to);NET.update('users/'+NET.uid,{friends:PROF.friends});lsSet(PKEY,PROF);loadFriends();toast(esc(x.toName||'Ein Spieler')+' hat deine Freundschaftsanfrage angenommen','s');}renderStammtisch();}));
-  SOC.unsub.push(NET.listenWhere('tables','invited','array-contains',NET.uid,r=>{SOC.tables=r.filter(t=>t.status!=='closed'&&t.t>Date.now()-864e5);renderStammtisch();badgeOnline();if(ONLINE&&!ONLINE.playing)lobbyUpdate();}));
-  loadFriends();setInterval(()=>{if(PROF&&PROF.reg)NET.update('users/'+NET.uid,{lastSeen:Date.now()}).catch(()=>{});},60000);renderProfile();renderStammtisch();});}
-async function loadFriends(){for(const f of PROF.friends||[]){const u=await NET.get('users/'+f);if(u)SOC.friends[f]={uid:f,name:u.name,avatar:u.avatar||'',code:u.code,lastSeen:u.lastSeen||0,stats:u.stats||{}};}renderStammtisch();}
+  SOC.unsub.push(NET.listenWhere('reqs','to','==',NET.uid,r=>{SOC.reqIn=r.filter(x=>x.status==='open'&&!(PROF.blocked||[]).includes(x.from)).slice(0,30);renderStammtisch();badgeOnline();}));
+  SOC.unsub.push(NET.listenWhere('reqs','from','==',NET.uid,r=>{SOC.reqOut=r;for(const x of r)if(x.status==='ok'&&!(PROF.friends||[]).includes(x.to)){PROF.friends=(PROF.friends||[]).concat(x.to);NET.update('users/'+NET.uid,{friends:PROF.friends});lsSet(PKEY,PROF);loadFriends();toast('Spieler '+esc(x.toName||'')+' hat deine Freundschaftsanfrage angenommen','s');}renderStammtisch();}));
+  SOC.unsub.push(NET.listenWhere('tables','invited','array-contains',NET.uid,r=>{SOC.tables=r.filter(t=>t.status!=='closed'&&t.t>Date.now()-864e5&&(t.host===NET.uid||(PROF.friends||[]).includes(t.host))&&!(PROF.blocked||[]).includes(t.host)).slice(0,10);renderStammtisch();badgeOnline();if(ONLINE&&!ONLINE.playing)lobbyUpdate();}));
+  loadFriends();beat();setInterval(beat,60000);renderProfile();renderStammtisch();});}
+async function loadFriends(){for(const f of PROF.friends||[]){if((PROF.blocked||[]).includes(f))continue;const u=await NET.get('users/'+f);const a=await NET.get('avatars/'+f);
+  SOC.friends[f]={uid:f,name:u?u.name:(PROF.fnames||{})[f]||(SOC.friends[f]&&SOC.friends[f].name)||'Freund',avatar:a&&typeof a.img==='string'?a.img:'',code:u?u.code:'',lastSeen:u&&u.lastSeen||0,stats:u&&u.stats||{},pending:!u};}renderStammtisch();}
 async function addFriend(code){code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==6)return toast('Die Spieler-ID hat 6 Zeichen');
-  if(code===PROF.code)return toast('Das ist deine eigene ID 🙂');const c=await NET.get('codes/'+code);if(!c)return toast('Keinen Spieler mit dieser ID gefunden');
-  const u=await NET.get('users/'+c.uid);await NET.set('reqs/'+NET.uid+'_'+c.uid,{from:NET.uid,fromName:PROF.name,fromCode:PROF.code,to:c.uid,toName:u?u.name:'',status:'open',t:Date.now()});
-  toast('Freundschaftsanfrage an '+esc(u?u.name:code)+' gesendet','s');}
-async function answerReq(id,ok){const r=SOC.reqIn.find(x=>x.id===id);if(!r)return;await NET.update('reqs/'+id,{status:ok?'ok':'no'});
-  if(ok&&!(PROF.friends||[]).includes(r.from)){PROF.friends=(PROF.friends||[]).concat(r.from);await NET.update('users/'+NET.uid,{friends:PROF.friends});lsSet(PKEY,PROF);loadFriends();}}
+  if(code===PROF.code)return toast('Das ist deine eigene ID 🙂');
+  if(!rateOk('req',20000,'Bitte warte kurz, bevor du die nächste Anfrage schickst'))return;
+  if(SOC.reqOut.filter(r=>r.status==='open').length>=10)return toast('Du hast schon 10 offene Anfragen – warte, bis welche angenommen werden');
+  const c=await NET.get('codes/'+code);if(!c)return toast('Keinen Spieler mit dieser ID gefunden');
+  if((PROF.friends||[]).includes(c.uid))return toast('Ihr seid schon befreundet');
+  try{await NET.batch([{op:'set',path:'reqs/'+NET.uid+'_'+c.uid,data:{from:NET.uid,fromName:PROF.name,fromCode:PROF.code,to:c.uid,toName:code,status:'open',t:Date.now()}},{op:'update',path:'users/'+NET.uid,data:{lastReq:NET.NOW}}]);
+    toast('Freundschaftsanfrage an '+esc(code)+' gesendet','s');}catch(e){console.warn(e);toast('Anfrage nicht möglich – vielleicht zu schnell hintereinander oder blockiert');}}
+async function blockUser(uid,name){if(!confirm((name?esc(name):'Diesen Spieler')+' blockieren? Er kann dir dann keine Anfragen mehr schicken und wird aus deinen Freunden entfernt.'))return;
+  PROF.blocked=[...new Set((PROF.blocked||[]).concat(uid))].slice(-300);PROF.friends=(PROF.friends||[]).filter(f=>f!==uid);delete SOC.friends[uid];
+  await NET.update('users/'+NET.uid,{blocked:PROF.blocked,friends:PROF.friends}).catch(()=>{});const r=SOC.reqIn.find(x=>x.from===uid);if(r)NET.update('reqs/'+r.id,{status:'no'}).catch(()=>{});lsSet(PKEY,PROF);renderStammtisch();}
+async function removeFriend(uid,name){if(!confirm(esc(name||'Freund')+' aus deinen Freunden entfernen?'))return;PROF.friends=(PROF.friends||[]).filter(f=>f!==uid);delete SOC.friends[uid];
+  await NET.update('users/'+NET.uid,{friends:PROF.friends}).catch(()=>{});lsSet(PKEY,PROF);renderStammtisch();}
+async function answerReq(id,ok){const r=SOC.reqIn.find(x=>x.id===id);if(!r)return;if(ok&&(PROF.friends||[]).length>=200)return toast('Maximal 200 Freunde');await NET.update('reqs/'+id,{status:ok?'ok':'no'});
+  if(ok&&!(PROF.friends||[]).includes(r.from)){PROF.fnames=Object.assign(PROF.fnames||{},{[r.from]:r.fromName});PROF.friends=(PROF.friends||[]).concat(r.from);await NET.update('users/'+NET.uid,{friends:PROF.friends});lsSet(PKEY,PROF);loadFriends();}}
 function badgeOnline(){const n=SOC.reqIn.length+SOC.tables.filter(t=>t.host!==NET.uid&&!(t.accepted||{})[NET.uid]&&t.status==='lobby').length;const b=$('#bMenu');if(b)b.dataset.n=n||'';}
 
 // ===================== Stammtisch: Lobby und Spiel im Gleichschritt =====================
@@ -1420,10 +1474,10 @@ function badgeOnline(){const n=SOC.reqIn.length+SOC.tables.filter(t=>t.host!==NE
 let ONLINE=null;const ONL=()=>!!(ONLINE&&ONLINE.playing);
 function ONFAST(){return ONL()&&ONLINE.fastTo>ONLINE.idx;}
 const RULEKEYS=['variant','lauf','laufAb','bettel','fw','fg','tout','ramsch','klopf','kontra','cap','tar','toutF','unit','level','mix'];
-async function createTable(seatUids){const tid=NET.uid.slice(0,6)+Date.now().toString(36);const rules={};for(const k of RULEKEYS)rules[k]=cfg[k];
+async function createTable(seatUids){if(!rateOk('table',30000,'Bitte warte kurz, bevor du den nächsten Stammtisch gründest'))return;const tid=NET.uid.slice(0,6)+Date.now().toString(36);const rules={};for(const k of RULEKEYS)rules[k]=cfg[k];
   const seats=[{uid:NET.uid,name:PROF.name,avatar:PROF.avatar||''},null,null,null];const invited=[NET.uid];
   seatUids.forEach((u,i)=>{if(u){const f=SOC.friends[u];seats[i+1]={uid:u,name:f?f.name:'?',avatar:f?f.avatar:''};invited.push(u);}});
-  await NET.set('tables/'+tid,{host:NET.uid,hostName:PROF.name,rules,seats,invited,accepted:{[NET.uid]:true},status:'lobby',t:Date.now()});enterTable(tid);}
+  try{await NET.batch([{op:'set',path:'tables/'+tid,data:{host:NET.uid,hostName:PROF.name,rules,seats,invited,accepted:{[NET.uid]:true},left:{},status:'lobby',t:Date.now()}},{op:'update',path:'users/'+NET.uid,data:{lastTable:NET.NOW}}]);}catch(e){console.warn(e);return toast('Stammtisch konnte nicht angelegt werden – bitte gleich nochmal');}enterTable(tid);}
 function enterTable(tid){if(ONLINE&&ONLINE.tid!==tid)leaveTable(true);
   ONLINE={tid,doc:null,log:[],idx:0,fastTo:0,playing:false,me:0,host:false,waiters:[],dealer:-1,unsub:[],
     seatName(a){const s=this.seats[a];return s&&!s.bot?clean(s.name)||'Spieler':['Wirt','Sepp','Vroni','Hias'][a]+' 🤖';},
@@ -1483,11 +1537,11 @@ async function onRoundEnd(ctx){const O=ONLINE;if(O.host&&!onPeek())await onWrite
 function askName(cb,again){const T=document.createElement('div');T.id='namedlg';
   T.innerHTML=`<div class="nd"><div class="nd-logo">♣</div><h2>${again?'Name schon vergeben':'Servus!'}</h2><p>${again?'Diesen Spielernamen gibt es schon. Bitte wähle einen anderen.':'Wie sollen dich deine Mitspieler am Stammtisch nennen? Der Spielername ist eindeutig – jeden gibt es nur einmal.'}</p>
    <input id="ndIn" maxlength="16" autocomplete="nickname" placeholder="Spielername (3–16 Zeichen)" value="${esc(again&&PROF?PROF.name:'')}"><div id="ndErr" class="nd-err"></div>
-   <button class="btn pri" id="ndOk">Weiter</button></div>`;document.body.appendChild(T);const I=T.querySelector('#ndIn');setTimeout(()=>I.focus(),50);
-  const go=async()=>{const v=I.value.trim().replace(/\s+/g,' ');const E=T.querySelector('#ndErr');if(!NAME_RE.test(v)){E.textContent='Bitte 3–16 Zeichen: Buchstaben, Ziffern, Leerzeichen, - _ .';return;}
+   <button class="btn pri" id="ndOk">Weiter</button><p class="nd-priv">🔒 Kein Konto, keine E-Mail: Für den Online-Stammtisch speichert der Server nur deinen Spielernamen, deine Spieler-ID und deine Spielstatistik. Mehr unter Menü → Hilfe → Datenschutz.</p></div>`;document.body.appendChild(T);const I=T.querySelector('#ndIn');setTimeout(()=>I.focus(),50);
+  const go=async()=>{const v=I.value.trim().replace(/\s+/g,' ');const E=T.querySelector('#ndErr');if(!NAME_RE.test(v)){E.textContent='Bitte 3–16 Zeichen: Buchstaben, Ziffern, Leerzeichen, - _ .';return;}if(!nameOk(v)){E.textContent='Bitte wähle einen anderen Namen.';return;}
     T.querySelector('#ndOk').disabled=true;E.textContent='';
     if(!PROF)PROF={name:v,code:mkCode(),created:Date.now(),friends:[],ach:[]};
-    let ok=true;if(await netInit()){ok=await netRename(v);}else{PROF.name=v;}
+    let ok=true;if(await netInit()){ok=PROF.reg?await netRename(v):(PROF.name=v,await netRegister());}else{PROF.name=v;}
     T.querySelector('#ndOk').disabled=false;if(!ok){E.textContent='„'+v+'“ ist leider schon vergeben – probier einen anderen.';return;}
     profStats();saveProf();T.remove();cb&&cb();};
   T.querySelector('#ndOk').onclick=go;I.onkeydown=e=>{if(e.key==='Enter')go();};}
@@ -1503,13 +1557,19 @@ function renderProfile(){const B=$('#profBox');if(!B)return;if(!PROF){B.innerHTM
    <div><div class="pf-name">${esc(PROF.name)} <button class="lnk" id="pfRen">ändern</button></div>
    <div class="pf-id">Spieler-ID: <b>${esc(PROF.code)}</b> <button class="lnk" id="pfCopy">kopieren</button></div><div class="pf-srv">${srv}</div></div></div>
    <div class="pf-grid">${[['Spiele',S.games],['Gewonnen',rate+' %'],['Beste Serie',S.best],['Training-Kasse',euro(S.money)],['Einzelspiele',S.solosWon+' / '+S.solos],['Online-Spiele',S.online],['Analysiert',L.games||0],['Ø Note',avg]].map(([a,b])=>`<div><b>${b}</b><span>${a}</span></div>`).join('')}</div>
-   ${typeof statHTML==='function'?statHTML():''}
+   ${typeof statHTML==='function'?statHTML():''}${typeof loadStat==='function'&&loadStat().games?'<div class="seg" style="margin:6px 0 10px"><button id="pfStatR">Lernstand zurücksetzen</button></div>':''}
    <h3>Erfolge</h3><div class="pf-ach">${ACH.map(([k,t,d])=>`<div class="${(PROF.ach||[]).includes(k)?'on':''}" title="${esc(d)}"><i>🏅</i><b>${esc(t)}</b><span>${esc(d)}</span></div>`).join('')}</div>
    <h3>App</h3><div class="desc">Version ${esc(APP_VERSION)} · ${navigator.onLine?'Internet verfügbar':'offline – Üben und Analyse funktionieren trotzdem'}</div>
    <div class="seg" style="margin-top:8px"><button id="pfUpd">Nach Update suchen</button><button id="pfExp">Daten sichern</button><button id="pfImp">Daten laden</button></div>
-   <div class="desc" style="margin-top:6px">„Daten sichern“ speichert Profil, Lernstand, Kasse und Einstellungen als Datei – zum Übertragen auf ein neues Gerät.</div>`;
-  $('#pfAv').onclick=pickAvatar;
-  $('#pfRen').onclick=()=>{const v=prompt('Neuer Spielername (3–16 Zeichen):',PROF.name);if(v==null)return;const nn=v.trim().replace(/\s+/g,' ');if(!NAME_RE.test(nn))return toast('Bitte 3–16 Zeichen: Buchstaben, Ziffern, Leerzeichen, - _ .');
+   <div class="desc" style="margin-top:6px">„Daten sichern“ speichert Profil, Lernstand, Kasse und Einstellungen als Datei – zum Übertragen auf ein neues Gerät.</div>
+   <h3>Privatsphäre</h3>
+   <label class="tog"><input type="checkbox" id="pfSeen" ${PROF.hideSeen?'':'checked'}><span>„Zuletzt online“ anzeigen<small>Freunde sehen, wann du zuletzt in der App warst</small></span></label>
+   <div class="desc">Dein Profilbild sehen nur deine Freunde. Fremde finden dich nur über deine Spieler-ID und können dir höchstens eine Anfrage schicken.</div>
+   ${(PROF.blocked||[]).length?`<div class="desc">${PROF.blocked.length} Spieler blockiert · <button class="lnk" id="pfUnblock">alle Sperren aufheben</button></div>`:''}
+   <div class="seg" style="margin-top:10px"><button id="pfDel" style="color:#b3261e">Profil löschen</button></div>`;
+  $('#pfAv').onclick=pickAvatar;{const b=$('#pfStatR');if(b)b.onclick=()=>{if(!confirm('Lernstand (Noten und häufigste Fehler) wirklich zurücksetzen?'))return;try{localStorage.removeItem('sk_stat');}catch(e){}renderProfile();toast('Lernstand zurückgesetzt','s');};}
+  $('#pfSeen').onchange=e=>{PROF.hideSeen=!e.target.checked;saveProf();};$('#pfDel').onclick=deleteProfile;{const u=$('#pfUnblock');if(u)u.onclick=()=>{PROF.blocked=[];saveProf();if(NET.ok&&PROF.reg)NET.update('users/'+NET.uid,{blocked:[]}).catch(()=>{});renderProfile();};}
+  $('#pfRen').onclick=()=>{const v=prompt('Neuer Spielername (3–16 Zeichen):',PROF.name);if(v==null)return;const nn=v.trim().replace(/\s+/g,' ');if(!nameOk(nn))return toast('Bitte 3–16 Zeichen (Buchstaben, Ziffern, Leerzeichen, - _ .) und ein anständiger Name');
     netRename(nn).then(ok=>{if(!ok)toast('„'+esc(nn)+'“ ist schon vergeben');renderProfile();});};
   $('#pfCopy').onclick=()=>{try{navigator.clipboard.writeText(PROF.code);toast('Spieler-ID kopiert – schick sie deinen Freunden','s');}catch(e){toast('ID: '+PROF.code);}};
   $('#pfUpd').onclick=()=>checkUpdate(true);
@@ -1517,27 +1577,35 @@ function renderProfile(){const B=$('#profBox');if(!B)return;if(!PROF){B.innerHTM
   $('#pfImp').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='application/json,.json';i.onchange=()=>{const f=i.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!d||d.v!==1)throw 0;
     if(!confirm('Gespeicherte Daten laden? Dein aktuelles Profil auf diesem Gerät wird ersetzt.'))return;PROF=d.prof;lsSet(PKEY,PROF);if(d.cfg)lsSet('sk_cfg',d.cfg);if(d.bal)lsSet('sk_bal',d.bal);if(d.stat)lsSet('sk_stat',d.stat);location.reload();}).catch(()=>toast('Diese Datei passt nicht'));};i.click();};
 }
-function fmtSeen(t){const m=(Date.now()-t)/6e4;return m<3?'<span class="ok">● online</span>':m<60?Math.round(m)+' Min.':m<1440?Math.round(m/60)+' Std.':Math.round(m/1440)+' Tg.';}
+const isOn=t=>t&&Date.now()-t<150000;
+function fmtSeen(t){if(!t)return 'Status verborgen';const m=(Date.now()-t)/6e4;return isOn(t)?'<span class="ok">● jetzt online</span>':m<60?'vor '+Math.round(m)+' Min. online':m<1440?'vor '+Math.round(m/60)+' Std. online':'vor '+Math.round(m/1440)+' Tg. online';}
+function beat(){if(NET.ok&&PROF&&PROF.reg&&!PROF.hideSeen&&document.visibilityState==='visible')NET.update('users/'+NET.uid,{lastSeen:Date.now()}).catch(()=>{});}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){beat();if(NET.ok&&PROF&&PROF.reg)loadFriends();}});
+setInterval(()=>{if(NET.ok&&PROF&&PROF.reg&&document.visibilityState==='visible'&&$('#stBox')&&$('#ov').classList.contains('on')&&TAB==='stammtisch')loadFriends();},45000);
 function renderStammtisch(){const B=$('#stBox');if(!B)return;
   if(!netMode()){B.innerHTML=`<p class="desc"><b>Online-Stammtisch</b> – spiel mit echten Freunden. Diese Funktion gibt es in der installierten App, sobald der Server eingerichtet ist.</p>`;return;}
   if(!NET.ok){B.innerHTML=`<p class="desc">${NET.busy?'Verbinde mit dem Server …':'Keine Verbindung zum Server'+(NET.err?' ('+esc(NET.err)+')':'')+'.'}</p><div class="seg"><button id="stRetry">Erneut verbinden</button></div>`;const r=$('#stRetry');if(r)r.onclick=()=>netInit().then(renderStammtisch);if(!NET.busy)netInit().then(()=>renderStammtisch());return;}
   if(!PROF||!PROF.reg){B.innerHTML=`<p class="desc">${PROF&&PROF.taken?'Dein Spielername ist schon vergeben. Ändere ihn im Reiter <b>Profil</b>.':'Profil wird registriert …'}</p>`;return;}
   if(ONLINE&&!ONLINE.playing){B.innerHTML=lobbyHTML();bindLobby();return;}
-  const F=Object.values(SOC.friends).sort((a,b)=>b.lastSeen-a.lastSeen);
+  const F=Object.values(SOC.friends).sort((a,b)=>(isOn(b.lastSeen)-isOn(a.lastSeen))||(b.lastSeen-a.lastSeen));const nOn=F.filter(f=>isOn(f.lastSeen)).length;
   const inv=SOC.tables.filter(t=>t.status!=='closed');
-  let h='';
+  let h=`<div class="st-me"><div><span>Deine Spieler-ID</span><b>${esc(PROF.code)}</b></div><button class="btn lt" id="stCopy">Kopieren</button>${navigator.share?'<button class="btn pri" id="stShare">Teilen</button>':''}</div>`;
   if(inv.length)h+=`<h3>Einladungen & Stammtische</h3>`+inv.map(t=>{const mine=t.host===NET.uid,acc=(t.accepted||{})[NET.uid];return `<div class="st-row"><div><b>${esc(t.hostName)}s Stammtisch</b><span>${t.seats.filter(Boolean).map(s=>esc(s.name)).join(', ')} · ${t.status==='play'?'läuft':'wartet'}</span></div><button class="btn ${acc?'lt':'pri'}" data-tjoin="${esc(t.id)}">${mine||acc?'Öffnen':'Beitreten'}</button></div>`;}).join('');
-  if(SOC.reqIn.length)h+=`<h3>Freundschaftsanfragen</h3>`+SOC.reqIn.map(r=>`<div class="st-row"><div><b>${esc(r.fromName)}</b><span>ID ${esc(r.fromCode)}</span></div><div><button class="btn lt" data-rq="${esc(r.id)}" data-ok="0">Ablehnen</button> <button class="btn pri" data-rq="${esc(r.id)}" data-ok="1">Annehmen</button></div></div>`).join('');
+  if(SOC.reqIn.length)h+=`<h3>Freundschaftsanfragen</h3>`+SOC.reqIn.map(r=>`<div class="st-row"><div><b>${esc(r.fromName)}</b><span>ID ${esc(r.fromCode)} · <button class="lnk" data-block="${esc(r.from)}" data-n="${esc(r.fromName)}">blockieren</button></span></div><div><button class="btn lt" data-rq="${esc(r.id)}" data-ok="0">Ablehnen</button> <button class="btn pri" data-rq="${esc(r.id)}" data-ok="1">Annehmen</button></div></div>`).join('');
   h+=`<h3>Neuen Stammtisch gründen</h3><div class="desc">Du bist der <b>Spielmanager</b>: Es gelten deine Regeln aus den Reitern Spiel, Regeln und Tarif (Variante, Spielarten, Tarif, Klopfen, Kontra …). Tipps und Analyse sind am Stammtisch aus. Leere Plätze spielt der Computer (Stärke: deine Schwierigkeit).</div>`;
-  const opt=`<option value="">Computer</option>`+F.map(f=>`<option value="${esc(f.uid)}">${esc(f.name)}</option>`).join('');
+  const opt=`<option value="">Computer</option>`+F.filter(f=>!f.pending).map(f=>`<option value="${esc(f.uid)}">${esc(f.name)}</option>`).join('');
   h+=`<div class="st-seats">${['links','gegenüber','rechts'].map((w,i)=>`<label>${w}<select id="stS${i}">${opt}</select></label>`).join('')}</div><button class="btn pri" id="stCreate" style="width:100%;margin-top:8px">Stammtisch gründen & einladen</button>`;
-  h+=`<h3>Freunde</h3>`+(F.length?F.map(f=>`<div class="st-row"><div class="st-f"><i style="${f.avatar?`background-image:url(${f.avatar})`:''}">${f.avatar?'':esc((f.name||'?')[0])}</i><div><b>${esc(f.name)}</b><span>${fmtSeen(f.lastSeen)} · ${(f.stats&&f.stats.games)||0} Spiele</span></div></div></div>`).join(''):'<p class="desc">Noch keine Freunde. Schick deine Spieler-ID (Reiter Profil) an deine Mitspieler oder gib ihre ID hier ein.</p>');
+  h+=`<h3>Freunde${F.length?` <small style="font-weight:600;color:#1f8a4c">${nOn} online</small>`:''}</h3>`+(F.length?F.map(f=>`<div class="st-row"><div class="st-f"><i class="${isOn(f.lastSeen)?'on':''}" style="${f.avatar?`background-image:url(${f.avatar})`:''}">${f.avatar?'':esc((f.name||'?')[0])}</i><div><b>${esc(f.name)}</b><span>${f.pending?'wartet auf Bestätigung':(f.lastSeen?fmtSeen(f.lastSeen)+' · ':'')+((f.stats&&f.stats.games)||0)+' Spiele'}</span></div></div><button class="lnk" data-unf="${esc(f.uid)}" data-n="${esc(f.name)}">entfernen</button></div>`).join(''):'<p class="desc">Noch keine Freunde. Schick deine Spieler-ID (Reiter Profil) an deine Mitspieler oder gib ihre ID hier ein.</p>');
   h+=`<div class="st-add"><input id="stCode" maxlength="7" placeholder="Spieler-ID, z. B. K7QX2M" autocapitalize="characters"><button class="btn pri" id="stAdd">Anfrage senden</button></div>`;
   const out=SOC.reqOut.filter(r=>r.status==='open');if(out.length)h+=`<div class="desc">Offen: ${out.map(r=>esc(r.toName||'?')).join(', ')}</div>`;
   B.innerHTML=h;
   B.onclick=e=>{const j=e.target.closest('[data-tjoin]');if(j){const t=SOC.tables.find(x=>x.id===j.dataset.tjoin);if(!t)return;if(t.host===NET.uid||(t.accepted||{})[NET.uid])enterTable(t.id);else acceptTable(t.id);return;}
-    const q=e.target.closest('[data-rq]');if(q){answerReq(q.dataset.rq,q.dataset.ok==='1');return;}};
+    const q=e.target.closest('[data-rq]');if(q){q.disabled=true;answerReq(q.dataset.rq,q.dataset.ok==='1');return;}
+    const bl=e.target.closest('[data-block]');if(bl){blockUser(bl.dataset.block,bl.dataset.n);return;}const uf=e.target.closest('[data-unf]');if(uf){removeFriend(uf.dataset.unf,uf.dataset.n);return;}};
   $('#stAdd').onclick=()=>addFriend($('#stCode').value);
+  $('#stCopy').onclick=()=>{try{navigator.clipboard.writeText(PROF.code);toast('Spieler-ID kopiert','s');}catch(e){toast('Deine ID: '+esc(PROF.code));}};
+  {const sh=$('#stShare');if(sh)sh.onclick=()=>navigator.share({title:'Schafkopf Trainer',text:'Spiel mit mir Schafkopf! Meine Spieler-ID: '+PROF.code,url:location.origin+location.pathname}).catch(()=>{});}
+  $('#stCreate').disabled=false;
   $('#stCreate').onclick=()=>{const u=[0,1,2].map(i=>$('#stS'+i).value);const ch=u.filter(Boolean);if(new Set(ch).size!==ch.length)return toast('Jeden Freund nur auf einen Platz setzen');if(window.SKREAD)window.SKREAD();createTable(u);};
 }
 function lobbyHTML(){const O=ONLINE,d=O.doc;if(!d)return '<p class="desc">Lade Stammtisch …</p>';const acc=d.accepted||{};
@@ -3353,7 +3421,6 @@ function startScreen(){
    <section data-tab="spiel">
     <h3>Variante</h3>${seg('variant',[['short','Kurz','24 Karten, ab 9'],['long','Lang','32 Karten, mit 7 und 8']])}
     <h3>Schwierigkeit</h3>${seg('level',LEVELS.map((l,i)=>[i+1,String(i+1),l[0].replace('Fortgeschritten','Fortg.')]))}<div class="desc" id="lvd"></div>
-    ${statHTML()}${loadStat().games?'<div class="seg" style="margin:6px 0 10px"><button id="bStatR">Lernstand zurücksetzen</button></div>':''}
     <h3>Modus</h3>${seg('mode',MODES)}
     <h3>Kartengröße</h3>${seg('size',[[0,'Klein'],[1,'Normal'],[2,'Groß'],[3,'Riesig']])}
     <div class="szprev" aria-hidden="true">${[4,13,22,31].map(c=>`<div class="card">${cardSVG(c)}</div>`).join('')}</div>
@@ -3414,6 +3481,8 @@ function startScreen(){
     <h3>Analyse live oder danach?</h3><div class="desc"><b>Live:</b> kurzer Hinweis sofort, bei Fehlern kannst du zurücknehmen. <b>Danach:</b> ungestört spielen, ausführlicher Bericht am Ende. <b>Normal:</b> ohne Analyse.</div>
     <h3>Nach dem Spiel</h3><div class="desc">Kästchen antippen = Erklärung zu Klopfen (K), Ansage (A), Kontra (Ko) oder Stich 1–8; darunter steht, wer den Stich bekam. „Karten ansehen“ zeigt alle Blätter. Die Revue erzählt das Spiel nach. „Nochmal spielen als …“ = gleiche Karten, anderer Platz.</div>
     <h3>Kasse</h3><div class="desc">In der Abrechnung: erste Zahl = dieses Spiel, zweite = Kasse gesamt. Zurücksetzen im Reiter „Tarif“.</div>
+    <h3>Datenschutz</h3><div class="desc">Üben und Analyse laufen komplett auf deinem Gerät. Für den Online-Stammtisch meldet sich die App anonym an (ohne E-Mail, ohne Passwort) und speichert auf dem Server (Google Firebase, Rechenzentrum in Europa) nur: Spielername, Spieler-ID, Freundesliste, gesperrte Spieler, Spielstatistik, „zuletzt online“ (abschaltbar), dein Profilbild (nur für Freunde sichtbar) sowie die Züge eurer Stammtisch-Spiele. Profile sehen nur deine Freunde. Unter Profil → „Profil löschen“ entfernst du alle deine Daten vom Server. Hinweis: Am Stammtisch kennt jedes Gerät die Karten der Runde, damit es mitrechnen kann.</div>
+    <h3>Schutz vor Missbrauch</h3><div class="desc">Eindeutige, geprüfte Spielernamen · Freundschaftsanfragen höchstens alle 20 Sekunden und nur einmal pro Spieler · Spieler blockieren · Einladungen nur von Freunden · neue Stammtische höchstens alle 30 Sekunden · im Spiel darf jeder nur für seinen eigenen Platz ziehen.</div>
     <div class="seg" style="margin-top:12px"><button id="bIntro">Einführung nochmal zeigen</button></div>
    </section>
    ${typeof ONLINE!=='undefined'&&ONLINE&&!onl?'':running?(onl?'<button class="btn pri go" id="bBack">Weiterspielen</button>':'<button class="btn pri go" id="bBack">Weiterspielen</button><button class="btn lt go" id="bGo" style="margin-top:8px">Neues Spiel starten</button>'):'<button class="btn pri go" id="bGo">Karten geben</button>'}</div>`;
@@ -3438,7 +3507,7 @@ function startScreen(){
   $('#ov').onchange=()=>{read();info();pics();};
   $('#ov').oninput=e=>{if(e.target.id&&e.target.id.startsWith('t_')){read();info();}};
   $('#bTest').onclick=()=>{read();unlockAudio();setTimeout(()=>{const s=$('#aState');if(s)s.textContent=audioState();},600);setTimeout(()=>sfx('shuffle'),0);setTimeout(()=>sfx('card'),2700);setTimeout(()=>sfx('card'),3150);setTimeout(()=>sfx('collect'),3800);setTimeout(()=>sfx('klopf'),4700);};
-  $('#bReset').onclick=()=>{if(!confirm('Kasse wirklich auf 0 setzen?'))return;bal=[0,0,0,0];save();$('#bReset').textContent='Kasse zurückgesetzt';};{const bi=$('#bIntro');if(bi)bi.onclick=()=>{try{localStorage.removeItem('sk_intro2');}catch(_){}showIntro();};const bs=$('#bStatR');if(bs)bs.onclick=()=>{try{localStorage.removeItem('sk_stat');}catch(e){}bs.textContent='Lernstand zurückgesetzt';};}
+  $('#bReset').onclick=()=>{if(!confirm('Kasse wirklich auf 0 setzen?'))return;bal=[0,0,0,0];save();$('#bReset').textContent='Kasse zurückgesetzt';};{const bi=$('#bIntro');if(bi)bi.onclick=()=>{try{localStorage.removeItem('sk_intro2');}catch(_){}showIntro();};}
   {const lt=$('#bLeaveT');if(lt)lt.onclick=()=>{if(confirm('Stammtisch wirklich verlassen?'))leaveTable();};}
   if($('#bGo'))$('#bGo').onclick=()=>{if(running&&!confirm('Laufendes Spiel abbrechen und neu geben?'))return;read();$('#ov').classList.remove('on');newLoop();};
   const back=()=>{read();$('#ov').classList.remove('on');$('#ov').onclick=null;sizeCards();renderSeats();renderHand(waitingCard);if(st)gameBanner();};

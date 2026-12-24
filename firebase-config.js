@@ -7,3 +7,6 @@ window.SK_FIREBASE = {
   messagingSenderId: "698032579720",
   appId: "1:698032579720:web:fdcf70abdc5cd9a2a92b3d"
 };
+
+// Optional (empfohlen): reCAPTCHA-v3-Websiteschlüssel für Firebase App Check – siehe ANLEITUNG.md
+window.SK_APPCHECK_KEY = null;

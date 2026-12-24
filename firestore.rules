@@ -1,38 +1,113 @@
 rules_version = '2';
+// Schafkopf Trainer – Sicherheitsregeln (Version 2: Schutz vor Missbrauch)
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function me() { return request.auth.uid; }
-    // Eindeutige Spielernamen und Spieler-IDs: nur anlegen, nie überschreiben; löschen nur durch den Besitzer
+    function userDoc(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function okName(n) { return n is string && n.matches('^[A-Za-zÄÖÜäöüß0-9 _.\\-]{3,16}$'); }
+    // Zeitstempel-Feld darf nur auf "jetzt" gesetzt werden, und frühestens nach `secs` Sekunden erneut
+    function stamped(f, secs) {
+      return request.resource.data.get(f, null) == resource.data.get(f, null) ||
+        (request.resource.data.get(f, null) == request.time &&
+         (resource.data.get(f, null) == null || resource.data.get(f, null) < request.time - duration.value(secs, 's')));
+    }
+
+    // Eindeutige Spielernamen: nur anlegen (nie überschreiben), und nur passend zum eigenen Profil
     match /names/{name} {
       allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.uid == me() && name.size() <= 16;
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == me()
+        && getAfter(userDoc(me())).data.name.lower() == name;
       allow delete: if signedIn() && resource.data.uid == me();
     }
+    // Spieler-IDs: nur die eigene, nur anlegen
     match /codes/{code} {
       allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.uid == me();
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == me()
+        && code.matches('^[A-Z2-9]{6}$')
+        && getAfter(userDoc(me())).data.code == code;
+      allow delete: if signedIn() && resource.data.uid == me();
     }
-    // Profile: jeder darf lesen (Freundesliste), nur der Besitzer schreibt
+    // Profile: sehen nur man selbst und Freunde; schreiben nur der Besitzer, mit festen Feldern und Größen
     match /users/{uid} {
-      allow read: if signedIn();
-      allow write: if signedIn() && uid == me();
+      function validUser() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['name','code','stats','friends','blocked','lastSeen','tName','lastReq','lastTable'])
+          && okName(d.name) && d.code is string && d.code.size() == 6
+          && d.stats is map && d.stats.size() <= 12
+          && d.friends is list && d.friends.size() <= 200
+          && d.get('blocked', []) is list && d.get('blocked', []).size() <= 300
+          && d.lastSeen is number;
+      }
+      allow read: if signedIn() && (uid == me() || me() in resource.data.friends);
+      allow create: if signedIn() && uid == me() && validUser()
+        && request.resource.data.tName == request.time
+        && !('lastReq' in request.resource.data) && !('lastTable' in request.resource.data);
+      allow update: if signedIn() && uid == me() && validUser()
+        && request.resource.data.code == resource.data.code
+        && (request.resource.data.name == resource.data.name || request.resource.data.tName == request.time)
+        && stamped('tName', 60) && stamped('lastReq', 20) && stamped('lastTable', 30);
+      allow delete: if signedIn() && uid == me();
     }
-    // Freundschaftsanfragen
+    // Profilbilder: nur für Freunde sichtbar, klein und nur JPEG
+    match /avatars/{uid} {
+      allow read: if signedIn() && (uid == me() || me() in get(userDoc(uid)).data.friends);
+      allow write: if signedIn() && uid == me()
+        && request.resource.data.keys().hasOnly(['img'])
+        && request.resource.data.img is string && request.resource.data.img.size() < 40000
+        && request.resource.data.img.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$');
+      allow delete: if signedIn() && uid == me();
+    }
+    // Freundschaftsanfragen: eine je Paar, höchstens alle 20 s, nicht an Leute, die dich blockiert haben
     match /reqs/{id} {
+      function validReq() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['from','fromName','fromCode','to','toName','status','t'])
+          && d.from == me() && id == me() + '_' + d.to && d.to != me()
+          && okName(d.fromName) && d.fromCode is string && d.fromCode.size() == 6
+          && d.toName is string && d.toName.size() <= 16 && d.status == 'open' && d.t is number
+          && !(me() in get(userDoc(d.to)).data.get('blocked', []))
+          && getAfter(userDoc(me())).data.get('lastReq', null) == request.time;
+      }
       allow read: if signedIn() && (resource.data.from == me() || resource.data.to == me());
-      allow create: if signedIn() && request.resource.data.from == me();
-      allow update: if signedIn() && (resource.data.to == me() || (resource.data.from == me() && request.resource.data.status == 'open'));
+      allow create: if signedIn() && validReq();
+      allow update: if signedIn() && (
+        (resource.data.to == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+           && request.resource.data.status in ['ok','no'])
+        || (resource.data.from == me() && resource.data.status == 'no' && validReq()));
+      allow delete: if signedIn() && (resource.data.from == me() || resource.data.to == me());
     }
-    // Stammtische: lesen und mitspielen nur Eingeladene; Regeln/Plätze ändert nur der Spielmanager
+    // Stammtische: nur mit eigenen Freunden, höchstens alle 30 s ein neuer; Regeln/Plätze ändert nur der Spielmanager
     match /tables/{tid} {
+      function tbl() { return get(/databases/$(database)/documents/tables/$(tid)).data; }
       allow read: if signedIn() && me() in resource.data.invited;
-      allow create: if signedIn() && request.resource.data.host == me();
-      allow update: if signedIn() && (resource.data.host == me() ||
-        (me() in resource.data.invited && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['accepted','left'])));
+      allow create: if signedIn() && request.resource.data.host == me()
+        && request.resource.data.keys().hasOnly(['host','hostName','rules','seats','invited','accepted','left','status','t'])
+        && request.resource.data.status == 'lobby'
+        && request.resource.data.seats is list && request.resource.data.seats.size() == 4
+        && request.resource.data.invited is list && request.resource.data.invited.size() <= 4
+        && request.resource.data.invited.toSet().difference(get(userDoc(me())).data.friends.toSet().union([me()].toSet())).size() == 0
+        && getAfter(userDoc(me())).data.get('lastTable', null) == request.time;
+      allow update: if signedIn() && (
+        (resource.data.host == me()
+           && request.resource.data.host == resource.data.host
+           && request.resource.data.invited == resource.data.invited
+           && request.resource.data.status in ['lobby','play','closed'])
+        || (me() in resource.data.invited
+           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['accepted','left'])
+           && request.resource.data.get('accepted', {}).diff(resource.data.get('accepted', {})).affectedKeys().hasOnly([me()])
+           && request.resource.data.get('left', {}).diff(resource.data.get('left', {})).affectedKeys().hasOnly([me()])));
+      // Spielprotokoll: nur Eingeladene, nur für den eigenen Platz (der Spielmanager auch für Computer-Plätze), nie ändern
       match /log/{seq} {
-        allow read: if signedIn() && me() in get(/databases/$(database)/documents/tables/$(tid)).data.invited;
-        allow create: if signedIn() && me() in get(/databases/$(database)/documents/tables/$(tid)).data.invited;
+        allow read: if signedIn() && me() in tbl().invited;
+        allow create: if signedIn() && seq.matches('^[0-9]{6}$')
+          && me() in tbl().invited && tbl().status == 'play'
+          && request.resource.data.keys().hasOnly(['a','k','v'])
+          && request.resource.data.a is int && request.resource.data.a >= 0 && request.resource.data.a <= 3
+          && request.resource.data.k in ['deal','klopf','bid','kontra','re','card','next']
+          && (tbl().host == me() || (tbl().seats[request.resource.data.a] != null && tbl().seats[request.resource.data.a].uid == me()));
       }
     }
   }

@@ -88,6 +88,14 @@ Danach startet „Schafkopf“ wie jede andere App, im Vollbild und auch offline
 - **Ablauf:** Jedes Gerät rechnet dasselbe Spiel. Übertragen werden nur die Entscheidungen, also Karte, Ansage, Klopfen, Kontra und Re. Das spart Daten und läuft flüssig.
 - **Wiedereinstieg:** Wer die App kurz schließt, öffnet Menü → Online → den Stammtisch. Das Spiel wird bis zum aktuellen Stand nachgespielt.
 
+### Schutz vor Missbrauch (eingebaut)
+- Spielernamen eindeutig, 3–16 Zeichen, einfacher Schimpfwort-Filter; Namensänderung höchstens 1× pro Minute.
+- Freundschaftsanfragen höchstens alle 20 Sekunden, nur eine pro Spieler, max. 10 offene; Spieler **blockieren** möglich – Blockierte können dir nichts mehr schicken.
+- Profile, Statistik und „zuletzt online“ sehen nur Freunde; Profilbilder nur Freunde (max. 40 KB, nur JPEG).
+- Stammtische nur mit eigenen Freunden, höchstens alle 30 Sekunden ein neuer; im Spiel darf jeder nur für seinen eigenen Platz ziehen (der Spielmanager zusätzlich für die Computer).
+- Alles wird **auf dem Server** durch die Regeln in `firestore.rules` geprüft – ein manipuliertes Gerät kommt nicht daran vorbei.
+- „Profil löschen“ (Reiter Profil) entfernt alle eigenen Daten vom Server.
+
 ### Gut zu wissen
 - **Ein Profil je Gerät.** Mit Menü → Profil → **Daten sichern** bzw. **Daten laden** ziehst du Profil, Lernstand, Kasse und Einstellungen auf ein neues Gerät um.
 - **Kein Schutz gegen Schummeln.** Damit jedes Gerät das Spiel selbst rechnen kann, kennt es alle Karten der Runde. Für Freundesrunden ist das in Ordnung. Wer technisch tief einsteigt, könnte fremde Karten auslesen.
