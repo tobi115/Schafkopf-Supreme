@@ -96,7 +96,8 @@ service cloud.firestore {
            && request.resource.data.invited == resource.data.invited
            && request.resource.data.status in ['lobby','play','closed'])
         || (me() in resource.data.invited
-           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['accepted','left'])
+           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['accepted','left','ready'])
+           && request.resource.data.get('ready', {}).diff(resource.data.get('ready', {})).affectedKeys().hasOnly([me()])
            && request.resource.data.get('accepted', {}).diff(resource.data.get('accepted', {})).affectedKeys().hasOnly([me()])
            && request.resource.data.get('left', {}).diff(resource.data.get('left', {})).affectedKeys().hasOnly([me()])));
       // Spielprotokoll: nur Eingeladene, nur für den eigenen Platz (der Spielmanager auch für Computer-Plätze), nie ändern
