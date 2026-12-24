@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='2.2.0';</script>
+<script>var SK_VERSION='2.2.1';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -529,6 +529,8 @@ body.noanim #tour .tr-ring::after{opacity:.6}
 .rd-rules.lb{background:#fff;border:1px solid #e2d8c0;border-radius:12px;padding:2px 10px}
 .rd-seats{margin:6px 0}.rd-s{display:flex;justify-content:space-between;font-size:14px;padding:3px 0}.rd-s small{color:#6b7a6e}
 .rd-b{display:flex;gap:8px;margin-top:8px}.rd-b .btn{flex:1;min-height:46px;justify-content:center}.rd-b .btn:disabled{opacity:.55}
+#namedlg input,.st-add input,.st-seats select,#ov input[type=text],#ov input:not([type]),#ov select{color:#1f2a22!important;-webkit-text-fill-color:#1f2a22;caret-color:#1b5e3a;background:#fff!important}
+#namedlg input::placeholder,.st-add input::placeholder{color:#8a948c;-webkit-text-fill-color:#8a948c;opacity:1}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="rr" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#fff4ec"/><rect width="7" height="7" fill="#b8323a"/><rect x="7" y="7" width="7" height="7" fill="#b8323a"/></pattern><pattern id="rg" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#f3f7ee"/><rect width="7" height="7" fill="#2f7d45"/><rect x="7" y="7" width="7" height="7" fill="#2f7d45"/></pattern><pattern id="rk" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#f4f8ff"/><rect width="7" height="7" fill="#3b7cc4"/><rect x="7" y="7" width="7" height="7" fill="#3b7cc4"/></pattern></defs></svg>
 <div id="app"><div id="rot"><div>📱↻<br>Bitte das Handy hochkant halten – der Trainer ist fürs Hochformat gebaut.</div></div>
@@ -1498,14 +1500,14 @@ function enterTable(tid){if(ONLINE&&ONLINE.tid!==tid)leaveTable(true);
     for(const w of ONLINE.waiters.slice())w();}));
   ONLINE.unsub.push(NET.listenColl('tables/'+tid+'/log',L=>{if(!ONLINE||ONLINE.tid!==tid)return;ONLINE.log=L;for(const w of ONLINE.waiters.slice())w();}));
   TAB='stammtisch';if(!$('#ov').classList.contains('on'))startScreen();else lobbyUpdate();}
-async function acceptTable(tid){await NET.update('tables/'+tid,{['accepted.'+NET.uid]:true});enterTable(tid);}
+async function acceptTable(tid){try{await NET.update('tables/'+tid,{['accepted.'+NET.uid]:true});}catch(e){return rejMsg(e);}enterTable(tid);}
 function leaveTable(silent){if(!ONLINE)return;const O=ONLINE;for(const u of O.unsub)u();
   if(O.doc&&O.doc.status!=='closed'){if(O.host)NET.update('tables/'+O.tid,{status:'closed'}).catch(()=>{});else NET.update('tables/'+O.tid,{['left.'+NET.uid]:true}).catch(()=>{});}
   const was=O.playing;ONLINE=null;hideReady();if(was){if(CTX)CTX.dead=true;CTX=null;pending=null;restoreLocal(O);try{st=null;R=null;$('#trick').innerHTML='';renderHand(null);setNames();renderSeats();banner('','');}catch(e){}}
   if(!silent)toast('Stammtisch verlassen');startScreen();}
 function restoreLocal(O){if(O.savedCfg){const keep={};for(const k in cfg)if(!RULEKEYS.includes(k)&&!['mode','open','lucky','talk'].includes(k))keep[k]=cfg[k];cfg=Object.assign(O.savedCfg,keep);try{localStorage.setItem('sk_cfg',JSON.stringify(cfg));}catch(e){}}bal=lsGet('sk_bal',[0,0,0,0]);setNames();}
 async function startTable(){if(!ONLINE||!ONLINE.host)return;const d=ONLINE.doc;const acc=d.accepted||{};
-  const seats=d.seats.map((s,i)=>i===0||s&&acc[s.uid]?s:null);await NET.update('tables/'+ONLINE.tid,{status:'play',seats,started:Date.now()});}
+  const seats=d.seats.map((s,i)=>i===0||s&&acc[s.uid]?s:null);try{await NET.update('tables/'+ONLINE.tid,{status:'play',seats,started:Date.now()});}catch(e){rejMsg(e);const b=$('#lbStart');if(b)b.disabled=false;}}
 function startOnlineGame(){const O=ONLINE;O.playing=true;O.savedCfg=JSON.parse(JSON.stringify(cfg));
   Object.assign(cfg,JSON.parse(JSON.stringify(O.doc.rules||{})),{mode:'off',open:false,lucky:false,talk:false});O.phase='ready';
   bal=lsGet('sk_tbal_'+O.tid+'_'+NET.uid,[0,0,0,0]);
@@ -1521,7 +1523,7 @@ function onPeek(){return ONLINE.log[ONLINE.idx]||null;}
 function onWaitEntry(ctx,ok){return new Promise((res,rej)=>{const O=ONLINE;const chk=()=>{if(ctx.dead||!ONLINE||ONLINE!==O){done();rej('abort');return;}const e=O.log[O.idx];if(e){done();res(e);return;}if(ok&&ok()){done();res(null);}};
   const done=()=>{const i=O.waiters.indexOf(chk);if(i>=0)O.waiters.splice(i,1);};O.waiters.push(chk);chk();});}
 async function onWrite(e){const O=ONLINE,seq=O.log.length;const id=String(seq).padStart(6,'0');
-  try{if(NET.kind==='mock'){const ok=await NET.create('tables/'+O.tid+'/log/'+id,e);if(!ok)console.warn('schon vorhanden',id);}else await NET.set('tables/'+O.tid+'/log/'+id,e);}catch(err){console.warn('Protokoll',id,err);}}
+  try{if(NET.kind==='mock'){const ok=await NET.create('tables/'+O.tid+'/log/'+id,e);if(!ok)console.warn('schon vorhanden',id);}else await NET.set('tables/'+O.tid+'/log/'+id,e);}catch(err){if(!O.log[seq])rejMsg(err);}}
 function onTake(e,a,k){const O=ONLINE;if(e.a!==a||e.k!==k){console.warn('Abweichung im Protokoll',e,a,k);toast('Verbindung durcheinander – bitte Stammtisch neu betreten');throw new Error('desync');}O.idx++;return e.v;}
 // ---- Bereit-Runde vor jedem Geben: Regeln sehen, bestätigen; Spielmanager gibt erst, wenn alle bereit sind ----
 function curRules(){const r={};for(const k of RULEKEYS)r[k]=cfg[k];return JSON.parse(JSON.stringify(r));}
@@ -1533,11 +1535,12 @@ function rulesLines(R){R=R||{};const T=R.tar||{};const u=R.unit==='pts'?'Punkte'
    ['Verdoppeln bis',['unbegrenzt','×4','×8'][R.cap||0]],['Wenn keiner spielt',R.ramsch?'Ramsch':'Zamschmeißen'],['Computer-Stärke',String(R.level||3)]];}
 function rulesDiff(a,b){const A=rulesLines(a),B=rulesLines(b);return B.filter((x,i)=>!A[i]||A[i][1]!==x[1]).map(x=>x[0]);}
 const rv=()=>ONLINE&&ONLINE.doc?ONLINE.doc.rulesVer||0:0;
-function isReady(uid){const d=ONLINE.doc;return !!d&&(d.host===uid||(d.ready||{})[uid]===rv());}
+function isReady(uid){const d=ONLINE.doc;return !!d&&(d.host===uid||(d.accepted||{})[uid]===rv()+1||(d.ready||{})[uid]===rv());}
+const rejMsg=e=>{console.warn(e);toast('Der Server hat das abgelehnt – bitte die Firebase-Regeln aktualisieren (Anleitung) und erneut versuchen','',5000);};
 function allReady(){return ONLINE.seats.every(s=>s.bot||isReady(s.uid));}
 let RTO=null;function onRulesEdited(){if(!ONLINE||!ONLINE.host)return;if(ONLINE.playing&&ONLINE.phase!=='ready')return;clearTimeout(RTO);RTO=setTimeout(pushRules,500);}
 async function pushRules(){const O=ONLINE;if(!O||!O.host||!O.doc)return;const r=curRules();if(JSON.stringify(r)===JSON.stringify(O.doc.rules||{}))return;
-  await NET.update('tables/'+O.tid,{rules:r,rulesVer:rv()+1}).catch(e=>console.warn(e));toast('Regeln geändert – deine Mitspieler müssen neu bestätigen','s');}
+  await NET.update('tables/'+O.tid,{rules:r,rulesVer:rv()+1}).catch(rejMsg);toast('Regeln geändert – deine Mitspieler müssen neu bestätigen','s');}
 function readyCheck(){const O=ONLINE;if(!O||!O.doc||O.host)return;const v=rv();
   if(O.seenVer!==undefined&&v!==O.seenVer){const ch=rulesDiff(O.seenRules,O.doc.rules);O.changed=ch.length?ch:['Regeln'];O.seenVer=v;O.seenRules=O.doc.rules;
     if(O.phase==='ready'||!O.playing){toast('⚠️ Der Spielmanager hat die Regeln geändert: '+esc(O.changed.join(', '))+' – bitte prüfen und neu bestätigen','',5000);try{sfx('turn');}catch(e){}}}
@@ -1556,8 +1559,8 @@ function renderReady(){const O=ONLINE;if(!O||!O.doc||O.phase!=='ready'){hideRead
   p.onclick=e=>{const b=e.target.closest('[data-rd]');if(!b)return;const a=b.dataset.rd;
     if(a==='rules'){TAB='regeln';startScreen();return;}
     if(a==='go'){if(!allReady())return;O.go=true;for(const w of O.waiters.slice())w();return;}
-    if(a==='ready'){O.changed=null;O.seenVer=rv();O.seenRules=d.rules;NET.update('tables/'+O.tid,{['ready.'+NET.uid]:rv()}).catch(e=>console.warn(e));b.disabled=true;return;}
-    if(a==='unready'){NET.update('tables/'+O.tid,{['ready.'+NET.uid]:-1}).catch(()=>{});b.disabled=true;}};}
+    if(a==='ready'){O.changed=null;O.seenVer=rv();O.seenRules=d.rules;b.disabled=true;NET.update('tables/'+O.tid,{['accepted.'+NET.uid]:rv()+1}).catch(e=>{b.disabled=false;rejMsg(e);});return;}
+    if(a==='unready'){b.disabled=true;NET.update('tables/'+O.tid,{['accepted.'+NET.uid]:true}).catch(e=>{b.disabled=false;rejMsg(e);});}};}
 async function onDeal(ctx){const O=ONLINE;O.rounds=(O.rounds||0);
   if(!onPeek()){O.phase='ready';O.go=false;$('#trick').innerHTML='';try{st=null;R=null;setNames();renderSeats();renderHand(null);gamePill();}catch(e){console.warn(e);}banner(O.host?'Bereit-Runde':'Bitte bestätigen',O.host?'Warte, bis alle bereit sind':'Lies die Regeln und tippe auf „Bereit“');renderReady();
     if(O.host){await new Promise((res,rej)=>{const chk=()=>{if(ctx.dead||ONLINE!==O){done();rej('abort');return;}renderReady();if(O.go&&allReady()){done();res();}};const done=()=>{const i=O.waiters.indexOf(chk);if(i>=0)O.waiters.splice(i,1);};O.waiters.push(chk);chk();});
