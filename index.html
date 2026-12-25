@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='2.4.0';</script>
+<script>var SK_VERSION='2.4.1';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -2314,10 +2314,17 @@ async function createTable(seatUids,withFriend){if(!NET.ok)return offlineHint(tr
   const seats=[{uid:NET.uid,name:PROF.name,avatar:PROF.avatar||''},null,null,null];const invited=[NET.uid];
   (seatUids||[]).forEach((u,i)=>{if(u){const f=SOC.friends[u];seats[i+1]={uid:u,name:f?f.name:'?',avatar:f?f.avatar:''};invited.push(u);}});
   let code='';for(let i=0;i<4;i++){code=mkCode();if(!await NET.get('tcodes/'+code))break;}
-  try{await NET.batch([{op:'set',path:'tables/'+tid,data:{host:NET.uid,hostName:PROF.name,rules,rulesVer:0,seats,invited,accepted:{[NET.uid]:true},left:{},members:{},beat:{[NET.uid]:Date.now()},props:{},status:'lobby',session:0,code,open:true,name:PROF.name+'s Stammtisch',bal:{},games:0,t:Date.now()}},
-     {op:'update',path:'users/'+NET.uid,data:{lastTable:NET.NOW}},{op:'set',path:'tcodes/'+code,data:{tid,host:NET.uid,hostName:PROF.name}}]);}
-  catch(e){console.warn(e);return toast('Stammtisch konnte nicht angelegt werden – bitte gleich nochmal','',4000);}
+  const base={host:NET.uid,hostName:PROF.name,rules,rulesVer:0,seats,invited,accepted:{[NET.uid]:true},left:{},members:{},beat:{[NET.uid]:Date.now()},props:{},status:'lobby',session:0,code,open:true,t:Date.now()};
+  const extra={name:PROF.name+'s Stammtisch',bal:{},games:0};
+  const ops=d=>[{op:'set',path:'tables/'+tid,data:d},{op:'update',path:'users/'+NET.uid,data:{lastTable:NET.NOW}},{op:'set',path:'tcodes/'+code,data:{tid,host:NET.uid,hostName:PROF.name}}];
+  let ok=false,err=null;
+  // 1. Versuch: aktuelles Format; 2. Versuch: Format für ältere Firebase-Regeln (Name/Kasse werden danach nachgetragen)
+  for(const d of [Object.assign({},base,extra),base]){try{await NET.batch(ops(d));ok=true;if(d===base)NET.update('tables/'+tid,extra).catch(()=>{});break;}catch(e){console.warn(e);err=e;if(!(e&&e.code==='permission-denied'))break;}}
+  if(!ok){RL.table=0;
+    if(err&&err.code==='permission-denied')return rulesHint();
+    return toast(navigator.onLine?'Stammtisch konnte nicht angelegt werden – bitte in ein paar Sekunden nochmal':'📶 Du bist offline – schalte WLAN oder mobile Daten ein','',4500);}
   enterTable(tid);}
+function rulesHint(){toast('Stammtisch nicht angelegt: Der Server lehnt es ab. Meist sind die Firebase-Regeln nicht auf dem neuesten Stand – der App-Betreuer muss sie einmal neu in Firebase einfügen.','',8000);}
 async function inviteFriend(uid){const f=SOC.friends[uid];if(!f)return;
   if(ONLINE&&ONLINE.host&&ONLINE.doc&&!ONLINE.playing){const d=ONLINE.doc;if(d.seats.some(s=>s&&s.uid===uid))return toast(esc(f.name)+' sitzt schon am Tisch');const i=d.seats.findIndex((s,k)=>k>0&&!s);if(i<0)return toast('Alle Plätze sind besetzt');
     const seats=d.seats.slice();seats[i]={uid,name:f.name,avatar:f.avatar||''};try{await NET.update('tables/'+ONLINE.tid,{seats,invited:NET.AU([uid])});toast('✓ '+esc(f.name)+' eingeladen','s');}catch(e){rejMsg(e);}SOC.view='home';renderStammtisch();return;}
