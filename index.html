@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='2.5.4';</script>
+<script>var SK_VERSION='2.5.5';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -681,6 +681,7 @@ html.lowfx #hand .card,html.lowfx #trick .card{transition-duration:.14s!importan
 .panel.inT .tabs{display:none!important}
 #ov .panel h2.st-h2{font-size:17px;font-family:inherit;font-weight:800;letter-spacing:0;margin:18px 0 6px}
 .st-title{font-weight:700;font-size:18px;font-family:inherit;line-height:1.2}
+#preK{position:absolute;left:50%;bottom:calc(var(--ch,130px) + 26px);transform:translateX(-50%);z-index:60;display:flex;gap:8px;align-items:center;background:rgba(15,40,25,.92);color:#fff;border-radius:14px;padding:8px 10px;box-shadow:0 6px 18px rgba(0,0,0,.35);white-space:nowrap;font-size:14px}#preK .btn{min-height:38px;padding:0 12px}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="rr" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#fff4ec"/><rect width="7" height="7" fill="#b8323a"/><rect x="7" y="7" width="7" height="7" fill="#b8323a"/></pattern><pattern id="rg" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#f3f7ee"/><rect width="7" height="7" fill="#2f7d45"/><rect x="7" y="7" width="7" height="7" fill="#2f7d45"/></pattern><pattern id="rk" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#f4f8ff"/><rect width="7" height="7" fill="#3b7cc4"/><rect x="7" y="7" width="7" height="7" fill="#3b7cc4"/></pattern></defs></svg>
 <div id="app"><div id="rot"><div>📱↻<br>Bitte das Handy hochkant halten – der Trainer ist fürs Hochformat gebaut.</div></div>
@@ -2421,7 +2422,7 @@ function enterTable(tid,asHost){if(ONLINE&&ONLINE.tid!==tid)leaveTable(true);
     if(!ONLINE.savedCfg)ONLINE.savedCfg=JSON.parse(JSON.stringify(cfg));
     {const rj=JSON.stringify(d.rules||{});if(!ONLINE.playing&&(!ONLINE.host||!ONLINE.cfgInit)&&rj!==ONLINE.rulesJ){ONLINE.rulesJ=rj;ONLINE.cfgInit=true;Object.assign(cfg,JSON.parse(JSON.stringify(d.rules||{})),{mode:'off',open:false,lucky:false,talk:false,showPts:0,tap:false});if($('#ov.on')&&['spiel','regeln','tarif'].includes(TAB)&&!ONLINE.host)startScreen();}}
     if(!ONLINE.host&&!ONLINE.seated&&d.status==='lobby'&&(d.accepted||{})[NET.uid]===false){toast('Der Spielmanager hat dich vom Tisch genommen');leaveTable(true);return;}
-    if((d.session||0)!==ONLINE.sess){ONLINE.sess=d.session||0;if(ONLINE.logUn)ONLINE.logUn();ONLINE.log=[];ONLINE.logUn=NET.listenColl('tables/'+tid+'/log'+ONLINE.sess,L=>{if(!ONLINE||ONLINE.tid!==tid)return;ONLINE.log=L;for(const w of ONLINE.waiters.slice())w();});}
+    if((d.session||0)!==ONLINE.sess){ONLINE.sess=d.session||0;if(ONLINE.logUn)ONLINE.logUn();ONLINE.log=[];ONLINE.logOk=false;ONLINE.logUn=NET.listenColl('tables/'+tid+'/log'+ONLINE.sess,L=>{if(!ONLINE||ONLINE.tid!==tid)return;ONLINE.log=L;ONLINE.logOk=true;if(ONLINE.wantStart){ONLINE.wantStart=false;startOnlineGame();return;}for(const w of ONLINE.waiters.slice())w();});}
     if(ONLINE.host&&d.status==='lobby')autoSeat(d);
     if(ONLINE.playing&&d.status!=='play'){toast(ONLINE.host?'Runde beendet':'Der Spielmanager hat die Runde beendet – ihr seid wieder in der Lobby','',4000);stopOnline();}
     readyCheck();if(ONLINE.phase==='ready')renderReady();
@@ -2453,12 +2454,12 @@ function leaveTable(silent,how){if(!ONLINE)return;const O=ONLINE;
 function restoreLocal(O){if(O.savedCfg){O.savedCfg=JSON.parse(JSON.stringify(O.savedCfg));const keep={};for(const k in cfg)if(!RULEKEYS.includes(k)&&!['mode','open','lucky','talk','showPts','tap'].includes(k))keep[k]=cfg[k];cfg=Object.assign(O.savedCfg,keep);try{localStorage.setItem('sk_cfg',JSON.stringify(cfg));}catch(e){}}bal=lsGet('sk_bal',[0,0,0,0]);setNames();}
 async function startTable(){if(!ONLINE||!ONLINE.host)return;const d=ONLINE.doc;const acc=d.accepted||{};
   const seats=d.seats.map((s,i)=>i===0||s&&acc[s.uid]&&!(d.left||{})[s.uid]?s:null);try{await NET.update('tables/'+ONLINE.tid,{status:'play',seats,started:Date.now(),props:{},t:Date.now()});}catch(e){rejMsg(e);const b=$('#lbStart');if(b)b.disabled=false;}}
-function startOnlineGame(){const O=ONLINE;O.playing=true;if(!O.savedCfg)O.savedCfg=JSON.parse(JSON.stringify(cfg));
+function startOnlineGame(){const O=ONLINE;if(!O.logOk){O.wantStart=true;return;}O.playing=true;if(!O.savedCfg)O.savedCfg=JSON.parse(JSON.stringify(cfg));
   Object.assign(cfg,JSON.parse(JSON.stringify(O.doc.rules||{})),{mode:'off',open:false,lucky:false,talk:false,showPts:0,tap:false});O.phase='ready';
   bal=lsGet('sk_tbal_'+O.tid+'_'+NET.uid,[0,0,0,0]);
   // Wiedereinstieg: bis zum Ende des Protokolls im Schnelldurchlauf, ab dem letzten Geben
   let lastDeal=-1;O.log.forEach((e,i)=>{if(e.k==='deal')lastDeal=i;});
-  if(lastDeal>0){O.idx=lastDeal;O.fastTo=O.log.length;const D=O.log[lastDeal];O.dealer=D.v.dealer;}
+  if(lastDeal>=0){O.idx=lastDeal;O.fastTo=O.log.length;const D=O.log[lastDeal];O.dealer=D.v.dealer;}
   else O.fastTo=0;
   if(!O.seated&&!O.host){O.playing=false;O.spect=true;toast('Die Runde läuft schon – du kommst in der nächsten Runde an den Tisch','',4000);lobbyUpdate();return;}
   $('#ov').classList.remove('on');$('#ov').onclick=null;setNames();offCheck();toast(O.host?'Stammtisch gestartet – du bist der Spielmanager':'Stammtisch läuft – '+esc(O.doc.hostName)+' ist der Spielmanager','s',2600);
@@ -2530,11 +2531,17 @@ async function onDec(ctx,p,k,aiFn,meFn){const O=ONLINE,a=onAbs(p);
     const bot=!onHuman(p);
     if(O.host&&bot){const v=await aiFn();if(ctx.dead)throw 'abort';if(!onPeek())await onWrite({a,k,v:v===undefined?null:v});}
     const e=await onWaitEntry(ctx,()=>O.host&&!onHuman(p)&&!bot);if(e)return onTake(e,a,k);}}finally{clearTimeout(wt);hideWait();}}
-function showWait(p){const O=ONLINE;if(!O||!O.playing||!onHuman(p))return;const s=O.seats[onAbs(p)],nm=(O.doc.seats[onAbs(p)]||{}).name||'Mitspieler';let b=$('#waitbar');if(!b){b=document.createElement('div');b.id='waitbar';document.body.appendChild(b);}
+function showWait(p){const O=ONLINE;if(!O||!O.playing||!onHuman(p))return;
+  if(O.host){clearTimeout(O.autoBot);O.autoBot=setTimeout(()=>{const u=(O.doc.seats[onAbs(p)]||{}).uid;if(ONLINE===O&&O.playing&&onHuman(p)&&u&&!seatOn(u))NET.update('tables/'+O.tid,{['left.'+u]:true}).then(()=>toast('Schlechte Verbindung bei '+esc((O.doc.seats[onAbs(p)]||{}).name||'Mitspieler')+' – der Computer spielt weiter, bis er/sie zurück ist','',5000)).catch(()=>{});},20000);}const s=O.seats[onAbs(p)],nm=(O.doc.seats[onAbs(p)]||{}).name||'Mitspieler';let b=$('#waitbar');if(!b){b=document.createElement('div');b.id='waitbar';document.body.appendChild(b);}
   const off=!seatOn((O.doc.seats[onAbs(p)]||{}).uid);
   b.innerHTML=`⏳ Warte auf <b>${esc(nm)}</b>${off?' – scheint offline zu sein':' …'}${O.host?`<button class="btn lt" id="wbBot">Computer übernimmt</button>`:''}`;
   const x=$('#wbBot');if(x)x.onclick=()=>{const u=(O.doc.seats[onAbs(p)]||{}).uid;if(u)NET.update('tables/'+O.tid,{['left.'+u]:true}).then(()=>toast('Der Computer spielt für '+esc(nm)+' weiter, bis er/sie zurückkommt')).catch(rejMsg);};}
-function hideWait(){const b=$('#waitbar');if(b)b.remove();}
+function preKlopf(ctx){hidePreK();const b=document.createElement('div');b.id='preK';
+  const draw=()=>{b.innerHTML=R.preK===undefined?`<span>Klopfen?</span><button class="btn lt" data-k="0">Nein</button><button class="btn pri" data-k="1">Klopfen</button>`:`<span>${R.preK?'✊ Du klopfst':'Du klopfst nicht'} – kommt, sobald du dran bist</span><button class="btn lt" data-k="u">Ändern</button>`;};
+  draw();b.onclick=e=>{const x=e.target.closest('[data-k]');if(!x)return;const v=x.dataset.k;R.preK=v==='u'?undefined:v==='1';draw();};
+  const t=$('#table')||document.body;t.appendChild(b);}
+function hidePreK(){const b=$('#preK');if(b)b.remove();}
+function hideWait(){const b=$('#waitbar');if(b)b.remove();if(ONLINE)clearTimeout(ONLINE.autoBot);}
 async function onNext(ctx){const e=onPeek();if(e&&e.k==='next')ONLINE.idx++;}
 async function onRoundEnd(ctx){const e=onPeek();if(e&&e.k==='next')ONLINE.idx++;}
 
@@ -4275,13 +4282,18 @@ async function runRound(ctx){
   banner(`${NAMES[dealer]==='Du'?'Du gibst':NAMES[dealer]+' gibt'}`,cfg.klopf?`Erste ${n/2} Karten – Klopfen?`:'');
   renderSeats();renderHand(null,true);await wait(ctx,700);
   // Klopfen
+  // Klopfen: jeder kann sofort nach dem Austeilen sagen, ob er klopft – gemeldet wird in Sitzreihenfolge
+  R.preK=undefined;if(cfg.klopf&&vh!==0&&!ONFAST())preKlopf(ctx);
+  const askK=()=>{hidePreK();return R.preK!==undefined?Promise.resolve(R.preK):ask(ctx,'Willst du klopfen? (verdoppelt den Einsatz)',[{l:'Nicht klopfen',v:false},{l:'Klopfen',v:true,cls:'pri'}]);};
+  try{
   for(let i=0;i<4&&cfg.klopf;i++){const p=(vh+i)%4;renderSeats(p);let k;
-    if(ONL())k=await onDec(ctx,p,'klopf',async()=>{await wait(ctx,380);return aiKlopf(p);},()=>ask(ctx,'Willst du klopfen? (verdoppelt den Einsatz)',[{l:'Nicht klopfen',v:false},{l:'Klopfen',v:true,cls:'pri'}]));
-    else if(p===0){k=await ask(ctx,'Willst du klopfen? (verdoppelt den Einsatz)',[{l:'Nicht klopfen',v:false},{l:'Klopfen',v:true,cls:'pri'}]);
+    if(ONL())k=await onDec(ctx,p,'klopf',async()=>{await wait(ctx,380);return aiKlopf(p);},askK);
+    else if(p===0){k=await askK();
       const ev=cfg.mode!=='off'?analyzeKlopf(hands[0].slice(0,R.half),k):null;if(ev)ev.snap={type:'klopf',hands:hands.map(h=>h.slice(0,R.half)),did:k};await feedback(ctx,ev,false);}
     else{await wait(ctx,380);k=aiKlopf(p);}
     if(k){R.klopf[p]=1;sfx('klopf');bubble(p,'<b>Klopf, klopf!</b>',2000);setTimeout(()=>talk(p,'klopf',.6),700);toast(`${NAMES[p]==='Du'?'Du klopfst':NAMES[p]+' klopft'} – Einsatz verdoppelt`);renderSeats();const t0=Date.now();await bidPause(ctx,t0);}
     renderSeats();}
+  }finally{hidePreK();}
   R.shown=n;renderHand(null,true);renderSeats();
   banner('Ansage',multText());await wait(ctx,600);
   // Bidding
