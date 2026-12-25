@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='2.5.2';</script>
+<script>var SK_VERSION='2.5.3';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -2180,7 +2180,7 @@ const slimStats=S=>{const o={};for(const k of ['games','wins','online','onlineWi
 const BADW=['arsch','fick','fotze','hure','nazi','hitler','wichs','schlampe','missgeburt','spast','neger','nutte','penis','vagina','sieg heil','hurensohn','idiot','depp','trottel'];
 const nameOk=v=>NAME_RE.test(v)&&!BADW.some(w=>v.toLowerCase().replace(/[^a-zäöüß]/g,'').includes(w.replace(/ /g,'')));
 // Missbrauchsschutz im Gerät (zusätzlich zu den Server-Regeln)
-const RL={};function rateOk(k,ms,msg){const t=Date.now();if(RL[k]&&t-RL[k]<ms){toast(msg||'Bitte kurz warten');return false;}RL[k]=t;return true;}
+const RL={};function rateOk(k,ms,msg){const t=Date.now();if(RL[k]&&t-RL[k]<ms){toast((msg||'Bitte kurz warten')+' – noch '+Math.ceil((ms-(t-RL[k]))/1000)+' Sekunden.','',4000);return false;}RL[k]=t;return true;}
 function profStats(){if(!PROF)return null;PROF.stats=Object.assign({games:0,wins:0,money:0,online:0,onlineWins:0,solos:0,solosWon:0,streak:0,best:0,schneider:0,schwarz:0,since:Date.now()},PROF.stats||{});PROF.ach=PROF.ach||[];return PROF.stats;}
 const ACH=[
  ['first','Erstes Spiel','Dein erstes Spiel gespielt',S=>S.games>=1],
@@ -2380,10 +2380,16 @@ async function createTable(seatUids,perm){perm=perm!==false;if(!NET.ok)return of
   // 1. Versuch: aktuelles Format; 2. Versuch: Format für ältere Firebase-Regeln (Name/Kasse werden danach nachgetragen)
   for(const d of [Object.assign({},base,extra),base]){try{await NET.batch(ops(d));ok=true;if(d===base)NET.update('tables/'+tid,extra).catch(()=>{});break;}catch(e){console.warn(e);err=e;if(!(e&&e.code==='permission-denied'))break;}}
   if(!ok){RL.table=0;
-    if(err&&err.code==='permission-denied')return rulesHint();
+    if(err&&err.code==='permission-denied'){const why=await createDiag();if(why)return toast(why,'',6000);return rulesHint(err);}
     return toast(navigator.onLine?'Stammtisch konnte nicht angelegt werden – bitte in ein paar Sekunden nochmal':'📶 Du bist offline – schalte WLAN oder mobile Daten ein','',4500);}
   enterTable(tid,true);}
-function rulesHint(){toast('Stammtisch nicht angelegt: Der Server lehnt es ab. Meist sind die Firebase-Regeln nicht auf dem neuesten Stand – der App-Betreuer muss sie einmal neu in Firebase einfügen.','',8000);}
+function rulesHint(e){toast('Stammtisch nicht angelegt: Der Server lehnt es ab ('+esc((e&&e.code)||'unbekannt')+'). Bitte die Firebase-Regeln einmal neu einfügen – oder mir diese Meldung schicken.','',9000);}
+async function createDiag(){try{const u=await NET.get('users/'+NET.uid);if(!u)return 'Dein Profil ist auf dem Server noch nicht angelegt – bitte die App einmal schließen und neu öffnen.';
+  const lt=tsMs(u.lastTable),w=31000-(Date.now()-lt);if(lt&&w>0){RL.table=Date.now()-30000+w;return 'Du hast gerade erst einen Stammtisch gegründet – bitte noch '+Math.ceil(w/1000)+' Sekunden warten (Schutz vor Spam).';}
+  const ok=['name','code','stats','friends','blocked','lastSeen','tName','lastReq','lastTable'];const bad=Object.keys(u).filter(k=>!ok.includes(k));
+  if(bad.length||typeof u.lastSeen!=='number'||!Array.isArray(u.friends)||(u.stats&&Object.keys(u.stats).length>12)){
+    const fix={};for(const k of ok)if(k in u)fix[k]=u[k];fix.lastSeen=typeof u.lastSeen==='number'?u.lastSeen:0;fix.friends=Array.isArray(u.friends)?u.friends:[];fix.stats=slimStats(PROF.stats);
+    try{await NET.set('users/'+NET.uid,fix);return 'Dein Profil wurde repariert – bitte jetzt nochmal auf „Gründen“ tippen.';}catch(x){console.warn(x);}}}catch(x){console.warn(x);}return null;}
 async function inviteFriend(uid){const f=SOC.friends[uid];if(!f)return;
   if(ONLINE&&!ONLINE.host&&ONLINE.doc&&!ONLINE.playing){if(ONLINE.doc.seats.some(s=>s&&s.uid===uid))return toast(esc(f.name)+' sitzt schon am Tisch');try{await NET.update('tables/'+ONLINE.tid,{['props.'+NET.uid]:{inv:uid,invName:f.name,name:PROF.name,t:Date.now()}});toast('✓ Einladung für '+esc(f.name)+' geht über den Spielmanager raus','s');}catch(e){rejMsg(e);}SOC.view='home';renderStammtisch();return;}
   if(ONLINE&&ONLINE.host&&ONLINE.doc&&!ONLINE.playing){const d=ONLINE.doc;if(d.seats.some(s=>s&&s.uid===uid))return toast(esc(f.name)+' sitzt schon am Tisch');const i=d.seats.findIndex((s,k)=>k>0&&!s);if(i<0)return toast('Alle Plätze sind besetzt');
