@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='2.5.3';</script>
+<script>var SK_VERSION='2.5.4';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -1124,6 +1124,10 @@ function convAdj(s,v,c){const g=s.g;if(g.type==='bettel'||g.type==='ramsch')retu
     // Gegenspieler suchen die Rufsau: der Sau-Besitzer muss zugeben, der freie Mitspieler sticht sie (im kurzen Blatt sehr oft)
     if(s.partner===v&&c!==s.ace&&!g.trump[c]&&g.eff[c]===g.suit&&nSuit>=4&&s.variant!=='short'&&cR(c)<6)a+=5;
     if(s.decl!==v&&s.partner!==v&&!g.trump[c]&&g.eff[c]===g.suit&&nSuit<=2)a+=s.variant==='short'?5:2;}
+  // Einzelspieler zieht Trumpf: von oben (höchster Trumpf zuerst) – sicherer Stich, die Gegner müssen Trümpfe abgeben.
+  // Die Simulation mit offenen Karten sieht den kleinen Trumpf oft gleich gut, weil sie weiß, wer was hat – am echten Tisch nicht.
+  if(s.decl===v&&g.type!=='sau'&&!s.tc.length&&g.trump[c]){const out=deck(s.variant).filter(x=>g.trump[x]&&!s.played[x]&&!me.includes(x));
+    if(out.length){const top=out.every(x=>winIdx(g,[c,x])===0);if(top)a+=8;else if(me.some(y=>y!==c&&g.trump[y]&&out.every(x=>winIdx(g,[y,x])===0)))a-=3;}}
   // Schmieren in einen sicheren Stich der eigenen Partei: Augen jetzt sind sicher, „später“ ist Spekulation
   if(s.tc.length){const wi=winIdx(g,s.tc),wp=s.tp[wi];
     if(knownAlly(s,v,wp)===true&&(s.tc.length===3||safeWinAfterMe(s,v,s.tc[wi])))a+=PTS[cR(c)]*(g.trump[c]?.5:1);}
@@ -1770,6 +1774,10 @@ function convAdj(s,v,c){const g=s.g;if(g.type==='bettel'||g.type==='ramsch')retu
     // Gegenspieler suchen die Rufsau: der Sau-Besitzer muss zugeben, der freie Mitspieler sticht sie (im kurzen Blatt sehr oft)
     if(s.partner===v&&c!==s.ace&&!g.trump[c]&&g.eff[c]===g.suit&&nSuit>=4&&s.variant!=='short'&&cR(c)<6)a+=5;
     if(s.decl!==v&&s.partner!==v&&!g.trump[c]&&g.eff[c]===g.suit&&nSuit<=2)a+=s.variant==='short'?5:2;}
+  // Einzelspieler zieht Trumpf: von oben (höchster Trumpf zuerst) – sicherer Stich, die Gegner müssen Trümpfe abgeben.
+  // Die Simulation mit offenen Karten sieht den kleinen Trumpf oft gleich gut, weil sie weiß, wer was hat – am echten Tisch nicht.
+  if(s.decl===v&&g.type!=='sau'&&!s.tc.length&&g.trump[c]){const out=deck(s.variant).filter(x=>g.trump[x]&&!s.played[x]&&!me.includes(x));
+    if(out.length){const top=out.every(x=>winIdx(g,[c,x])===0);if(top)a+=8;else if(me.some(y=>y!==c&&g.trump[y]&&out.every(x=>winIdx(g,[y,x])===0)))a-=3;}}
   // Schmieren in einen sicheren Stich der eigenen Partei: Augen jetzt sind sicher, „später“ ist Spekulation
   if(s.tc.length){const wi=winIdx(g,s.tc),wp=s.tp[wi];
     if(knownAlly(s,v,wp)===true&&(s.tc.length===3||safeWinAfterMe(s,v,s.tc[wi])))a+=PTS[cR(c)]*(g.trump[c]?.5:1);}
