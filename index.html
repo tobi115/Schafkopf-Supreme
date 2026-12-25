@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='2.5.1';</script>
+<script>var SK_VERSION='2.5.2';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -2382,7 +2382,7 @@ async function createTable(seatUids,perm){perm=perm!==false;if(!NET.ok)return of
   if(!ok){RL.table=0;
     if(err&&err.code==='permission-denied')return rulesHint();
     return toast(navigator.onLine?'Stammtisch konnte nicht angelegt werden – bitte in ein paar Sekunden nochmal':'📶 Du bist offline – schalte WLAN oder mobile Daten ein','',4500);}
-  enterTable(tid);}
+  enterTable(tid,true);}
 function rulesHint(){toast('Stammtisch nicht angelegt: Der Server lehnt es ab. Meist sind die Firebase-Regeln nicht auf dem neuesten Stand – der App-Betreuer muss sie einmal neu in Firebase einfügen.','',8000);}
 async function inviteFriend(uid){const f=SOC.friends[uid];if(!f)return;
   if(ONLINE&&!ONLINE.host&&ONLINE.doc&&!ONLINE.playing){if(ONLINE.doc.seats.some(s=>s&&s.uid===uid))return toast(esc(f.name)+' sitzt schon am Tisch');try{await NET.update('tables/'+ONLINE.tid,{['props.'+NET.uid]:{inv:uid,invName:f.name,name:PROF.name,t:Date.now()}});toast('✓ Einladung für '+esc(f.name)+' geht über den Spielmanager raus','s');}catch(e){rejMsg(e);}SOC.view='home';renderStammtisch();return;}
@@ -2394,14 +2394,14 @@ async function joinByCode(code){code=String(code||'').toUpperCase().replace(/[^A
   if((PROF.blocked||[]).includes(c.host))return toast('Diesem Stammtisch kannst du nicht beitreten');
   try{await NET.update('tables/'+c.tid,{invited:NET.AU([NET.uid]),['members.'+NET.uid]:{name:PROF.name,req:true,t:Date.now()},['beat.'+NET.uid]:Date.now(),['left.'+NET.uid]:false});}catch(e){console.warn(e);return toast('Beitreten nicht möglich – der Stammtisch ist voll, geschlossen oder der Code ist alt','',4500);}
   toast('✓ Anfrage gesendet – der Spielmanager muss dich noch aufnehmen','s',4000);enterTable(c.tid);}
-function enterTable(tid){if(ONLINE&&ONLINE.tid!==tid)leaveTable(true);
-  ONLINE={tid,doc:null,log:[],idx:0,fastTo:0,playing:false,me:0,host:false,waiters:[],dealer:-1,unsub:[],sess:-1,logUn:null,
+function enterTable(tid,asHost){if(ONLINE&&ONLINE.tid!==tid)leaveTable(true);
+  ONLINE={tid,doc:null,log:[],idx:0,fastTo:0,playing:false,me:0,host:!!asHost,hostSeen:!!asHost||undefined,waiters:[],dealer:-1,unsub:[],sess:-1,logUn:null,
     seatName(a){const s=this.seats[a];return s&&!s.bot?clean(s.name)||'Spieler':botName(a)+' 🤖';},
     get seats(){const s=this.doc?this.doc.seats:[null,null,null,null];return s.map((x,a)=>x&&(this.doc.status==='lobby'||(this.doc.accepted||{})[x.uid])&&!(this.doc.left||{})[x.uid]?x:{bot:true});},
     saveBal(){lsSet('sk_tbal_'+this.tid+'_'+NET.uid,bal);}};
   ONLINE.unsub.push(NET.listenDoc('tables/'+tid,d=>{if(!ONLINE||ONLINE.tid!==tid)return;ONLINE.doc=d;
     if(!d||d.status==='closed'){toast('Dieser Stammtisch wurde vom Spielmanager aufgelöst');leaveTable(true);return;}
-    const me=d.seats.findIndex(s=>s&&s.uid===NET.uid);ONLINE.me=me<0?0:me;ONLINE.seated=me>=0;ONLINE.host=d.host===NET.uid;
+    const me=d.seats.findIndex(s=>s&&s.uid===NET.uid);ONLINE.me=me<0?0:me;ONLINE.seated=me>=0;ONLINE.host=d.host===NET.uid||(!!asHost&&!d.host);
     if(!ONLINE.host&&!ONLINE.seated&&(d.left||{})[NET.uid]&&!(d.members||{})[NET.uid]&&!(d.accepted||{})[NET.uid]){toast('Der Spielmanager hat deine Beitrittsanfrage abgelehnt');leaveTable(true);return;}
     if(ONLINE.hostSeen!==ONLINE.host){ONLINE.hostSeen=ONLINE.host;setTimeout(()=>{if(ONLINE&&$('#ov.on')&&!ONLINE.playing)startScreen();},0);}
     if(!ONLINE.savedCfg)ONLINE.savedCfg=JSON.parse(JSON.stringify(cfg));
@@ -2639,7 +2639,7 @@ function lobbyHTML(){const O=ONLINE,d=O.doc;if(!d)return '<p class="desc">Lade S
    ${d.games?`<div class="desc">${d.games} ${d.games===1?'Spiel':'Spiele'} an diesem Stammtisch · die Kasse bleibt gespeichert</div>`:''}
    <h2 class="st-h2">Regeln auf einen Blick</h2><div class="rd-rules lb">${rulesLines(d.rules).map(([a,b])=>`<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div>
    ${O.host?'':`<button class="btn lt" id="lbProp" style="width:100%;margin-top:8px">Regeländerung vorschlagen</button><p class="desc">${seatOn(d.host)?'Warte, bis der Spielmanager das Spiel startet …':'Der Spielmanager ist gerade offline.'}</p>`}`;}
-function bindLobby(){const O=ONLINE,B=$('#stBox');const g=id=>B.querySelector('#'+id);
+function bindLobby(){const O=ONLINE,B=$('#stBox');const g=id=>B.querySelector('#'+id);if(!g('lbBack'))return;
   g('lbBack').onclick=()=>{if(O.host&&O.doc&&O.doc.perm===false&&!confirm('Einmaligen Stammtisch beenden? Er wird dabei aufgelöst.'))return;leaveTable(true,'back');};
   if(g('lbCopy'))g('lbCopy').onclick=()=>{try{navigator.clipboard.writeText(O.doc.code);toast('Code kopiert','s');}catch(e){toast('Code: '+esc(O.doc.code));}};
   if(g('lbShare'))g('lbShare').onclick=()=>navigator.share({title:'Schafkopf-Stammtisch',text:`Komm an meinen Schafkopf-Stammtisch! Code: ${O.doc.code}`,url:location.origin+location.pathname}).catch(()=>{});
