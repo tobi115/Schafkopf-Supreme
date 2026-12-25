@@ -1,5 +1,5 @@
 // Schafkopf Trainer – Service Worker: offline spielen + Updates
-const VERSION='2.4.1';
+const VERSION='2.5.0';
 const CACHE='sk-'+VERSION;
 const FILES=['./','./index.html','./manifest.webmanifest','./firebase-config.js','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png','./icons/maskable-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.all(FILES.map(f=>c.add(new Request(f,{cache:'reload'})).catch(()=>{})))));});

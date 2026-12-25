@@ -1,5 +1,5 @@
 rules_version = '2';
-// Schafkopf Trainer – Sicherheitsregeln (Version 4: Stammtisch-Name und gespeicherte Kasse)
+// Schafkopf Trainer – Sicherheitsregeln (Version 5: einmalige und dauerhafte Stammtische)
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
@@ -104,7 +104,7 @@ service cloud.firestore {
       }
       allow read: if signedIn() && (resource == null || me() in resource.data.invited);
       allow create: if signedIn() && request.resource.data.host == me()
-        && request.resource.data.keys().hasOnly(['host','hostName','rules','rulesVer','seats','invited','accepted','left','members','beat','props','status','session','code','open','name','bal','games','t'])
+        && request.resource.data.keys().hasOnly(['host','hostName','rules','rulesVer','seats','invited','accepted','left','members','beat','props','status','session','code','open','name','bal','games','perm','t'])
         && request.resource.data.status == 'lobby'
         && request.resource.data.seats is list && request.resource.data.seats.size() == 4
         && request.resource.data.invited is list && request.resource.data.invited.size() <= 4
