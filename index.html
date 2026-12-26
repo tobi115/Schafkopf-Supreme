@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='2.6.0';</script>
+<script>var SK_VERSION='2.6.1';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -2883,15 +2883,15 @@ initSW();
 if(netMode())setTimeout(()=>netInit().then(()=>{renderStammtisch();renderProfile();}),300);
 // ===== UI / game flow =====
 const $=q=>document.querySelector(q);
-let NAMES=['Du','Marie','Tobi','Frank'];
+let NAMES=['Du','Marie','Sepp','Maxl'];
 const AVC=['#f2c14e','#7cb8ef','#f29bc0','#9be3b0'];
 const LEVELS=[['Anfänger','Die Mitspieler legen fast zufällig und sagen selten an.'],['Leicht','Einfache Faustregeln, aber viele Patzer.'],['Mittel','Solide Wirtshaus-Spieler mit klaren Regeln.'],['Fortgeschritten','Zählt Karten und rechnet Varianten durch.'],['Profi','Simuliert hunderte Spielverläufe pro Zug.']];
 const MODES=[['off','Normal','Einfach spielen'],['live','Analyse live','Hinweise sofort'],['post','Analyse danach','Bericht am Ende']];
 const TPRESETS=[{sau:5,solo:10,schneider:5,schwarz:10,lauf:5,ramsch:5},{sau:10,solo:20,schneider:10,schwarz:20,lauf:10,ramsch:10},{sau:20,solo:50,schneider:20,schwarz:40,lauf:20,ramsch:20},{sau:50,solo:100,schneider:50,schwarz:100,lauf:50,ramsch:50}];
-let cfg={variant:'long',level:3,mode:'live',lauf:false,bettel:false,fw:false,fg:false,tout:false,ramsch:false,klopf:true,kontra:true,open:false,lucky:false,idx:true,speed:1,names:['Marie','Tobi','Frank'],
+let cfg={variant:'long',level:3,mode:'live',lauf:false,bettel:false,fw:false,fg:false,tout:false,ramsch:false,klopf:true,kontra:true,open:false,lucky:false,idx:true,speed:1,names:['Marie','Sepp','Maxl'],
  deck:'trad',back:'blau',sort:true,size:1,tap:false,confirm:false,anim:true,felt:'gruen',sound:true,vol:1,sndHint:true,mix:2,tpre:1,tar:null,toutF:2,laufAb:0,unit:'eur',cap:0,strict:1,startBal:0,showPts:1,peek:true,sndCard:true,sndKlopf:true,sndSay:true,sndMisc:false,showLegal:false,talk:true};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('sk_cfg')||'{}'));}catch(e){}cfg.talk=false;
-if(!Array.isArray(cfg.names)||cfg.names.length!==3)cfg.names=['Marie','Tobi','Frank'];
+if(!Array.isArray(cfg.names)||cfg.names.length!==3||cfg.names.join()==='Marie,Tobi,Frank')cfg.names=['Marie','Sepp','Maxl'];
 if(!cfg.tar||typeof cfg.tar!=='object')cfg.tar={...TPRESETS[typeof cfg.tarif==='number'?cfg.tarif:1]};
 if(cfg.speed>3)cfg.speed=1;
 // ---------- Leistung: auf älteren Handys weniger rechnen und schlichter zeichnen ----------
@@ -2949,7 +2949,7 @@ setTimeout(()=>{const go=()=>{if(CTX&&!CTX.dead){setTimeout(go,4000);return;}PER
 
 const clean=s=>String(s||'').replace(/[&<>"'`]/g,'').trim().slice(0,12);
 let ROT=0,REPLAY=null;
-const BASEN=()=>typeof ONLINE!=='undefined'&&ONLINE&&ONLINE.playing?['Du',...[1,2,3].map(p=>ONLINE.seatName((p+ONLINE.me)%4))]:['Du',...cfg.names.map((n,i)=>clean(n)||['Marie','Tobi','Frank'][i])];
+const BASEN=()=>typeof ONLINE!=='undefined'&&ONLINE&&ONLINE.playing?['Du',...[1,2,3].map(p=>ONLINE.seatName((p+ONLINE.me)%4))]:['Du',...cfg.names.map((n,i)=>clean(n)||['Marie','Sepp','Maxl'][i])];
 const balOf=p=>bal[(p+ROT)%4];
 function setNames(){const b=BASEN();NAMES=[0,1,2,3].map(i=>{const j=(i+ROT)%4;return i===0?'Du':j===0?'Du (alt)':b[j];});setDeck(cfg.deck,cfg.back,!!cfg.idx);
   const a=document.getElementById('app');if(a)a.dataset.felt=cfg.felt;document.body.classList.toggle('noanim',!cfg.anim);}
@@ -3607,7 +3607,7 @@ function praxisPost(ev,s,c,res){
   if(ev.live)return;
   // 4b) Ausnahme aus dem Spielverlauf direkt als Live-Satz
   {const w=(ev.full&&ev.full[0]?ev.full[0].items:[]).join(' ').replace(/<[^>]+>/g,'');const m=w.match(/hier gilt eine Ausnahme: ([^]*?\.)(\s|$)/);
-   if(bad&&m){ev.live=`Besser ${nm(b)} – ${m[1].charAt(0).toLowerCase()+m[1].slice(1)}`;if(/^(Marie|Tobi|Frank|Du)\b/.test(m[1]))ev.live=`Besser ${nm(b)}: ${m[1]}`;return;}}
+   if(bad&&m){ev.live=`Besser ${nm(b)} – ${m[1].charAt(0).toLowerCase()+m[1].slice(1)}`;if(/^(Marie|Sepp|Maxl|Tobi|Frank|Du)\b/.test(m[1]))ev.live=`Besser ${nm(b)}: ${m[1]}`;return;}}
   const L=x=>me.filter(y=>!T(y)&&g.eff[y]===g.eff[x]).length;
   // 5) Situationsbezogene Live-Sätze für die Konventionen
   const K=bad?b:c,mk=bad?mb.k:mc.k;if(K===undefined)return;
@@ -4104,7 +4104,7 @@ function liveLine(ev){
   // „X hat in Stich n auf F nicht bedient – X ist dort frei …“ + Folgesatz mit „dort“ zusammenziehen
   const fm=R2[0]&&R2[0].match(/^(\S+) hat in Stich \d+ auf (\S+) nicht bedient – \1 ist dort frei/);
   if(fm&&R2[1]&&/ dort /.test(R2[1])){R2=[`${fm[1]} ist in ${fm[2]} frei: `+R2[1].replace(/ dort /,' ')].concat(R2.slice(2));}
-  const bes=o=>`Besser ${key}`+(o.includes(':')?' – ':': ')+(/^(Marie|Tobi|Frank|Du\b|[A-ZÄÖÜ][a-zäöü]+-[A-ZÄÖÜ])/.test(o)?o:o.charAt(0).toLowerCase()+o.slice(1));
+  const bes=o=>`Besser ${key}`+(o.includes(':')?' – ':': ')+(/^(Marie|Sepp|Maxl|Tobi|Frank|Du\b|[A-ZÄÖÜ][a-zäöü]+-[A-ZÄÖÜ])/.test(o)?o:o.charAt(0).toLowerCase()+o.slice(1));
   let o='';const has=(x,k)=>k&&x.includes(k);
   let i=R2.findIndex(x=>has(x,key));
   if(i===0)o=R2[0]+(R2[0].length<55&&R2[1]?' '+R2[1]:'');
@@ -4988,7 +4988,7 @@ const TOUR1=[
 const TOUR2=[
  {sel:'#hand',t:'Deine Karten',x:'Unten liegen deine Karten. Zum Ausspielen einfach antippen.'},
  {sel:()=>{const d=document.querySelector('.seat .dl');return d&&d.closest('.seat');},t:'Wer gibt?',x:'Das kleine <b>G</b> am Kreis zeigt den <b>Geber</b>. Der Spieler links von ihm kommt raus – und darf als Erster ansagen.'},
- {sel:'#s1',t:'Deine Mitspieler',x:'Links Marie, gegenüber Tobi, rechts Frank. Ein goldener Rahmen zeigt, wer am Zug ist; die Schilder darunter zeigen später, wer mit wem spielt.'},
+ {sel:'#s1',t:'Deine Mitspieler',x:'Links Marie, gegenüber Sepp, rechts Maxl. Ein goldener Rahmen zeigt, wer am Zug ist; die Schilder darunter zeigen später, wer mit wem spielt.'},
  {sel:'#bHint',t:'💡 Tipp',x:'Wenn du dran bist, zeigt dir dieser Knopf den besten Zug – mit Begründung. Das Schild zeigt „live“ oder „danach“.'},
  {sel:'#bLast',t:'Letzten Stich ansehen',x:'Zeigt den zuletzt eingesammelten Stich. Du kannst auch direkt auf einen Stichhaufen 👁 tippen.'},
  {sel:'#bMenu',t:'Menü & Einstellungen',x:'Hier kommst du jederzeit zu den Einstellungen, zur Hilfe und deinem Lernstand – das Spiel läuft danach weiter.'},
