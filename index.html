@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='2.5.6';</script>
+<script>var SK_VERSION='2.5.7';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -696,6 +696,12 @@ html.lowfx .card.sel{box-shadow:0 0 0 3px #f2c14e!important}html.lowfx .card.hin
 #chsheet .cs{background:#fffdf6;color:#1b3a26;width:min(480px,100%);border-radius:20px 20px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(0,0,0,.3)}
 #chsheet h2{font-size:17px;margin:2px 4px 10px;font-family:inherit}.cs-o{display:block;width:100%;text-align:left;border:1px solid #dfe7e1;background:#fff;border-radius:14px;padding:12px 14px;margin:0 0 8px;cursor:pointer;color:#1b3a26}
 .cs-o b{display:block;font-size:15.5px}.cs-o span{display:block;font-size:12.5px;color:#5d6d61;margin-top:2px}.cs-o.dg b{color:#b3261e}.cs-x{display:block;width:100%;border:0;background:#e9efe9;border-radius:14px;min-height:46px;font-weight:700;color:#33463a;cursor:pointer}
+#sidlg{position:fixed;inset:0;z-index:1320;background:rgba(5,20,12,.55);display:grid;place-items:center;padding:16px}
+#sidlg .si{background:#fffdf6;color:#1b3a26;border-radius:20px;padding:14px 16px 16px;width:min(420px,100%);max-height:86vh;overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.si-top{display:flex;align-items:center;gap:12px}.si-top .av{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font:800 22px system-ui;color:#fff;font-style:normal;flex:none}
+.si-top>div{flex:1;min-width:0}.si-top b{display:block;font-size:19px}.si-top span{display:block;font-size:13px;color:#5d6d61}.si-x{background:none;border:0;font-size:18px;color:#7b877e;cursor:pointer;align-self:flex-start}
+#sidlg h3{margin:14px 0 6px;font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:#5d6d61}.si-g{grid-template-columns:repeat(4,1fr)!important}.si-g>div b{font-size:16px}.si-g>div span{font-size:11px}
+#table .seat{cursor:pointer}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="rr" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#fff4ec"/><rect width="7" height="7" fill="#b8323a"/><rect x="7" y="7" width="7" height="7" fill="#b8323a"/></pattern><pattern id="rg" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#f3f7ee"/><rect width="7" height="7" fill="#2f7d45"/><rect x="7" y="7" width="7" height="7" fill="#2f7d45"/></pattern><pattern id="rk" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#f4f8ff"/><rect width="7" height="7" fill="#3b7cc4"/><rect x="7" y="7" width="7" height="7" fill="#3b7cc4"/></pattern></defs></svg>
 <div id="app"><div id="rot"><div>📱↻<br>Bitte das Handy hochkant halten – der Trainer ist fürs Hochformat gebaut.</div></div>
@@ -2372,7 +2378,7 @@ function hostSetRules(t,rules,extra){rules=JSON.parse(JSON.stringify(rules||{}))
   if(O&&O.tid===t.id&&O.host){if(O.playing&&O.phase!=='ready'){O.pendRules=rules;toast('Wird ab der nächsten Runde übernommen','s');return;}Object.assign(cfg,rules);save();pushRules();if($('#ov.on'))startScreen();return;}
   NET.update('tables/'+t.id,{rules:Object.assign({},t.rules,rules),rulesVer:(t.rulesVer||0)+1,rulesPrev:t.rules||{}}).then(()=>toast('✓ Übernommen – deine Mitspieler müssen noch zustimmen','s')).catch(rejMsg);}
 let DTT=0,DTX=0,DTY=0;document.addEventListener('pointerup',e=>{if(!e.isPrimary)return;if($('#ov.on')||$('#view.on')||$('#rvt.on')||$('#ntf.on')||$('#newsdlg')||$('#propdlg')||$('#tour.on'))return;
-  const tb=e.target.closest&&e.target.closest('#table');if(!tb||e.target.closest('#hand,button,input,a,#rdy,#sheet,#actions,#tip,#toast,#waitbar')||(cfg.tap&&e.target.closest('#trick')))return;
+  const tb=e.target.closest&&e.target.closest('#table');if(!tb||e.target.closest('#hand,button,input,a,#rdy,#sheet,#actions,#tip,#toast,#waitbar,.seat')||(cfg.tap&&e.target.closest('#trick')))return;
   const t=Date.now();if(t-DTT<380&&Math.hypot(e.clientX-DTX,e.clientY-DTY)<40){DTT=0;const m=$('#bMenu');if(m)m.click();}else{DTT=t;DTX=e.clientX;DTY=e.clientY;}});
 function joinAnswer(u,ok,tid){const id=tid||(ONLINE&&ONLINE.tid);if(!id)return;const d=(ONLINE&&ONLINE.tid===id?ONLINE.doc:SOC.tables.find(t=>t.id===id))||{};const nm=(d.members||{})[u];
   const patch=ok?{['accepted.'+u]:true,['members.'+u]:{name:(nm&&nm.name)||'Gast'}}:{['left.'+u]:true,['members.'+u]:null};
@@ -2394,6 +2400,29 @@ function tableMenu(tid){const t=SOC.tables.find(x=>x.id===tid);if(!t)return;cons
   else o.push({t:'Austreten',d:'aus deiner Liste entfernen',danger:1,f:()=>{if(!confirm('Aus „'+nm+'“ austreten?'))return;if(ONLINE&&ONLINE.tid===t.id){leaveTable(false,'quit');return;}
     NET.update('tables/'+t.id,{['left.'+NET.uid]:true,['accepted.'+NET.uid]:false}).then(()=>{SOC.tables=SOC.tables.filter(x=>x.id!==t.id);renderStammtisch();toast('Ausgetreten');}).catch(rejMsg);}});
   chooseSheet(nm,o);}
+// ---------- Spieler-Steckbrief: auf Namen/Bild am Tisch tippen ----------
+const SST=lsGet('sk_sst',{});
+function sstKey(p){if(ONL()){const a=onAbs(p),s=ONLINE.seats[a];return (s&&!s.bot?'u:'+s.uid:'b:'+(ONLINE.tid||'')+a);}return 'p:'+p+':'+(cfg.names[p-1]||'');}
+function seatRecord(pay,r){if(!st||!st.g||!R)return;const g=st.g;for(let p=0;p<4;p++){const k=sstKey(p);const S=SST[k]=Object.assign({g:0,w:0,money:0,decl:0,declW:0,solo:0,soloW:0,klopf:0,kontra:0,types:{},best:0,streak:0,last:[]},SST[k]);
+  S.g++;const won=pay[p]>0;if(won){S.w++;S.streak++;S.best=Math.max(S.best,S.streak);}else S.streak=0;S.money+=pay[p];S.last=S.last.concat(won?1:0).slice(-10);
+  if(R.klopf&&R.klopf[p])S.klopf++;if(R.kontra===p||R.re===p)S.kontra++;
+  if(g.type!=='ramsch'&&st.decl===p){S.decl++;if(won)S.declW++;if(g.type!=='sau'){S.solo++;if(won)S.soloW++;}const tn=gameName(g);S.types[tn]=(S.types[tn]||0)+1;}}
+  const ks=Object.keys(SST);if(ks.length>60)for(const k of ks.slice(0,ks.length-60))delete SST[k];lsSet('sk_sst',SST);}
+function seatInfo(p){const nm=p===0?(PROF&&PROF.name||'Du'):NAMES[p];const S=SST[sstKey(p)];let real=p===0,on=null,bot=!ONL()&&p>0;
+  if(ONL()&&p>0){const s=ONLINE.seats[onAbs(p)];bot=!s||s.bot;if(!bot){real=true;on=((ONLINE.doc&&ONLINE.doc.members||{})[s.uid]||{}).st||null;}}
+  if(p===0)on=ONL()?ostSum():null;
+  const pc=(a,b)=>b?Math.round(100*a/b)+' %':'–';
+  const tile=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`;
+  let h=`<div class="si"><div class="si-top"><i class="av" style="${avStyle(p)}">${avImg(p)?'':esc((nm||'?')[0])}</i><div><b>${esc(nm)}</b><span>${bot?'Computer · Stärke '+(cfg.level||3)+' – '+LEVELS[(cfg.level||3)-1][0]:p===0?'Das bist du':ONL()?'Mitspieler am Stammtisch':''}</span></div><button class="si-x" aria-label="Schließen">✕</button></div>`;
+  if(S&&S.g){const fav=Object.entries(S.types||{}).sort((a,b)=>b[1]-a[1])[0];
+    h+=`<h3>${ONL()?'An diesem Tisch':'Bisher mit dir am Tisch'}</h3><div class="pf-grid si-g">${tile(S.g,'Spiele')}${tile(pc(S.w,S.g),'gewonnen')}${tile(euro(S.money),'Kasse')}${tile(S.decl,'angesagt')}${tile(S.solo?S.soloW+'/'+S.solo:'–','Solo-Siege')}${tile(S.klopf,'geklopft')}${tile(S.kontra,'Kontra/Re')}${tile(S.best,'beste Serie')}</div>
+      ${fav?`<div class="desc">Spielt am liebsten: <b>${esc(fav[0])}</b> (${fav[1]}×)</div>`:''}<div class="os-last">${S.last.map(w=>`<i class="${w?'w':'l'}"></i>`).join('')}</div>`;}
+  else h+=`<p class="desc">Noch keine gemeinsamen Spiele – die Statistik füllt sich nach dem ersten Spiel.</p>`;
+  if(real&&on&&on.g)h+=`<h3>${p===0?'Deine Online-Bilanz':'Online insgesamt'}</h3><div class="pf-grid si-g">${tile(on.g,'Online-Spiele')}${tile(pc(on.w,on.g),'Siegquote')}${tile(on.decl?pc(on.declW,on.decl):'–','als Spieler')}${tile(on.solo?on.soloW+'/'+on.solo:'–','Solo-Siege')}${tile(on.best,'beste Serie')}${tile(esc(on.fav||'–'),'Lieblingsspiel')}</div>`;
+  if(p===0&&!ONL()){const P=typeof profStats==='function'?profStats():null;if(P&&P.games)h+=`<h3>Deine Bilanz</h3><div class="pf-grid si-g">${tile(P.games,'Spiele')}${tile(pc(P.wins,P.games),'gewonnen')}${tile(P.best||0,'beste Serie')}</div>`;}
+  h+='</div>';const D=document.createElement('div');D.id='sidlg';D.innerHTML=h;document.body.appendChild(D);
+  D.onclick=e=>{if(e.target===D||e.target.closest('.si-x'))D.remove();};}
+document.addEventListener('click',e=>{const se=e.target.closest&&e.target.closest('#table .seat');if(!se||$('#ov.on')||$('#sidlg')||e.target.closest('button'))return;const p=+String(se.id).replace('s','');if(p>=0&&p<4&&typeof NAMES!=='undefined'&&NAMES[p])seatInfo(p);});
 function botName(a){const b=ONLINE&&ONLINE.doc&&ONLINE.doc.bots;return clean(b&&b[a]||'')||['Wirt','Sepp','Vroni','Hias'][a];}
 function badgeOnline(){const n=SOC.reqIn.length+SOC.tables.filter(t=>t.host!==NET.uid&&!(t.accepted||{})[NET.uid]&&t.status==='lobby').length;const b=$('#bMenu');if(b)b.dataset.n=n||'';}
 
@@ -2457,7 +2486,7 @@ function enterTable(tid,asHost){if(ONLINE&&ONLINE.tid!==tid)leaveTable(true);
     if(d.status==='play'&&!ONLINE.playing&&!ONLINE.spect)startOnlineGame();else if(!ONLINE.playing)lobbyUpdate();
     for(const w of ONLINE.waiters.slice())w();}));
   ONLINE.unsub.push(()=>{if(ONLINE&&ONLINE.logUn)ONLINE.logUn();});
-  const hb=()=>{if(ONLINE&&ONLINE.tid===tid&&NET.ok&&document.visibilityState==='visible')NET.update('tables/'+tid,{['beat.'+NET.uid]:Date.now(),['left.'+NET.uid]:false}).catch(()=>{});};hb();const hbi=setInterval(hb,30000);ONLINE.unsub.push(()=>clearInterval(hbi));
+  let hbN=0;const hb=()=>{if(ONLINE&&ONLINE.tid===tid&&NET.ok&&document.visibilityState==='visible'){const pt={['beat.'+NET.uid]:Date.now(),['left.'+NET.uid]:false};if(hbN++%10===0)pt['members.'+NET.uid+'.st']=ostSum();NET.update('tables/'+tid,pt).catch(()=>{});}};hb();const hbi=setInterval(hb,30000);ONLINE.unsub.push(()=>clearInterval(hbi));
   SOC.view='home';
   TAB='stammtisch';startScreen();navPush();}
 function autoSeat(d){const seated=new Set(d.seats.filter(Boolean).map(s=>s.uid));const want=(d.invited||[]).filter(u=>!seated.has(u)&&(d.accepted||{})[u]&&!(d.left||{})[u]);if(!want.length)return;
@@ -2719,6 +2748,7 @@ function proposeDlg(){const O=ONLINE;if(!O||!O.doc)return;const cur=O.doc.rules|
       NET.update('tables/'+O.tid,{['props.'+NET.uid]:{rules:diff,name:PROF.name,t:Date.now()}}).then(()=>toast('✓ Vorschlag gesendet','s')).catch(rejMsg);}
     T.remove();};}
 // ---- Online-Statistik ----
+function ostSum(){const S=(PROF&&PROF.ost)||{};const t=Object.entries(S.types||{}).sort((a,b)=>b[1].g-a[1].g)[0];return {g:S.games||0,w:S.wins||0,best:S.best||0,solo:S.solo||0,soloW:S.soloW||0,decl:S.decl||0,declW:S.declW||0,fav:t?t[0]:''};}
 function ostRecord(pay,r){if(!ONL()||!PROF)return;const S=PROF.ost=Object.assign({games:0,wins:0,money:0,decl:0,declW:0,opp:0,oppW:0,solo:0,soloW:0,best:0,streak:0,schneider:0,schwarz:0,types:{},mates:{},last:[]},PROF.ost||{});
   const won=pay[0]>0,g=st&&st.g;S.games++;if(won){S.wins++;S.streak++;S.best=Math.max(S.best,S.streak);}else S.streak=0;S.money+=pay[0];
   if(g&&g.type!=='ramsch'){const me=st.team[0]===st.team[g.decl];if(g.decl===0||me&&g.type==='sau'&&st.partner===0){S.decl++;if(won)S.declW++;}else{S.opp++;if(won)S.oppW++;}
@@ -2727,6 +2757,7 @@ function ostRecord(pay,r){if(!ONL()||!PROF)return;const S=PROF.ost=Object.assign
     if(won&&r){if(r.schwarz)S.schwarz++;else if(r.schneider)S.schneider++;}
     for(let p=1;p<4;p++)if(st.team[p]===st.team[0]&&onHuman(p)){const n=NAMES[p];const m=S.mates[n]=S.mates[n]||{g:0,w:0};m.g++;if(won)m.w++;}}
   S.last=S.last.concat(won?1:0).slice(-20);saveProf();
+  if(ONLINE&&ONLINE.tid)NET.update('tables/'+ONLINE.tid,{['members.'+NET.uid+'.st']:ostSum()}).catch(()=>{});
   if(ONLINE&&ONLINE.host&&ONLINE.doc){const inc={games:NET.INC(1)};for(let p=0;p<4;p++){const s=ONLINE.doc.seats[p];const key=s&&!(ONLINE.doc.left||{})[s.uid]?s.uid:'bot'+p;inc['bal.'+key]=NET.INC(pay[p]);}
     NET.update('tables/'+ONLINE.tid,inc).catch(e=>console.warn(e));}}
 function ostatsHTML(){const S=PROF&&PROF.ost;if(!S||!S.games)return '<p class="desc">Noch keine Online-Spiele. Gründe einen Stammtisch und leg los!</p>';
@@ -2750,6 +2781,7 @@ addEventListener('popstate',()=>{
   if($('#propdlg')){$('#propdlg').remove();return;}
   if($('#newsdlg')){$('#newsdlg').remove();return;}
   if($('#chsheet')){$('#chsheet').remove();return;}
+  if($('#sidlg')){$('#sidlg').remove();return;}
   if($('#tour.on')){const x=$('#tour [data-tr="x"]');if(x)x.click();return;}
   if($('#view.on')){$('#view').classList.remove('on');return;}
   if($('#rvt.on')){rvClose();return;}
@@ -4454,7 +4486,7 @@ async function showResult(ctx){
     if(g.tout)h+=`<tr><td>Tout</td><td>×${T.tout}</td></tr>`;
     h+=multRow+`<tr><td><b>Wert ${g.type==='sau'?'pro Spieler':'pro Gegenspieler'}</b></td><td><b>${val} ${u}</b></td></tr></table>`;
   }
-  save();if(!R.replay)try{profRecord(pay,r);}catch(e){console.warn(e);}sfx(pay[0]>0?'win':'lose');
+  save();if(!R.replay){try{profRecord(pay,r);}catch(e){console.warn(e);}try{seatRecord(pay,r);}catch(e){console.warn(e);}}sfx(pay[0]>0?'win':'lose');
   h+=`<h3>Abrechnung</h3><table class="rows"><tr><td></td><td style="font-size:13px;font-weight:700;color:#3d4a40">dieses Spiel · Kasse</td></tr>${[0,1,2,3].map(p=>`<tr><td>${NAMES[p]}${st.team[p]?' (Spielpartei)':''}</td><td><span class="${pay[p]>0?'pos':'neg'}">${ct(pay[p])}</span> · ${euro(balOf(p))}</td></tr>`).join('')}</table>${R.replay?'<p class="desc">Übungsrunde – zählt nicht für die Kasse.</p>':''}`;
   R.lost=pay[0]<0;
   if(cfg.mode!=='off')h+=reportHTML();
