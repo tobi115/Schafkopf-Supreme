@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='2.5.5';</script>
+<script>var SK_VERSION='2.5.6';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -682,6 +682,20 @@ html.lowfx #hand .card,html.lowfx #trick .card{transition-duration:.14s!importan
 #ov .panel h2.st-h2{font-size:17px;font-family:inherit;font-weight:800;letter-spacing:0;margin:18px 0 6px}
 .st-title{font-weight:700;font-size:18px;font-family:inherit;line-height:1.2}
 #preK{position:absolute;left:50%;bottom:calc(var(--ch,130px) + 26px);transform:translateX(-50%);z-index:60;display:flex;gap:8px;align-items:center;background:rgba(15,40,25,.92);color:#fff;border-radius:14px;padding:8px 10px;box-shadow:0 6px 18px rgba(0,0,0,.35);white-space:nowrap;font-size:14px}#preK .btn{min-height:38px;padding:0 12px}
+/* Karten ohne Schatten */
+.card,html.lowfx .card{box-shadow:none!important}
+.card svg{filter:none!important}
+.card.sel svg{filter:drop-shadow(0 0 6px rgba(242,193,78,.95))!important}
+.card.hint svg{filter:drop-shadow(0 0 7px #8fd3ff)!important}
+.card.tw svg{filter:drop-shadow(0 0 8px rgba(242,193,78,.9))!important}
+.card.vc svg,.vh .card.vp svg{filter:drop-shadow(0 0 4px #e39b16)!important}.card.vb svg,.vh .card.vb svg{filter:drop-shadow(0 0 4px #2fa565)!important}
+html.lowfx .card.sel{box-shadow:0 0 0 3px #f2c14e!important}html.lowfx .card.hint{box-shadow:0 0 0 3px #8fd3ff!important}
+.st-quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 10px}.st-quick button{border:1px dashed #9cbfa6;background:#fff;color:#1f5f3a;border-radius:14px;min-height:48px;font-weight:700;font-size:14px;cursor:pointer;padding:6px 8px}
+.st-lp{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;transition:transform .15s,background .15s}.st-lp.lp-ing{transform:scale(.98);background:#eef6f0}
+#chsheet{position:fixed;inset:0;z-index:1350;background:rgba(5,20,12,.55);display:flex;align-items:flex-end;justify-content:center}
+#chsheet .cs{background:#fffdf6;color:#1b3a26;width:min(480px,100%);border-radius:20px 20px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(0,0,0,.3)}
+#chsheet h2{font-size:17px;margin:2px 4px 10px;font-family:inherit}.cs-o{display:block;width:100%;text-align:left;border:1px solid #dfe7e1;background:#fff;border-radius:14px;padding:12px 14px;margin:0 0 8px;cursor:pointer;color:#1b3a26}
+.cs-o b{display:block;font-size:15.5px}.cs-o span{display:block;font-size:12.5px;color:#5d6d61;margin-top:2px}.cs-o.dg b{color:#b3261e}.cs-x{display:block;width:100%;border:0;background:#e9efe9;border-radius:14px;min-height:46px;font-weight:700;color:#33463a;cursor:pointer}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="rr" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#fff4ec"/><rect width="7" height="7" fill="#b8323a"/><rect x="7" y="7" width="7" height="7" fill="#b8323a"/></pattern><pattern id="rg" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#f3f7ee"/><rect width="7" height="7" fill="#2f7d45"/><rect x="7" y="7" width="7" height="7" fill="#2f7d45"/></pattern><pattern id="rk" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#f4f8ff"/><rect width="7" height="7" fill="#3b7cc4"/><rect x="7" y="7" width="7" height="7" fill="#3b7cc4"/></pattern></defs></svg>
 <div id="app"><div id="rot"><div>📱↻<br>Bitte das Handy hochkant halten – der Trainer ist fürs Hochformat gebaut.</div></div>
@@ -2368,6 +2382,18 @@ async function hostAddInvite(t,uid,fromName,invName){if(!t||t.host!==NET.uid)ret
   const seats=d.seats.slice();const i=seats.findIndex((x,k)=>k>0&&!x);const info=(SOC.friends[uid]||{});
   const patch={invited:NET.AU([uid])};if(i>=0){seats[i]={uid,name:info.name||invName||'Gast',avatar:''};patch.seats=seats;}
   try{await NET.update('tables/'+t.id,patch);toast(esc(fromName||'Ein Mitspieler')+' hat jemanden eingeladen','s');}catch(e){console.warn(e);}}
+function chooseSheet(title,opts){const D=document.createElement('div');D.id='chsheet';
+  D.innerHTML=`<div class="cs"><h2>${esc(title)}</h2>${opts.map((o,i)=>`<button class="cs-o ${o.danger?'dg':''}" data-i="${i}"><b>${esc(o.t)}</b>${o.d?`<span>${esc(o.d)}</span>`:''}</button>`).join('')}<button class="cs-x" data-i="x">Abbrechen</button></div>`;
+  document.body.appendChild(D);D.onclick=e=>{const b=e.target.closest('[data-i]');if(!b&&e.target!==D)return;D.remove();if(b&&b.dataset.i!=='x'){const o=opts[+b.dataset.i];if(o&&o.f)o.f();}};}
+function tableMenu(tid){const t=SOC.tables.find(x=>x.id===tid);if(!t)return;const mine=t.host===NET.uid,nm=t.name||(mine?'Dein Stammtisch':t.hostName+'s Stammtisch');
+  const o=[{t:'Öffnen',f:()=>enterTable(t.id,mine)}];
+  if(t.code)o.push({t:'Code teilen',d:'Code '+t.code,f:()=>{const txt=`Komm an meinen Schafkopf-Stammtisch „${nm}“! Code: ${t.code}`;if(navigator.share)navigator.share({title:'Schafkopf-Stammtisch',text:txt,url:location.origin+location.pathname}).catch(()=>{});else{try{navigator.clipboard.writeText(t.code);toast('Code kopiert','s');}catch(e){toast('Code: '+esc(t.code));}}}});
+  if(mine){o.push({t:'Umbenennen',f:()=>{const n=prompt('Name des Stammtischs',t.name||'');if(n===null)return;const v=n.replace(/[<>"'`]/g,'').trim().slice(0,30);if(!v)return;if(BADW.some(w=>v.toLowerCase().replace(/[^a-zäöüß]/g,'').includes(w.replace(/ /g,''))))return toast('Bitte einen anderen Namen');NET.update('tables/'+t.id,{name:v}).then(()=>toast('✓ Umbenannt','s')).catch(rejMsg);}});
+    o.push({t:'Stammtisch löschen',d:'für alle – Code und Kasse gehen verloren',danger:1,f:()=>{if(!confirm('„'+nm+'“ wirklich für alle löschen?'))return;if(ONLINE&&ONLINE.tid===t.id){leaveTable(false,'close');return;}
+      NET.batch([{op:'update',path:'tables/'+t.id,data:{status:'closed'}}].concat(t.code?[{op:'delete',path:'tcodes/'+t.code}]:[])).then(()=>{SOC.tables=SOC.tables.filter(x=>x.id!==t.id);renderStammtisch();toast('Stammtisch gelöscht');}).catch(rejMsg);}});}
+  else o.push({t:'Austreten',d:'aus deiner Liste entfernen',danger:1,f:()=>{if(!confirm('Aus „'+nm+'“ austreten?'))return;if(ONLINE&&ONLINE.tid===t.id){leaveTable(false,'quit');return;}
+    NET.update('tables/'+t.id,{['left.'+NET.uid]:true,['accepted.'+NET.uid]:false}).then(()=>{SOC.tables=SOC.tables.filter(x=>x.id!==t.id);renderStammtisch();toast('Ausgetreten');}).catch(rejMsg);}});
+  chooseSheet(nm,o);}
 function botName(a){const b=ONLINE&&ONLINE.doc&&ONLINE.doc.bots;return clean(b&&b[a]||'')||['Wirt','Sepp','Vroni','Hias'][a];}
 function badgeOnline(){const n=SOC.reqIn.length+SOC.tables.filter(t=>t.host!==NET.uid&&!(t.accepted||{})[NET.uid]&&t.status==='lobby').length;const b=$('#bMenu');if(b)b.dataset.n=n||'';}
 
@@ -2620,6 +2646,7 @@ function renderStammtisch(){const B=$('#stBox');if(!B)return;
     h+=`<div class="st-me"><div><span>Deine Spieler-ID</span><b>${esc(PROF.code)}</b></div><button class="btn lt" id="stCopy">Kopieren</button>${navigator.share?'<button class="btn lt" id="stShare">Teilen</button>':''}</div>`;
     const mine=SOC.tables,rq=t=>((t.members||{})[NET.uid]||{}).req&&!(t.accepted||{})[NET.uid],inv=mine.filter(t=>!(t.accepted||{})[NET.uid]&&t.host!==NET.uid&&!rq(t)),cur=mine.filter(t=>(t.accepted||{})[NET.uid]||t.host===NET.uid||rq(t));
     h+=`<div class="st-tiles"><button data-v="friends"><b>👥 Spieler</b><span>${F.length?`${nOn} von ${F.length} Freunden online`:'Freunde hinzufügen'}</span>${SOC.reqIn.length?`<em>${SOC.reqIn.length}</em>`:''}</button><button data-v="tables"><b>🍺 Stammtische</b><span>${cur.length?cur.length+' gespeichert':'Gründen oder beitreten'}</span>${inv.length?`<em>${inv.length}</em>`:''}</button></div>`;
+    h+=`<div class="st-quick"><button id="qAddF">＋ Freund hinzufügen</button><button id="qNewT">＋ Stammtisch gründen</button></div>`;
     h+=`<button class="st-wide" data-v="stats"><b>📊 Statistik</b><span>${(PROF.ost&&PROF.ost.games)||0} Online-Spiele</span></button>`;
     if(inv.length)h+=`<h3>Einladungen</h3>`+inv.map(t=>`<div class="st-row inv"><div><b>${esc(t.hostName)} lädt dich ein</b><span>${esc(t.name||'Stammtisch')} · ${t.seats.filter(Boolean).map(s=>esc(s.name)).join(', ')}</span></div><div class="st-btns"><button class="btn lt" data-tno="${esc(t.id)}">Nein</button><button class="btn pri" data-tjoin="${esc(t.id)}">Beitreten</button></div></div>`).join('');
   }
@@ -2629,10 +2656,11 @@ function renderStammtisch(){const B=$('#stBox');if(!B)return;
     h+=`<div class="st-new"><button id="stNewP"><b>＋ Dauerhafter Stammtisch</b><span>bleibt gespeichert – mit Name, Code und eigener Kasse</span></button><button id="stNewO"><b>＋ Einmaliger Stammtisch</b><span>für eine Runde – wird danach aufgelöst</span></button></div>`;
     h+=`<h3>Mit Code beitreten</h3><div class="st-add"><input id="stJoin" maxlength="7" placeholder="Stammtisch-Code" autocapitalize="characters" autocomplete="off"><button class="btn pri" id="stJoinB">Beitreten</button></div>`;
     if(inv.length)h+=`<h3>Einladungen</h3>`+inv.map(t=>`<div class="st-row inv"><div><b>${esc(t.hostName)} lädt dich ein</b><span>${esc(t.name||'Stammtisch')} · ${t.seats.filter(Boolean).map(s=>esc(s.name)).join(', ')}</span></div><div class="st-btns"><button class="btn lt" data-tno="${esc(t.id)}">Nein</button><button class="btn pri" data-tjoin="${esc(t.id)}">Beitreten</button></div></div>`).join('');
-    h+=`<h3>Deine Stammtische</h3>`+(cur.length?cur.map(t=>`<div class="st-row"><div><b>${t.perm===false?'⏱ ':''}${esc(t.name||(t.host===NET.uid?'Dein Stammtisch':t.hostName+'s Stammtisch'))}</b><span>${t.seats.filter(Boolean).map(s=>esc(s.name)).join(', ')} · ${rq(t)?'⏳ Anfrage offen':t.status==='play'?'<span class="ok">läuft</span>':'wartet'}${t.code?' · Code '+esc(t.code):''}${t.games?' · '+t.games+' Spiele':''}</span></div><button class="btn ${t.status==='play'?'pri':'lt'}" data-tjoin="${esc(t.id)}">Öffnen</button></div>`).join(''):'<p class="desc">Noch keiner. Gründe oben einen und lade Freunde ein – freie Plätze spielt der Computer.</p>');
+    h+=`<h3>Deine Stammtische</h3>`+(cur.length?'<div class="desc" style="margin:-2px 0 6px">Gedrückt halten für Umbenennen, Teilen oder Löschen.</div>'+cur.map(t=>`<div class="st-row st-lp" data-tid="${esc(t.id)}"><div><b>${t.perm===false?'⏱ ':''}${esc(t.name||(t.host===NET.uid?'Dein Stammtisch':t.hostName+'s Stammtisch'))}</b><span>${t.seats.filter(Boolean).map(s=>esc(s.name)).join(', ')} · ${rq(t)?'⏳ Anfrage offen':t.status==='play'?'<span class="ok">läuft</span>':'wartet'}${t.code?' · Code '+esc(t.code):''}${t.games?' · '+t.games+' Spiele':''}</span></div><button class="btn ${t.status==='play'?'pri':'lt'}" data-tjoin="${esc(t.id)}">Öffnen</button></div>`).join(''):'<p class="desc">Noch keiner. Gründe oben einen und lade Freunde ein – freie Plätze spielt der Computer.</p>');
   }
   if(B._h===h)return;B._h=h;B.innerHTML=h;
   B.onclick=e=>{const v=e.target.closest('[data-v]');if(v){if(v.dataset.v==='home'&&SOC.view!=='home'){navBack(()=>{SOC.view='home';renderStammtisch();});return;}SOC.view=v.dataset.v;navPush('sub');renderStammtisch();B.scrollIntoView&&B.scrollIntoView({block:'start'});return;}
+    if(SOC.lpUntil&&Date.now()<SOC.lpUntil)return;
     const j=e.target.closest('[data-tjoin]');if(j){const t=SOC.tables.find(x=>x.id===j.dataset.tjoin);if(!t)return;if(t.host===NET.uid||(t.accepted||{})[NET.uid]||((t.members||{})[NET.uid]||{}).req)enterTable(t.id);else acceptTable(t.id);return;}
     const tn=e.target.closest('[data-tno]');if(tn){NET.update('tables/'+tn.dataset.tno,{['left.'+NET.uid]:true}).catch(()=>{});SOC.tables=SOC.tables.filter(t=>t.id!==tn.dataset.tno);renderStammtisch();badgeOnline();return;}
     const q=e.target.closest('[data-rq]');if(q){q.disabled=true;answerReq(q.dataset.rq,q.dataset.ok==='1');return;}
@@ -2644,6 +2672,14 @@ function renderStammtisch(){const B=$('#stBox');if(!B)return;
   if(g('stCopy'))g('stCopy').onclick=()=>{try{navigator.clipboard.writeText(PROF.code);toast('Spieler-ID kopiert','s');}catch(e){toast('Deine ID: '+esc(PROF.code));}};
   if(g('stShare'))g('stShare').onclick=()=>navigator.share({title:'Schafkopf Trainer',text:'Spiel mit mir Schafkopf! Meine Spieler-ID: '+PROF.code,url:location.origin+location.pathname}).catch(()=>{});
   for(const [id,pm] of [['stNewP',true],['stNewO',false]])if(g(id))g(id).onclick=()=>{g(id).disabled=true;createTable([],pm).finally(()=>{const b=g(id);if(b)b.disabled=false;});};
+  if(g('qAddF'))g('qAddF').onclick=()=>{SOC.view='friends';navPush('sub');renderStammtisch();setTimeout(()=>{const i=$('#stCode');if(i)i.focus();},80);};
+  if(g('qNewT'))g('qNewT').onclick=()=>chooseSheet('Neuer Stammtisch',[{t:'Dauerhafter Stammtisch',d:'bleibt gespeichert – mit Name, Code und eigener Kasse',f:()=>createTable([],true)},{t:'Einmaliger Stammtisch',d:'für eine Runde – wird danach aufgelöst',f:()=>createTable([],false)}]);
+  B.oncontextmenu=e=>{if(e.target.closest('.st-lp'))e.preventDefault();};
+  B.onpointerdown=e=>{const r=e.target.closest('.st-lp');if(!r)return;clearTimeout(SOC.lpT);const x0=e.clientX,y0=e.clientY;r.classList.add('lp-ing');
+    const cancel=()=>{clearTimeout(SOC.lpT);r.classList.remove('lp-ing');B.removeEventListener('pointerup',cancel);B.removeEventListener('pointercancel',cancel);};
+    B.addEventListener('pointerup',cancel);B.addEventListener('pointercancel',cancel);
+    B.onpointermove=ev=>{if(Math.hypot(ev.clientX-x0,ev.clientY-y0)>12)cancel();};
+    SOC.lpT=setTimeout(()=>{cancel();SOC.lpUntil=Date.now()+700;try{navigator.vibrate&&navigator.vibrate(30);}catch(_){}tableMenu(r.dataset.tid);},550);};
   if(g('stJoinB')){g('stJoinB').onclick=()=>joinByCode(g('stJoin').value);g('stJoin').onkeydown=e=>{if(e.key==='Enter')joinByCode(g('stJoin').value);};}
 }
 function lobbyHTML(){const O=ONLINE,d=O.doc;if(!d)return '<p class="desc">Lade Stammtisch …</p>';const acc=d.accepted||{},left=d.left||{},mem=d.members||{};
@@ -2713,6 +2749,7 @@ function navBack(fb){if(history.state&&history.state.l)history.back();else fb();
 addEventListener('popstate',()=>{
   if($('#propdlg')){$('#propdlg').remove();return;}
   if($('#newsdlg')){$('#newsdlg').remove();return;}
+  if($('#chsheet')){$('#chsheet').remove();return;}
   if($('#tour.on')){const x=$('#tour [data-tr="x"]');if(x)x.click();return;}
   if($('#view.on')){$('#view').classList.remove('on');return;}
   if($('#rvt.on')){rvClose();return;}
