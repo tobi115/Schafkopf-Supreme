@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='2.5.7';</script>
+<script>var SK_VERSION='2.5.8';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -702,6 +702,7 @@ html.lowfx .card.sel{box-shadow:0 0 0 3px #f2c14e!important}html.lowfx .card.hin
 .si-top>div{flex:1;min-width:0}.si-top b{display:block;font-size:19px}.si-top span{display:block;font-size:13px;color:#5d6d61}.si-x{background:none;border:0;font-size:18px;color:#7b877e;cursor:pointer;align-self:flex-start}
 #sidlg h3{margin:14px 0 6px;font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:#5d6d61}.si-g{grid-template-columns:repeat(4,1fr)!important}.si-g>div b{font-size:16px}.si-g>div span{font-size:11px}
 #table .seat{cursor:pointer}
+[data-fi]{cursor:pointer}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="rr" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#fff4ec"/><rect width="7" height="7" fill="#b8323a"/><rect x="7" y="7" width="7" height="7" fill="#b8323a"/></pattern><pattern id="rg" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#f3f7ee"/><rect width="7" height="7" fill="#2f7d45"/><rect x="7" y="7" width="7" height="7" fill="#2f7d45"/></pattern><pattern id="rk" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#f4f8ff"/><rect width="7" height="7" fill="#3b7cc4"/><rect x="7" y="7" width="7" height="7" fill="#3b7cc4"/></pattern></defs></svg>
 <div id="app"><div id="rot"><div>📱↻<br>Bitte das Handy hochkant halten – der Trainer ist fürs Hochformat gebaut.</div></div>
@@ -2204,7 +2205,7 @@ const MOCKUID=/[?&]mock=1/.test(location.search)?(sessionStorage.getItem('sk_moc
 const PKEY='sk_prof'+(MOCKUID?'_'+MOCKUID:'');
 let PROF=lsGet(PKEY,null);
 function saveProf(){lsSet(PKEY,PROF);if(NET.ok&&PROF&&PROF.reg)NET.update('users/'+NET.uid,{stats:slimStats(PROF.stats),lastSeen:PROF.hideSeen?0:Date.now()}).catch(()=>{});}
-const slimStats=S=>{const o={};for(const k of ['games','wins','online','onlineWins','solos','solosWon','best'])o[k]=Math.max(0,Math.min(1e6,Math.round(+((S||{})[k])||0)));return o;};
+const slimStats=S=>{const o={};const c=v=>Math.max(0,Math.min(1e6,Math.round(+v||0)));for(const k of ['games','wins','online','onlineWins','solos','solosWon','best'])o[k]=c((S||{})[k]);const O=(typeof PROF!=='undefined'&&PROF&&PROF.ost)||{};o.ob=c(O.best);o.od=c(O.decl);o.odw=c(O.declW);o.os=c(O.solo);o.osw=c(O.soloW);return o;};
 // Schimpfwörter-Filter für Namen (einfach, ergänzbar)
 const BADW=['arsch','fick','fotze','hure','nazi','hitler','wichs','schlampe','missgeburt','spast','neger','nutte','penis','vagina','sieg heil','hurensohn','idiot','depp','trottel'];
 const nameOk=v=>NAME_RE.test(v)&&!BADW.some(w=>v.toLowerCase().replace(/[^a-zäöüß]/g,'').includes(w.replace(/ /g,'')));
@@ -2408,6 +2409,18 @@ function seatRecord(pay,r){if(!st||!st.g||!R)return;const g=st.g;for(let p=0;p<4
   if(R.klopf&&R.klopf[p])S.klopf++;if(R.kontra===p||R.re===p)S.kontra++;
   if(g.type!=='ramsch'&&st.decl===p){S.decl++;if(won)S.declW++;if(g.type!=='sau'){S.solo++;if(won)S.soloW++;}const tn=gameName(g);S.types[tn]=(S.types[tn]||0)+1;}}
   const ks=Object.keys(SST);if(ks.length>60)for(const k of ks.slice(0,ks.length-60))delete SST[k];lsSet('sk_sst',SST);}
+function friendInfo(uid){const f=SOC.friends[uid]||{};let st0=f.stats||{};const on=isOn(f.lastSeen);
+  // frischere Online-Bilanz aus einem gemeinsamen Stammtisch
+  let ts=null;for(const t of SOC.tables){const m=((t.members||{})[uid]||{}).st;if(m&&(!ts||m.g>ts.g))ts=m;}
+  const pc=(a,b)=>b?Math.round(100*a/b)+' %':'–',tile=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`;
+  const img=f.avatar&&/^data:image\/jpeg;base64,/.test(f.avatar)?f.avatar:'';
+  let h=`<div class="si"><div class="si-top"><i class="av" style="background:#4f8f68${img?`;background-image:url(${img});background-size:cover;background-position:center`:''}">${img?'':esc([...String(f.name||'?')][0])}</i><div><b>${esc(f.name||'Freund')}</b><span>${f.pending?'wartet auf Bestätigung':(on?'🟢 online':fmtSeen(f.lastSeen))}${f.code?' · ID '+esc(f.code):''}</span></div><button class="si-x" aria-label="Schließen">✕</button></div>`;
+  const og=ts?ts.g:st0.online||0,ow=ts?ts.w:st0.onlineWins||0;
+  if(og)h+=`<h3>Online</h3><div class="pf-grid si-g">${tile(og,'Spiele')}${tile(pc(ow,og),'Siegquote')}${tile(ts?pc(ts.declW,ts.decl):pc(st0.odw,st0.od),'als Spieler')}${tile((ts?ts.soloW+'/'+ts.solo:(st0.os?st0.osw+'/'+st0.os:'–')),'Solo-Siege')}${tile(ts?ts.best:(st0.ob||0),'beste Serie')}${ts&&ts.fav?tile(esc(ts.fav),'Lieblingsspiel'):''}</div>`;
+  if(st0.games)h+=`<h3>Training</h3><div class="pf-grid si-g">${tile(st0.games,'Spiele')}${tile(pc(st0.wins,st0.games),'gewonnen')}${tile(st0.solos?st0.solosWon+'/'+st0.solos:'–','Solo-Siege')}${tile(st0.best||0,'beste Serie')}</div>`;
+  const S=SST['u:'+uid];if(S&&S.g){h+=`<h3>Mit dir am Stammtisch</h3><div class="pf-grid si-g">${tile(S.g,'Spiele')}${tile(pc(S.w,S.g),'gewonnen')}${tile(euro(S.money),'Kasse')}${tile(S.solo?S.soloW+'/'+S.solo:'–','Solo-Siege')}</div><div class="os-last">${S.last.map(w=>`<i class="${w?'w':'l'}"></i>`).join('')}</div>`;}
+  if(!og&&!st0.games&&!(S&&S.g))h+=`<p class="desc">Noch keine Statistik – sobald ${esc(f.name||'dein Freund')} spielt (mit der neuen Version), erscheinen hier die Zahlen.</p>`;
+  h+='</div>';const D=document.createElement('div');D.id='sidlg';D.innerHTML=h;document.body.appendChild(D);D.onclick=e=>{if(e.target===D||e.target.closest('.si-x'))D.remove();};}
 function seatInfo(p){const nm=p===0?(PROF&&PROF.name||'Du'):NAMES[p];const S=SST[sstKey(p)];let real=p===0,on=null,bot=!ONL()&&p>0;
   if(ONL()&&p>0){const s=ONLINE.seats[onAbs(p)];bot=!s||s.bot;if(!bot){real=true;on=((ONLINE.doc&&ONLINE.doc.members||{})[s.uid]||{}).st||null;}}
   if(p===0)on=ONL()?ostSum():null;
@@ -2668,7 +2681,7 @@ function renderStammtisch(){const B=$('#stBox');if(!B)return;
     h+=`<div class="st-add"><input id="stCode" maxlength="7" placeholder="Spieler-ID" autocapitalize="characters" autocomplete="off"><button class="btn pri" id="stAdd">Anfrage senden</button></div>`;
     const out=SOC.reqOut.filter(r=>r.status==='open');if(out.length)h+=`<div class="desc">Unterwegs: ${out.map(r=>esc(r.toName||'?')).join(', ')}</div>`;
     const inLobby=ONLINE&&ONLINE.host&&!ONLINE.playing;
-    h+=F.length?`<div class="st-list">`+F.map(f=>{const on=isOn(f.lastSeen);return `<div class="st-row ${on?'is-on':''}"><div class="st-f">${avHTML(f.name,f.avatar,on)}<div><b>${esc(f.name)}</b><span>${f.pending?'wartet auf Bestätigung':fmtSeen(f.lastSeen)}</span></div></div><div class="st-btns">${f.pending?'':`<button class="btn ${on?'pri':'lt'}" data-inv="${esc(f.uid)}">${inLobby?'An den Tisch':'Einladen'}</button>`}<button class="lnk" data-fm="${esc(f.uid)}" data-n="${esc(f.name)}" aria-label="Mehr">⋯</button></div></div>`;}).join('')+`</div>`
+    h+=F.length?`<div class="st-list">`+F.map(f=>{const on=isOn(f.lastSeen);return `<div class="st-row ${on?'is-on':''}"><div class="st-f" data-fi="${esc(f.uid)}">${avHTML(f.name,f.avatar,on)}<div><b>${esc(f.name)}</b><span>${f.pending?'wartet auf Bestätigung':fmtSeen(f.lastSeen)}</span></div></div><div class="st-btns">${f.pending?'':`<button class="btn ${on?'pri':'lt'}" data-inv="${esc(f.uid)}">${inLobby?'An den Tisch':'Einladen'}</button>`}<button class="lnk" data-fm="${esc(f.uid)}" data-n="${esc(f.name)}" aria-label="Mehr">⋯</button></div></div>`;}).join('')+`</div>`
       :'<p class="desc">Noch keine Freunde. Gib oben die Spieler-ID eines Freundes ein – oder schick ihm deine.</p>';
   }else if(SOC.view==='stats'){h+=`<div class="st-nav"><button class="btn lt" data-v="home">‹ Zurück</button><b>Online-Statistik</b><span></span></div>`+ostatsHTML();}
   else if(SOC.view!=='tables'){
@@ -2688,7 +2701,7 @@ function renderStammtisch(){const B=$('#stBox');if(!B)return;
     h+=`<h3>Deine Stammtische</h3>`+(cur.length?'<div class="desc" style="margin:-2px 0 6px">Gedrückt halten für Umbenennen, Teilen oder Löschen.</div>'+cur.map(t=>`<div class="st-row st-lp" data-tid="${esc(t.id)}"><div><b>${t.perm===false?'⏱ ':''}${esc(t.name||(t.host===NET.uid?'Dein Stammtisch':t.hostName+'s Stammtisch'))}</b><span>${t.seats.filter(Boolean).map(s=>esc(s.name)).join(', ')} · ${rq(t)?'⏳ Anfrage offen':t.status==='play'?'<span class="ok">läuft</span>':'wartet'}${t.code?' · Code '+esc(t.code):''}${t.games?' · '+t.games+' Spiele':''}</span></div><button class="btn ${t.status==='play'?'pri':'lt'}" data-tjoin="${esc(t.id)}">Öffnen</button></div>`).join(''):'<p class="desc">Noch keiner. Gründe oben einen und lade Freunde ein – freie Plätze spielt der Computer.</p>');
   }
   if(B._h===h)return;B._h=h;B.innerHTML=h;
-  B.onclick=e=>{const v=e.target.closest('[data-v]');if(v){if(v.dataset.v==='home'&&SOC.view!=='home'){navBack(()=>{SOC.view='home';renderStammtisch();});return;}SOC.view=v.dataset.v;navPush('sub');renderStammtisch();B.scrollIntoView&&B.scrollIntoView({block:'start'});return;}
+  B.onclick=e=>{const fi=e.target.closest('[data-fi]');if(fi){friendInfo(fi.dataset.fi);return;}const v=e.target.closest('[data-v]');if(v){if(v.dataset.v==='home'&&SOC.view!=='home'){navBack(()=>{SOC.view='home';renderStammtisch();});return;}SOC.view=v.dataset.v;navPush('sub');renderStammtisch();B.scrollIntoView&&B.scrollIntoView({block:'start'});return;}
     if(SOC.lpUntil&&Date.now()<SOC.lpUntil)return;
     const j=e.target.closest('[data-tjoin]');if(j){const t=SOC.tables.find(x=>x.id===j.dataset.tjoin);if(!t)return;if(t.host===NET.uid||(t.accepted||{})[NET.uid]||((t.members||{})[NET.uid]||{}).req)enterTable(t.id);else acceptTable(t.id);return;}
     const tn=e.target.closest('[data-tno]');if(tn){NET.update('tables/'+tn.dataset.tno,{['left.'+NET.uid]:true}).catch(()=>{});SOC.tables=SOC.tables.filter(t=>t.id!==tn.dataset.tno);renderStammtisch();badgeOnline();return;}
@@ -2714,7 +2727,7 @@ function renderStammtisch(){const B=$('#stBox');if(!B)return;
 function lobbyHTML(){const O=ONLINE,d=O.doc;if(!d)return '<p class="desc">Lade Stammtisch …</p>';const acc=d.accepted||{},left=d.left||{},mem=d.members||{};
   const seatRow=(s,i)=>{const lab=['Spielmanager','links','gegenüber','rechts'][i];if(!s)return `<div class="st-row"><div class="st-f">${avHTML('🤖','',false,'bot')}<div><b>${esc(botName(i))}</b><span>Computer · ${lab}</span></div></div>${O.host||O.seated?'<button class="btn lt" data-v="friends">＋ Einladen</button>':''}</div>`;
     const on=seatOn(s.uid)||s.uid===NET.uid,a=i===0||acc[s.uid],gone=left[s.uid];
-    return `<div class="st-row"><div class="st-f">${avHTML(s.name,s.avatar,on)}<div><b>${esc(s.name)}${s.uid===NET.uid?' (du)':''}</b><span>${(d.bal||{})[s.uid]!==undefined?'<em class="kb '+((d.bal||{})[s.uid]>=0?'pos':'neg')+'">'+euro(d.bal[s.uid])+'</em> · ':''}${lab} · ${gone?'ausgetreten':!a?'eingeladen …':on?'<span class="ok">online</span>':'offline'}</span></div></div>${O.host&&i>0?`<button class="lnk" data-kick="${i}">entfernen</button>`:''}</div>`;};
+    return `<div class="st-row"><div class="st-f" ${s.uid!==NET.uid&&SOC.friends[s.uid]?`data-fi="${esc(s.uid)}"`:''}>${avHTML(s.name,s.avatar,on)}<div><b>${esc(s.name)}${s.uid===NET.uid?' (du)':''}</b><span>${(d.bal||{})[s.uid]!==undefined?'<em class="kb '+((d.bal||{})[s.uid]>=0?'pos':'neg')+'">'+euro(d.bal[s.uid])+'</em> · ':''}${lab} · ${gone?'ausgetreten':!a?'eingeladen …':on?'<span class="ok">online</span>':'offline'}</span></div></div>${O.host&&i>0?`<button class="lnk" data-kick="${i}">entfernen</button>`:''}</div>`;};
   const reqs=Object.entries(mem).filter(([u,m])=>m&&m.req&&!acc[u]&&!left[u]&&!d.seats.some(x=>x&&x.uid===u));
   const myReq=!O.host&&mem[NET.uid]&&mem[NET.uid].req&&!acc[NET.uid];
   return `<div class="st-nav"><button class="btn lt" id="lbBack">‹ Zurück</button>${O.host?`<button class="st-title" id="lbName" title="Antippen zum Umbenennen">${esc(d.name||'Dein Stammtisch')} <i>✏️</i></button>`:`<b>${esc(d.name||d.hostName+'s Stammtisch')}</b>`}</div>
@@ -2732,6 +2745,7 @@ function bindLobby(){const O=ONLINE,B=$('#stBox');const g=id=>B.querySelector('#
   if(g('lbProp'))g('lbProp').onclick=proposeDlg;
   if(g('lbName'))g('lbName').onclick=()=>{const n=prompt('Name des Stammtischs',O.doc.name||'');if(n===null)return;const v=n.replace(/[<>"'`]/g,'').trim().slice(0,30);if(!v)return;if(BADW.some(w=>v.toLowerCase().replace(/[^a-zäöüß]/g,'').includes(w.replace(/ /g,''))))return toast('Bitte einen anderen Namen');NET.update('tables/'+O.tid,{name:v}).then(()=>toast('✓ Umbenannt','s')).catch(rejMsg);};
   B.onclick=e=>{const v=e.target.closest('[data-v]');if(v){SOC.view=v.dataset.v;navPush('sub');renderStammtisch();return;}
+    const fi=e.target.closest('[data-fi]');if(fi){friendInfo(fi.dataset.fi);return;}
     const jr=e.target.closest('[data-jr]');if(jr){joinAnswer(jr.dataset.jr,jr.dataset.ok==='1');return;}
     const k=e.target.closest('[data-kick]');if(k){const i=+k.dataset.kick,s=O.doc.seats[i];if(!s||!confirm(esc(s.name)+' vom Tisch nehmen?'))return;const seats=O.doc.seats.slice();seats[i]=null;NET.update('tables/'+O.tid,{seats,['left.'+s.uid]:true,['accepted.'+s.uid]:false}).catch(rejMsg);return;}
     const p=e.target.closest('[data-prop]');if(p){const pr=(O.doc.props||{})[p.dataset.prop];if(p.dataset.ok==='1'&&pr&&pr.rules){for(const k of Object.keys(pr.rules))if(RULEKEYS.includes(k))cfg[k]=pr.rules[k];try{localStorage.setItem('sk_cfg',JSON.stringify(cfg));}catch(e){}pushRules();}
