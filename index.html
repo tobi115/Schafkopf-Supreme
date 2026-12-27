@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='2.9.3';</script>
+<script>var SK_VERSION='2.9.4';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -2535,10 +2535,10 @@ function admLoad(){if(!NET.ok)return offlineHint(true);ADM.busy=true;const L=$('
   setTimeout(()=>{if(ADM.busy){ADM.busy=false;const L2=$('#admList');if(L2&&!ADM.loaded)L2.innerHTML='<p class="desc">Laden nicht möglich – sind die neuen Firebase-Regeln eingefügt?</p>';}},8000);}
 function admRender(){const L=$('#admList');if(!L||!ADM.loaded)return;const q=(($('#admQ')||{}).value||'').trim().toLowerCase();
   const all=Object.values(ADM.users).filter(u=>u.uid!==NET.uid).sort((a,b)=>(b.lastSeen||0)-(a.lastSeen||0));
-  const list=all.filter(u=>!q||String(u.name||'').toLowerCase().includes(q)||String(u.code||'').toLowerCase().includes(q)).slice(0,60);
-  L.innerHTML=`<div class="desc">${all.length} Spieler insgesamt${q?' · '+list.length+' gefunden':''}</div>`+list.map(u=>{const fr=(PROF.friends||[]).includes(u.uid),bn=ADM.bans[u.uid],ban=bn&&bn.until>Date.now();
+  const list=all.filter(u=>!q||String(u.name||'').toLowerCase().includes(q)||String(u.code||'').toLowerCase().includes(q));
+  L.innerHTML=`<div class="desc">${all.length+1} Spieler mit Profil (inkl. dir)${q?' · '+list.length+' gefunden':''} · sortiert nach „zuletzt online“</div>`+list.map(u=>{const fr=(PROF.friends||[]).includes(u.uid),bn=ADM.bans[u.uid],ban=bn&&bn.until>Date.now();
     return `<div class="st-row ${ban?'adm-ban':''}"><div class="st-f" data-fi="${esc(u.uid)}">${avHTML(u.name,'',isOn(u.lastSeen))}<div><b>${esc(u.name||'?')}</b><span>ID ${esc(u.code||'?')} · ${ban?'🚫 gesperrt bis '+new Date(bn.until).toLocaleDateString('de-DE'):fmtSeen(u.lastSeen)}${fr?' · Freund':''}</span></div></div>
-     <div class="st-btns">${fr?'':`<button class="btn lt" data-adm="req" data-u="${esc(u.uid)}" title="Freundschaftsanfrage">＋</button>`}<button class="btn lt" data-adm="ban" data-u="${esc(u.uid)}" title="Sperren">${ban?'🔓':'🚫'}</button></div></div>`;}).join('')+(all.length>list.length&&!q?'<p class="desc">Weitere Spieler über die Suche finden.</p>':'');}
+     <div class="st-btns">${fr?'':`<button class="btn lt" data-adm="req" data-u="${esc(u.uid)}" title="Freundschaftsanfrage">＋</button>`}<button class="btn lt" data-adm="ban" data-u="${esc(u.uid)}" title="Sperren">${ban?'🔓':'🚫'}</button></div></div>`;}).join('')+(!all.length?'<p class="desc">Noch keine anderen Spieler mit Profil auf dem Server.</p>':'');}
 function admAct(a,uid){const u=ADM.users[uid];if(!u)return;
   if(a==='req'){addFriend(u.code);return;}
   if(a==='ban'){const D=864e5,set=ms=>NET.set('bans/'+uid,{until:Date.now()+ms,by:NET.uid,t:Date.now()}).then(()=>{ADM.bans[uid]={until:Date.now()+ms};admRender();toast('🚫 '+esc(u.name)+' ist gesperrt','s');}).catch(rejMsg);
@@ -2857,7 +2857,7 @@ function renderStammtisch(){const B=$('#stBox');if(!B)return;
     const bl=e.target.closest('[data-block]');if(bl){blockUser(bl.dataset.block,bl.dataset.n);return;}};
   const g=id=>B.querySelector('#'+id);
   if(g('stAdd')){g('stAdd').onclick=()=>addFriend(g('stCode').value);g('stCode').onkeydown=e=>{if(e.key==='Enter')addFriend(g('stCode').value);};}
-  if(g('stCopy'))g('stCopy').onclick=()=>{try{navigator.clipboard.writeText(linkFor('f'));toast('Einladungslink kopiert – einfach in WhatsApp & Co. einfügen','s');}catch(e){toast('Deine ID: '+esc(PROF.code));}};
+  if(g('stCopy'))g('stCopy').onclick=()=>{try{navigator.clipboard.writeText(PROF.code);toast('Spieler-ID '+esc(PROF.code)+' kopiert','s');}catch(e){toast('Deine ID: '+esc(PROF.code));}};
   if(g('stShare'))g('stShare').onclick=()=>shareLink('f');
   for(const [id,pm] of [['stNewP',true],['stNewO',false]])if(g(id))g(id).onclick=()=>{g(id).disabled=true;createTable([],pm).finally(()=>{const b=g(id);if(b)b.disabled=false;});};
   if(g('qPaste'))g('qPaste').onclick=pasteInvite;
