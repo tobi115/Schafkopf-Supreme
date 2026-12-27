@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='2.6.1';</script>
+<script>var SK_VERSION='2.6.2';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -2602,18 +2602,21 @@ function rulesLines(R){R=R||{};const T=R.tar||{};const u=R.unit==='pts'?'Punkte'
   return [['Blatt',R.variant==='short'?'Kurz (24 Karten, ab 9)':'Lang (32 Karten, mit 7 und 8)'],['Spielarten',sp.join(', ')],
    ['Tarif',`Sauspiel ${T.sau} · Einzelspiel ${T.solo} · Schneider +${T.schneider} · Schwarz +${T.schwarz} ${u}`],
    ['Laufende',R.lauf?`ja, je ${T.lauf} ${u}${R.laufAb?' ab '+R.laufAb:''}`:'nein'],['Doppeln',[R.klopf?'Klopfen':'',R.kontra?'Kontra/Re':''].filter(Boolean).join(' + ')||'nein'],
-   ['Verdoppeln bis',['unbegrenzt','×4','×8'][R.cap||0]],['Wenn keiner spielt',R.ramsch?'Ramsch':'Zamschmeißen'],['Computer-Stärke',String(R.level||3)]];}
+   ['Verdoppeln bis',['unbegrenzt','×4','×8'][R.cap||0]],['Wenn keiner spielt',R.ramsch?'Ramsch':'Zamschmeißen'],['Computer-Stärke',String(R.level||3)],['Tout zählt',R.toutF==3?'dreifach':'doppelt'],['Mischen',['kaum (Abheben)','leicht','normal','gründlich'][R.mix??2]||'normal']];}
 function rulesDiff(a,b){const A=rulesLines(a),B=rulesLines(b);return B.filter((x,i)=>!A[i]||A[i][1]!==x[1]).map(x=>x[0]);}
 const rv=()=>ONLINE&&ONLINE.doc?ONLINE.doc.rulesVer||0:0;
 function isReady(uid){const d=ONLINE.doc;return !!d&&(d.host===uid||(d.accepted||{})[uid]===rv()+1||(d.ready||{})[uid]===rv());}
 const rejMsg=e=>{console.warn(e);toast('Der Server hat das abgelehnt – bitte die Firebase-Regeln aktualisieren (Anleitung) und erneut versuchen','',5000);};
 function allReady(){return ONLINE.seats.every(s=>s.bot||isReady(s.uid));}
 let RTO=null;function onRulesEdited(){if(!ONLINE||!ONLINE.host)return;if(ONLINE.playing&&ONLINE.phase!=='ready')return;clearTimeout(RTO);RTO=setTimeout(pushRules,500);}
-async function pushRules(){const O=ONLINE;if(!O||!O.host||!O.doc)return;const r=curRules();if(JSON.stringify(r)===JSON.stringify(O.doc.rules||{}))return;
+const canon=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);
+async function pushRules(){const O=ONLINE;if(!O||!O.host||!O.doc)return;const r=curRules();if(!rulesDiff(O.doc.rules||{},r).length)return;
   const others=O.doc.seats.some((x,i)=>i>0&&x);
   await NET.update('tables/'+O.tid,{rules:r,rulesVer:rv()+1,rulesPrev:O.doc.rules||{}}).catch(rejMsg);if(others)toast('Änderung gesendet – sie gilt, sobald alle zugestimmt haben','s');}
 function readyCheck(){const O=ONLINE;if(!O||!O.doc||O.host)return;const v=rv();
-  if(O.seenVer!==undefined&&v!==O.seenVer){const ch=rulesDiff(O.seenRules,O.doc.rules);O.changed=ch.length?ch:['Regeln'];O.seenVer=v;O.seenRules=O.doc.rules;
+  if(O.seenVer!==undefined&&v!==O.seenVer){const ch=rulesDiff(O.seenRules,O.doc.rules);
+    if(!ch.length){const was=(O.doc.accepted||{})[NET.uid]===O.seenVer+1;O.seenVer=v;O.seenRules=O.doc.rules;if(was)NET.update('tables/'+O.tid,{['accepted.'+NET.uid]:v+1}).catch(()=>{});return;}
+    O.changed=ch;O.seenVer=v;O.seenRules=O.doc.rules;
     {const d=O.doc,ch=O.changed.map(k=>k+': '+((rulesLines(d.rules).find(x=>x[0]===k)||[,''])[1]));
      ntf('ch'+O.tid+':'+v,{icon:'⚠️',title:'Regeländerung – stimmst du zu?',text:`${esc(d.hostName)} möchte ändern: <b>${esc(ch.join(' · '))}</b>`,valid:()=>ONLINE===O&&rv()===v&&!isReady(NET.uid),
       btns:[{t:'Ablehnen',f:()=>NET.update('tables/'+O.tid,{['props.'+NET.uid]:{veto:v,name:PROF.name,ch:O.changed.join(', '),t:Date.now()}}).then(()=>toast('Der Spielmanager wurde informiert')).catch(rejMsg)},
@@ -2629,8 +2632,8 @@ function renderReady(){const O=ONLINE;if(!O||!O.doc||O.phase!=='ready'){hideRead
    <div class="rd-rules">${rulesLines(d.rules).map(([a,b])=>`<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div>
    <div class="rd-seats">${seats}</div>
    <div class="rd-b">${O.host?`<button class="btn lt" data-rd="rules">Regeln ändern</button><button class="btn pri" data-rd="go" ${all?'':'disabled'}>${all?'Karten geben':'Warte auf alle …'}</button>`
-     :`<button class="btn ${me?'lt':'pri'}" data-rd="${me?'unready':'ready'}">${me?'Doch nicht bereit':'Bereit – Regeln gelesen'}</button>`}</div>`;
-  p.onclick=e=>{const b=e.target.closest('[data-rd]');if(!b)return;const a=b.dataset.rd;
+     :`<button class="btn lt" data-rd="prop">Regeländerung vorschlagen</button><button class="btn ${me?'lt':'pri'}" data-rd="${me?'unready':'ready'}">${me?'Doch nicht bereit':'Bereit – Regeln gelesen'}</button>`}</div>`;
+  p.onclick=e=>{const b=e.target.closest('[data-rd]');if(!b)return;const a=b.dataset.rd;if(a==='prop'){proposeDlg();return;}
     if(a==='rules'){TAB='regeln';startScreen();return;}
     if(a==='go'){if(!allReady())return;O.go=true;for(const w of O.waiters.slice())w();return;}
     if(a==='ready'){O.changed=null;O.seenVer=rv();O.seenRules=d.rules;b.disabled=true;NET.update('tables/'+O.tid,{['accepted.'+NET.uid]:rv()+1}).catch(e=>{b.disabled=false;rejMsg(e);});return;}
@@ -3141,11 +3144,11 @@ function thinking(on,txt){if(on&&!txt&&cfg.mode==='post')return;const t=$('#thin
 const SZ={cw:0,ov:0};
 function sizeCards(){
   const W=Math.min(innerWidth,720),H=innerHeight;const n=cfg.variant==='short'?6:8;
-  const f=[.82,1,1.16,1.32][cfg.size]??1;
-  let cw=Math.floor(Math.min(innerWidth>=700?116:92,H*.13,(W-36)/(1+(n-1)*.62))*f);let step=Math.min(.62,(W-36-cw)/((n-1)*cw));
-  if(step<.34){step=.34;cw=Math.floor((W-36)/(1+(n-1)*step));}
+  const f=[.82,1,1.25,1.55][cfg.size]??1,big=cfg.size>=2,minStep=cfg.size>=3?.27:big?.3:.34;
+  let cw=Math.floor(Math.min(innerWidth>=700?116:92,H*.13,(W-36)/(1+(n-1)*.62))*f);cw=Math.min(cw,Math.floor(H*(big?.17:.15)));let step=Math.min(.62,(W-36-cw)/((n-1)*cw));
+  if(step<minStep){step=minStep;cw=Math.floor((W-36)/(1+(n-1)*step));}
   SZ.cw=cw;SZ.ov=1-step;const ds=document.documentElement.style;ds.setProperty('--cw',cw+'px');ds.setProperty('--ov',(1-step).toFixed(3));
-  SZ.tw=Math.round(Math.min(Math.min(W>=700?110:76,H*.105,W*.175)*([.85,1,1.25,1.5][cfg.size]??1),(W-(W<=430?120:170))/2.96,H*.13));ds.setProperty('--tw',SZ.tw+'px');ds.setProperty('--cwpx',cw);
+  SZ.tw=Math.round(Math.min(Math.min(W>=700?110:76,H*.105,W*.175)*([.85,1,1.45,1.75][cfg.size]??1),(W-(W<=430?(big?56:120):170))/(big?2.55:2.96),H*(big?.165:.13)));ds.setProperty('--tw',SZ.tw+'px');ds.setProperty('--cwpx',cw);
 }
 addEventListener('resize',()=>{sizeCards();placePill();});
 function sortKey(g,c){return g.trump[c]?-2000-g.pow[c]:g.eff[c]*100-g.pow[c];}
@@ -4846,6 +4849,7 @@ function startScreen(){
    ${inT?`<section data-tab="mine"><h2 class="st-h2">Nur für dich</h2>
     ${tg('showLegal','Erlaubte Karten hervorheben','Aus: Du musst selbst wissen, was du zugeben musst')}
     ${tg('peek','Letzten Stich anschauen','Tippe auf einen Stichhaufen, um den letzten Stich zu sehen')}
+    <h3>Spieltempo</h3>${seg('speed',[[0,'Gemütlich'],[1,'Normal'],[2,'Flott'],[3,'Turbo']])}<div class="desc">Wie schnell Karten fliegen und Stiche abgeräumt werden – nur auf deinem Handy.</div>
     <h3>Kartengröße</h3>${seg('size',[[0,'Klein'],[1,'Normal'],[2,'Groß'],[3,'Riesig']])}
     <h3>Kartendeck</h3>${seg('deck',[['trad','Original'],['bay','Gezeichnet'],['simple','Einfach'],['franz','Franz.']])}
     ${tg('sound','Ton an')}<h3>Lautstärke</h3>${seg('vol',[[0,'Leise'],[1,'Mittel'],[2,'Laut']])}
