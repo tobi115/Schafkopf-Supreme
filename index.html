@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='2.9.4';</script>
+<script>var SK_VERSION='2.9.5';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -2330,7 +2330,7 @@ async function fbInit(){const V='10.12.2',B='https://www.gstatic.com/firebasejs/
     del:p=>F.deleteDoc(D(p)),
     listenDoc:(p,cb)=>F.onSnapshot(D(p),s=>cb(s.exists()?s.data():null),e=>console.warn(e)),
     listenWhere:(coll,field,op,val,cb)=>F.onSnapshot(F.query(F.collection(db,coll),F.where(field,op,val)),q=>cb(q.docs.map(d=>({id:d.id,...d.data()}))),e=>console.warn(e)),
-    listenColl:(coll,cb)=>F.onSnapshot(F.query(F.collection(db,coll),F.orderBy(F.documentId())),q=>cb(q.docs.map(d=>({id:d.id,...d.data()}))),e=>console.warn(e))});
+    listenColl:(coll,cb,err)=>F.onSnapshot(F.query(F.collection(db,coll),F.orderBy(F.documentId())),q=>cb(q.docs.map(d=>({id:d.id,...d.data()}))),e=>{console.warn(e);if(err)err(e);})});
   NET.create=async(p,v)=>{try{return await F.runTransaction(db,async t=>{const s=await t.get(D(p));if(s.exists())return false;t.set(D(p),v);return true;});}catch(e){console.warn(e);return false;}};
 }
 // ---- Registrierung: eindeutiger Name + Spieler-ID ----
@@ -2529,10 +2529,10 @@ async function pasteInvite(){let t='';try{t=await navigator.clipboard.readText()
 const ADMIN_CODE='NK44T5';const isAdm=()=>!!(PROF&&PROF.code===ADMIN_CODE&&PROF.reg);
 const ADM={users:{},bans:{},loaded:false,busy:false};
 function admLoad(){if(!NET.ok)return offlineHint(true);ADM.busy=true;const L=$('#admList');if(L)L.innerHTML='<p class="desc">Lade alle Spieler …</p>';
-  let done=0;const fin=()=>{if(++done<2)return;ADM.loaded=true;ADM.busy=false;admRender();};
-  const u1=NET.listenColl('users',r=>{ADM.users={};for(const u of r)ADM.users[u.id]=Object.assign({uid:u.id},u);setTimeout(()=>u1&&u1(),0);fin();});
-  const u2=NET.listenColl('bans',r=>{ADM.bans={};for(const b of r)ADM.bans[b.id]=b;setTimeout(()=>u2&&u2(),0);fin();});
-  setTimeout(()=>{if(ADM.busy){ADM.busy=false;const L2=$('#admList');if(L2&&!ADM.loaded)L2.innerHTML='<p class="desc">Laden nicht möglich – sind die neuen Firebase-Regeln eingefügt?</p>';}},8000);}
+  const fail=e=>{ADM.busy=false;const L2=$('#admList');if(L2)L2.innerHTML=`<div class="st-off">Der Server gibt die Spielerliste nicht heraus (${esc((e&&e.code)||'Fehler')}). ${e&&e.code==='permission-denied'?'Bitte die aktuellen Firebase-Regeln einfügen – erst dann darf dein Konto alle Profile sehen.':'Bitte später nochmal versuchen.'}</div>`;};
+  const u1=NET.listenColl('users',r=>{ADM.users={};for(const u of r)ADM.users[u.id]=Object.assign({uid:u.id},u);setTimeout(()=>u1&&u1(),0);ADM.loaded=true;ADM.busy=false;admRender();},fail);
+  const u2=NET.listenColl('bans',r=>{ADM.bans={};for(const b of r)ADM.bans[b.id]=b;setTimeout(()=>u2&&u2(),0);admRender();},()=>{});
+  setTimeout(()=>{if(ADM.busy){ADM.busy=false;const L2=$('#admList');if(L2&&!ADM.loaded)L2.innerHTML='<div class="st-off">Keine Antwort vom Server – Internet prüfen und „Neu laden“ tippen.</div>';}},10000);}
 function admRender(){const L=$('#admList');if(!L||!ADM.loaded)return;const q=(($('#admQ')||{}).value||'').trim().toLowerCase();
   const all=Object.values(ADM.users).filter(u=>u.uid!==NET.uid).sort((a,b)=>(b.lastSeen||0)-(a.lastSeen||0));
   const list=all.filter(u=>!q||String(u.name||'').toLowerCase().includes(q)||String(u.code||'').toLowerCase().includes(q));
