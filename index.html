@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='2.8.2';</script>
+<script>var SK_VERSION='2.9.0';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -732,6 +732,10 @@ html.lowfx .card.sel{box-shadow:0 0 0 3px #f2c14e!important}html.lowfx .card.hin
 #tour .tr-box{pointer-events:auto}
 .adm-h small{font-size:11px;font-weight:600;color:#7b877e;text-transform:none;letter-spacing:0;margin-left:6px}.adm-ban{background:#fff1ee}
 .again[hidden]{display:none!important}
+#chatBtn{position:fixed;right:calc(8px + env(safe-area-inset-right));bottom:calc(var(--chb,150px) + env(safe-area-inset-bottom));z-index:70;width:46px;height:46px;border-radius:50%;border:0;background:#fffdf5;box-shadow:0 4px 14px rgba(0,0,0,.4);font-size:22px;cursor:pointer}
+#chatMenu{position:fixed;right:calc(8px + env(safe-area-inset-right));bottom:calc(var(--chb,150px) + 56px + env(safe-area-inset-bottom));z-index:71;width:min(270px,80vw);max-height:52vh;overflow:auto;background:#fffdf6;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.45);padding:8px;display:flex;flex-wrap:wrap;gap:6px}
+#chatMenu button{border:1px solid #d6e2d8;background:#fff;color:#1b3a26;border-radius:999px;padding:7px 11px;font-size:14px;font-weight:600;cursor:pointer}
+.bub i.say{font-style:italic;font-weight:600}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="rr" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#fff4ec"/><rect width="7" height="7" fill="#b8323a"/><rect x="7" y="7" width="7" height="7" fill="#b8323a"/></pattern><pattern id="rg" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#f3f7ee"/><rect width="7" height="7" fill="#2f7d45"/><rect x="7" y="7" width="7" height="7" fill="#2f7d45"/></pattern><pattern id="rk" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#f4f8ff"/><rect width="7" height="7" fill="#3b7cc4"/><rect x="7" y="7" width="7" height="7" fill="#3b7cc4"/></pattern></defs></svg>
 <div id="app"><div id="rot"><div>📱↻<br>Bitte das Handy hochkant halten – der Trainer ist fürs Hochformat gebaut.</div></div>
@@ -2536,6 +2540,23 @@ function admAct(a,uid){const u=ADM.users[uid];if(!u)return;
 let BANUNTIL=0;
 async function banCheck(){try{const b=await NET.get('bans/'+NET.uid);BANUNTIL=b&&b.until>Date.now()?b.until:0;if(BANUNTIL)toast('🚫 Dein Online-Konto ist bis '+new Date(BANUNTIL).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' Uhr gesperrt. Üben geht weiterhin.','',8000);}catch(e){}}
 const banned=()=>{if(BANUNTIL>Date.now()){toast('🚫 Dein Online-Konto ist vorübergehend gesperrt – Üben geht weiterhin.','',5000);return true;}return false;};
+// ---------- Sprüche am Stammtisch: Sprechblase rechts neben den Karten ----------
+const PHR=['Servus mitanand!','Basst scho!','Geht durch!','Sauber!','Guad gspuit!','Oha!','Sauhund!','Herrschaftszeitn!','Zefix!','Jetz werd’s spannend','Glück ghabt!','Des war knapp','Mei, so a Blattl …','Na servus!','Pfiat eich!','👍','😂','🍺'];
+const SAYSEEN={};let SAYLAST=0;
+function chatSync(){const on=typeof ONL==='function'&&ONL()&&cfg.chat!==false&&!$('#ov.on');let b=$('#chatBtn');
+  if(!on){if(b)b.remove();const m=$('#chatMenu');if(m&&!ONL())m.remove();return;}
+  if(!b){b=document.createElement('button');b.id='chatBtn';b.setAttribute('aria-label','Spruch sagen');b.textContent='💬';b.onclick=chatMenu;document.body.appendChild(b);}}
+setInterval(chatSync,1200);
+function chatMenu(){let m=$('#chatMenu');if(m){m.remove();return;}m=document.createElement('div');m.id='chatMenu';
+  m.innerHTML=PHR.map((t,i)=>`<button data-i="${i}">${esc(t)}</button>`).join('');document.body.appendChild(m);
+  m.onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;m.remove();sayPhrase(+b.dataset.i);};
+  setTimeout(()=>{const off=e=>{if(!m.contains(e.target)&&e.target.id!=='chatBtn'){m.remove();document.removeEventListener('pointerdown',off,true);}};document.addEventListener('pointerdown',off,true);},0);}
+function sayPhrase(i){if(!ONLINE||!ONLINE.tid)return;const now=Date.now();if(now-SAYLAST<3000)return toast('Kurz durchschnaufen 🙂','',1500);SAYLAST=now;
+  bubble(0,'<i class="say">'+esc(PHR[i])+'</i>',2400,true);SAYSEEN[NET.uid]=now;
+  NET.update('tables/'+ONLINE.tid,{['members.'+NET.uid+'.say']:{i,ts:now}}).catch(()=>{});}
+function sayCheck(d){if(!ONLINE||!ONLINE.playing||!d||cfg.chat===false)return;const mem=d.members||{};
+  for(const [u,m] of Object.entries(mem)){if(u===NET.uid||!m||!m.say)continue;const sy=m.say;if(sy.ts<=(SAYSEEN[u]||0))continue;SAYSEEN[u]=sy.ts;
+    if(Date.now()-sy.ts>15000||!(sy.i>=0&&sy.i<PHR.length))continue;const a=d.seats.findIndex(x=>x&&x.uid===u);if(a<0)continue;const p=(a-ONLINE.me+4)%4;bubble(p,'<i class="say">'+esc(PHR[sy.i])+'</i>',2600,true);}}
 function botName(a){const b=ONLINE&&ONLINE.doc&&ONLINE.doc.bots;return clean(b&&b[a]||'')||['Wirt','Sepp','Vroni','Hias'][a];}
 function badgeOnline(){const n=SOC.reqIn.length+SOC.tables.filter(t=>t.host!==NET.uid&&!(t.accepted||{})[NET.uid]&&t.status==='lobby').length;const b=$('#bMenu');if(b)b.dataset.n=n||'';}
 
@@ -2585,6 +2606,7 @@ function enterTable(tid,asHost){if(ONLINE&&ONLINE.tid!==tid)leaveTable(true);
   ONLINE.unsub.push(NET.listenDoc('tables/'+tid,d=>{if(!ONLINE||ONLINE.tid!==tid)return;ONLINE.doc=d;
     if(!d||d.status==='closed'){toast('Dieser Stammtisch wurde vom Spielmanager aufgelöst');leaveTable(true);return;}
     const me=d.seats.findIndex(s=>s&&s.uid===NET.uid);ONLINE.me=me<0?0:me;ONLINE.seated=me>=0;ONLINE.host=d.host===NET.uid||(!!asHost&&!d.host);
+    try{sayCheck(d);}catch(e){}
     if(!ONLINE.host&&!ONLINE.seated&&(d.left||{})[NET.uid]&&!(d.members||{})[NET.uid]&&!(d.accepted||{})[NET.uid]){toast('Der Spielmanager hat deine Beitrittsanfrage abgelehnt');leaveTable(true);return;}
     if(ONLINE.hostSeen!==ONLINE.host){ONLINE.hostSeen=ONLINE.host;setTimeout(()=>{if(ONLINE&&$('#ov.on')&&!ONLINE.playing)startScreen();},0);}
     if(!ONLINE.savedCfg)ONLINE.savedCfg=JSON.parse(JSON.stringify(cfg));
@@ -2966,7 +2988,7 @@ if(!Array.isArray(cfg.names)||cfg.names.length!==3||cfg.names.join()==='Marie,To
 if(!cfg.tar||typeof cfg.tar!=='object')cfg.tar={...TPRESETS[typeof cfg.tarif==='number'?cfg.tarif:1]};
 if(cfg.speed>3)cfg.speed=1;
 // ---------- Leistung: auf älteren Handys weniger rechnen und schlichter zeichnen ----------
-if(!cfg.perf||cfg.perf==='fast')cfg.perf='auto';
+if(!cfg.perf||cfg.perf==='fast')cfg.perf='auto';if(cfg.chat===undefined)cfg.chat=true;
 let PERF={rate:+(localStorage.getItem('sk_bench')||0)||0,tier:'hi'};
 function perfBench(){const d=deck('long'),tar={sau:10,solo:20,sch:10,lauf:10};let n=0;const run=ms=>{const t0=performance.now();let k=0;
   while(performance.now()-t0<ms){const x=d.slice();for(let i=x.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;const q=x[i];x[i]=x[j];x[j]=q;}const h=[[],[],[],[]];for(let i=0;i<32;i++)h[i&3].push(x[i]);
@@ -3129,15 +3151,17 @@ const TALK={
   stich:['Ätsch, gstocha!','Do legst di nieda!','Der war ned sicher!','Und weg is!'],
   partner:['Griaß di, Partner!','Da schaugst, gell?','Mia zwoa packn des!','Überraschung!'],
   won:['Guad is ganga!','Des war a Spui!','So mog i des!','Pfiadi Geld!'],
-  lostgame:['Mei, des war nix.','Des nächste Moi wieder.','Ois Pech heid.','Do war da Wurm drin.']
+  lostgame:['Mei, des war nix.','Des nächste Moi wieder.','Ois Pech heid.','Do war da Wurm drin.','Na servus!'],
+  durch:['Geht durch!','Basst scho!','Sauber!','Lafft!','Des hob i gwusst.'],
+  play:['Basst scho.','Oha!','Na, schaug ma moi.','Hau weg den Dreck!','Geht scho.','Schee langsam.','Mei, mei …'],
+  stoch:['Sauhund!','Kruzifix!','Herrschaftszeitn!','Ja leck mi …','Des gibt’s ja ned!']
 };
 let lastTalk=0;const lastPhrase={};
 function talk(p,kind,prob){
-  return;
-  if(p===0||!cfg.talk||!TALK[kind])return;if(prob!==undefined&&Math.random()>prob)return;
+  if(p===0||cfg.chat===false||!TALK[kind])return;if(typeof ONL==='function'&&ONL()&&onHuman(p))return;if(typeof ONFAST==='function'&&ONFAST())return;if(prob!==undefined&&Math.random()>prob)return;
   const now=Date.now();if(now-lastTalk<2500&&prob!==undefined)return;lastTalk=now;
   const arr=TALK[kind];let t;do{t=arr[Math.floor(Math.random()*arr.length)];}while(arr.length>1&&t===lastPhrase[kind]);lastPhrase[kind]=t;
-  bubble(p,t,2200,true);speak(p,t,true);
+  bubble(p,'<i class="say">'+t+'</i>',2200,true);
 }
 // ---------- mischen & geben
 let PILE=null;
@@ -4571,7 +4595,8 @@ async function runRound(ctx){
     if(st.tc.length===0){const L=st.last;
       {const led=g.eff[L.tc[0]],wc=L.tc[winIdx(g,L.tc)];const sauTrumped=g.trump[wc]&&L.tc.some(x=>(x&7)===7&&!g.trump[x]&&g.eff[x]===led);
        const losers=[1,2,3].filter(q=>q!==L.w&&g.type!=='ramsch'&&st.team[q]!==st.team[L.w]);
-       if(sauTrumped&&L.w!==0)talk(L.w,'stich',.5);else if(L.pts>=20&&L.w!==0&&g.type!=='ramsch')talk(L.w,'big',.35);
+       const ldr=L.tp?L.tp[0]:-1,aceThrough=(L.tc[0]&7)===7&&!g.trump[L.tc[0]]&&winIdx(g,L.tc)===0;
+       if(sauTrumped){const vic=L.tp?L.tp[L.tc.findIndex(x=>(x&7)===7&&!g.trump[x])]:-1;if(vic>0&&Math.random()<.5)talk(vic,'stoch');else if(L.w!==0)talk(L.w,'stich',.5);}else if(aceThrough&&ldr>0)talk(ldr,'durch',.45);else if(L.pts>=20&&L.w!==0&&g.type!=='ramsch')talk(L.w,'big',.35);else if(L.w!==0)talk(L.w,'play',.12);
        else if(L.pts>=25&&losers.length)talk(losers[Math.floor(Math.random()*losers.length)],'lost',.4);}
       R.tricks.push(...L.tc);{const H=R.hist[R.hist.length-1];H.w=L.w;H.pts=L.pts;}await collect(ctx,L.w,()=>{R.peekT=L;$('#lastpop').classList.remove('on');});tpts('');if(cfg.showPts>0)toast(L.w===0?`Dein Stich – ${L.pts} Augen`:`${NAMES[L.w]} sticht – ${L.pts} Augen`,L.w===0?'g':'',2600);renderSeats();}
   }
@@ -4942,6 +4967,7 @@ function startScreen(){
     <h3>Leistung</h3>${seg('perf',[['auto','Flüssig','Standard'],['nice','Genau','mehr Rechenzeit']])}<p class="desc">„Flüssig“ ist der Standard: Computer-Spieler und Analyse rechnen sparsam, aufwendige Effekte sind aus – so läuft die App auf jedem Handy rund. „Genau“ rechnet gründlicher und braucht mehr Rechenzeit.</p>
    </section>
    <section data-tab="ton"><h2 class="sec-h" id="sec-ton">🔊 Ton</h2>
+    ${tg('chat','Sprüche am Tisch','Computer und Mitspieler sagen ab und zu was – leise, nur als Sprechblase')}
     ${tg('sound','Ton an')}
     <h3>Was zu hören ist</h3>
     ${tg('sndCard','Kartengeräusche','Ausspielen, Mischen und Abräumen')}
@@ -4989,7 +5015,7 @@ function startScreen(){
     if(k==='tpre'&&cfg.tpre<4)cfg.tar={...TPRESETS[cfg.tpre]};
     if(k==='perf')applyPerf();
     setNames();save();pics();info();sizeCards();if(k==='vol')sfx('card');};
-  const read=()=>{if(ONL())return read0();read0();};window.SKREAD=read;const read0=()=>{for(const k of ['sort','showLegal','peek','bettel','fg','fw','tout','ramsch','klopf','kontra','lauf','open','lucky','idx','tap','confirm','anim','sound','sndHint','sndCard','sndKlopf','sndSay','sndMisc','talk']){const el=$('#c_'+k);if(el)cfg[k]=el.checked;}
+  const read=()=>{if(ONL())return read0();read0();};window.SKREAD=read;const read0=()=>{for(const k of ['sort','showLegal','peek','bettel','fg','fw','tout','ramsch','klopf','kontra','lauf','open','lucky','idx','tap','confirm','anim','sound','sndHint','sndCard','sndKlopf','sndSay','sndMisc','talk','chat']){const el=$('#c_'+k);if(el)cfg[k]=el.checked;}
     for(const k of Object.keys(cfg.tar)){const el=$('#t_'+k);if(!el)continue;const v=Math.max(0,Math.min(1000,Math.round(+el.value||0)));if(v!==cfg.tar[k]){cfg.tar[k]=v;cfg.tpre=4;}}
     cfg.names=[0,1,2].map(i=>{const e=$('#n'+i);return e&&clean(e.value)||cfg.names[i];});setNames();save();};
   $('#ov').onchange=e=>{const bt=e&&e.target&&e.target.dataset&&e.target.dataset.bot;if(bt&&ONLINE&&ONLINE.host){const v=clean(e.target.value);if(v&&!BADW.some(w=>v.toLowerCase().includes(w.replace(/ /g,''))))NET.update('tables/'+ONLINE.tid,{['bots.'+bt]:v}).then(()=>{try{setNames();renderSeats();}catch(_){}}).catch(rejMsg);else toast('Bitte einen anderen Namen');return;}read();info();pics();if(typeof onRulesEdited==='function')onRulesEdited();};
