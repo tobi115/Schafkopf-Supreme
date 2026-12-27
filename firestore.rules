@@ -1,10 +1,14 @@
 rules_version = '2';
-// Schafkopf Trainer – Sicherheitsregeln (Version 5: einmalige und dauerhafte Stammtische)
+// Schafkopf Trainer – Sicherheitsregeln (Version 6: Betreiber-Ansicht und Sperren)
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function me() { return request.auth.uid; }
     function userDoc(uid) { return /databases/$(database)/documents/users/$(uid); }
+    // Betreiber (Spieler-ID NK44T5): darf alle Profile sehen und Konten vorübergehend sperren
+    function isAdmin() { return signedIn() && get(/databases/$(database)/documents/codes/NK44T5).data.uid == me(); }
+    function banned() { return exists(/databases/$(database)/documents/bans/$(me()))
+      && get(/databases/$(database)/documents/bans/$(me())).data.until > request.time.toMillis(); }
     function okName(n) { return n is string && n.matches('^[A-Za-zÄÖÜäöüß0-9 _.\\-]{3,16}$'); }
     // Zeitstempel-Feld darf nur auf "jetzt" gesetzt werden, und frühestens nach `secs` Sekunden erneut
     function stamped(f, secs) {
@@ -41,7 +45,7 @@ service cloud.firestore {
           && d.get('blocked', []) is list && d.get('blocked', []).size() <= 300
           && d.lastSeen is number;
       }
-      allow read: if signedIn() && (uid == me() || me() in resource.data.friends);
+      allow read: if signedIn() && (uid == me() || me() in resource.data.friends || isAdmin());
       allow create: if signedIn() && uid == me() && validUser()
         && request.resource.data.tName == request.time
         && !('lastReq' in request.resource.data) && !('lastTable' in request.resource.data);
@@ -53,12 +57,20 @@ service cloud.firestore {
     }
     // Profilbilder: nur für Freunde sichtbar, klein und nur JPEG
     match /avatars/{uid} {
-      allow read: if signedIn() && (uid == me() || me() in get(userDoc(uid)).data.friends);
+      allow read: if signedIn() && (uid == me() || me() in get(userDoc(uid)).data.friends || isAdmin());
       allow write: if signedIn() && uid == me()
         && request.resource.data.keys().hasOnly(['img'])
         && request.resource.data.img is string && request.resource.data.img.size() < 40000
         && request.resource.data.img.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$');
       allow delete: if signedIn() && uid == me();
+    }
+    // Sperren: nur der Betreiber setzt sie; jeder darf seine eigene lesen
+    match /bans/{uid} {
+      allow read: if signedIn() && (uid == me() || isAdmin());
+      allow create, update: if isAdmin() && uid != me()
+        && request.resource.data.keys().hasOnly(['until','by','t'])
+        && request.resource.data.until is number && request.resource.data.by == me();
+      allow delete: if isAdmin();
     }
     // Freundschaftsanfragen: eine je Paar, höchstens alle 20 s, nicht an Leute, die dich blockiert haben.
     // Nach 2 Ablehnungen ist für 24 Stunden keine neue Anfrage möglich.
@@ -73,7 +85,7 @@ service cloud.firestore {
           && getAfter(userDoc(me())).data.get('lastReq', null) == request.time;
       }
       allow read: if signedIn() && (resource == null || resource.data.from == me() || resource.data.to == me());
-      allow create: if signedIn() && validReq() && request.resource.data.get('declines', 0) == 0;
+      allow create: if signedIn() && !banned() && validReq() && request.resource.data.get('declines', 0) == 0;
       allow update: if signedIn() && (
         (resource.data.to == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','declines','tNo'])
            && (request.resource.data.status == 'ok'
@@ -103,14 +115,14 @@ service cloud.firestore {
         return request.resource.data.get(f, {}).diff(resource.data.get(f, {})).affectedKeys().hasOnly([me()]);
       }
       allow read: if signedIn() && (resource == null || me() in resource.data.invited);
-      allow create: if signedIn() && request.resource.data.host == me()
+      allow create: if signedIn() && !banned() && request.resource.data.host == me()
         && request.resource.data.keys().hasOnly(['host','hostName','rules','rulesVer','seats','invited','accepted','left','members','beat','props','status','session','code','open','name','bal','games','perm','t'])
         && request.resource.data.status == 'lobby'
         && request.resource.data.seats is list && request.resource.data.seats.size() == 4
         && request.resource.data.invited is list && request.resource.data.invited.size() <= 4
         && request.resource.data.invited.toSet().difference(get(userDoc(me())).data.friends.toSet().union([me()].toSet())).size() == 0
         && getAfter(userDoc(me())).data.get('lastTable', null) == request.time;
-      allow update: if signedIn() && (
+      allow update: if signedIn() && !banned() && (
         // Spielmanager: alles außer Besitzer; Eingeladene nur ergänzen
         (resource.data.host == me()
            && request.resource.data.host == resource.data.host
@@ -132,7 +144,7 @@ service cloud.firestore {
       // Spielprotokoll je Sitzung (log0, log1, …): nur Eingeladene, nur für den eigenen Platz, nie ändern
       match /{col}/{seq} {
         allow read: if signedIn() && col.matches('^log[0-9]{1,4}$') && me() in tbl().invited;
-        allow create: if signedIn() && col.matches('^log[0-9]{1,4}$') && seq.matches('^[0-9]{6}$')
+        allow create: if signedIn() && !banned() && col.matches('^log[0-9]{1,4}$') && seq.matches('^[0-9]{6}$')
           && col == 'log' + string(tbl().get('session', 0))
           && me() in tbl().invited && tbl().status == 'play'
           && request.resource.data.keys().hasOnly(['a','k','v'])

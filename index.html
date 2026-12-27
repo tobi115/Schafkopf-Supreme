@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='2.7.3';</script>
+<script>var SK_VERSION='2.8.0';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -730,6 +730,7 @@ html.lowfx .card.sel{box-shadow:0 0 0 3px #f2c14e!important}html.lowfx .card.hin
 .pf-badge .pf-t{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;max-width:130px}.pf-badge .pf-t b{font-size:14px;color:#1b3a26;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pf-badge .pf-t small{font-size:11.5px;color:#2e7d4f;font-weight:700}
 .pf-badge.on{border-color:#f2c14e!important;box-shadow:0 0 0 2px #f2c14e}
 #tour .tr-box{pointer-events:auto}
+.adm-h small{font-size:11px;font-weight:600;color:#7b877e;text-transform:none;letter-spacing:0;margin-left:6px}.adm-ban{background:#fff1ee}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="rr" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#fff4ec"/><rect width="7" height="7" fill="#b8323a"/><rect x="7" y="7" width="7" height="7" fill="#b8323a"/></pattern><pattern id="rg" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#f3f7ee"/><rect width="7" height="7" fill="#2f7d45"/><rect x="7" y="7" width="7" height="7" fill="#2f7d45"/></pattern><pattern id="rk" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#f4f8ff"/><rect width="7" height="7" fill="#3b7cc4"/><rect x="7" y="7" width="7" height="7" fill="#3b7cc4"/></pattern></defs></svg>
 <div id="app"><div id="rot"><div>📱↻<br>Bitte das Handy hochkant halten – der Trainer ist fürs Hochformat gebaut.</div></div>
@@ -2348,12 +2349,12 @@ function onNetReady(){netRegister().then(ok=>{if(!ok){renderProfile();renderStam
   for(const u of SOC.unsub)u();SOC.unsub=[];
   SOC.unsub.push(NET.listenWhere('reqs','to','==',NET.uid,r=>{SOC.reqIn=r.filter(x=>x.status==='open'&&!(PROF.blocked||[]).includes(x.from)).slice(0,30);autoLinkReqs();ntfReq();renderStammtisch();badgeOnline();}));
   SOC.unsub.push(NET.listenWhere('reqs','from','==',NET.uid,r=>{SOC.reqOut=r;for(const x of r)if(x.status==='ok'&&!(PROF.friends||[]).includes(x.to)&&!(PROF.blocked||[]).includes(x.to)){PROF.friends=(PROF.friends||[]).concat(x.to);NET.update('users/'+NET.uid,{friends:PROF.friends});lsSet(PKEY,PROF);loadFriends().then(()=>toast('✓ '+esc((SOC.friends[x.to]||{}).name||('Spieler '+(x.toName||'')))+' hat deine Freundschaftsanfrage angenommen','s'));}renderStammtisch();}));
-  setTimeout(runPending,1200);
+  setTimeout(runPending,1200);banCheck();
   SOC.unsub.push(NET.listenWhere('tables','invited','array-contains',NET.uid,r=>{SOC.tables=r.filter(t=>t.status!=='closed'&&t.t>Date.now()-120*864e5&&!(PROF.blocked||[]).includes(t.host)&&!((t.left||{})[NET.uid]&&!(t.accepted||{})[NET.uid])).sort((a,b)=>b.t-a.t).slice(0,12);renderStammtisch();badgeOnline();ntfTables();if(ONLINE&&!ONLINE.playing)lobbyUpdate();}));
   loadFriends();beat();setInterval(beat,60000);renderProfile();renderStammtisch();});}
 async function loadFriends(){for(const f of PROF.friends||[]){if((PROF.blocked||[]).includes(f))continue;const u=await NET.get('users/'+f);const a=await NET.get('avatars/'+f);
   SOC.friends[f]={uid:f,name:u?u.name:(PROF.fnames||{})[f]||(SOC.friends[f]&&SOC.friends[f].name)||'Freund',avatar:a&&typeof a.img==='string'?a.img:'',code:u?u.code:'',lastSeen:u&&u.lastSeen||0,stats:u&&u.stats||{},pending:!u};}renderStammtisch();}
-async function addFriend(code,tok){tok=String(tok||'').toUpperCase().replace(/[^A-Z2-9]/g,'').slice(0,8);code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==6)return toast('Die Spieler-ID hat 6 Zeichen');
+async function addFriend(code,tok){if(banned())return;tok=String(tok||'').toUpperCase().replace(/[^A-Z2-9]/g,'').slice(0,8);code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==6)return toast('Die Spieler-ID hat 6 Zeichen');
   if(!NET.ok)return offlineHint(true);
   if(code===PROF.code)return toast('Das ist deine eigene ID 🙂');
   if(SOC.reqOut.filter(r=>r.status==='open').length>=10)return toast('Du hast schon 10 offene Anfragen – warte, bis welche angenommen werden');
@@ -2438,7 +2439,7 @@ function seatRecord(pay,r){if(!st||!st.g||!R)return;const g=st.g;for(let p=0;p<4
   if(R.klopf&&R.klopf[p])S.klopf++;if(R.kontra===p||R.re===p)S.kontra++;
   if(g.type!=='ramsch'&&st.decl===p){S.decl++;if(won)S.declW++;if(g.type!=='sau'){S.solo++;if(won)S.soloW++;}const tn=gameName(g);S.types[tn]=(S.types[tn]||0)+1;}}
   const ks=Object.keys(SST);if(ks.length>60)for(const k of ks.slice(0,ks.length-60))delete SST[k];lsSet('sk_sst',SST);}
-function friendInfo(uid){const f=SOC.friends[uid]||{};let st0=f.stats||{};const on=isOn(f.lastSeen);
+function friendInfo(uid){const f=SOC.friends[uid]||ADM.users[uid]||{};if(!SOC.friends[uid]&&ADM.users[uid]&&!f.avatarTried){f.avatarTried=1;NET.get('avatars/'+uid).then(a=>{if(a&&a.img){f.avatar=a.img;const d=$('#sidlg');if(d){d.remove();friendInfo(uid);}}}).catch(()=>{});}let st0=f.stats||{};const on=isOn(f.lastSeen);
   // frischere Online-Bilanz aus einem gemeinsamen Stammtisch
   let ts=null;for(const t of SOC.tables){const m=((t.members||{})[uid]||{}).st;if(m&&(!ts||m.g>ts.g))ts=m;}
   const pc=(a,b)=>b?Math.round(100*a/b)+' %':'–',tile=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`;
@@ -2511,6 +2512,29 @@ async function pasteInvite(){let t='';try{t=await navigator.clipboard.readText()
   if(m){lsSet('sk_pend',{k:m[1].toLowerCase(),code:m[2].toUpperCase(),tok:(m[3]||'').toUpperCase(),ts:Date.now()});runPending();return;}
   const c=String(t).toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length===6){toast('Nur ein Code – tippe ihn bei „Freund hinzufügen“ oder „Mit Code beitreten“ ein');return;}
   toast('Kein Einladungslink gefunden – bitte den ganzen Link kopieren');}
+// ---------- Betreiber-Ansicht: alle Spieler sehen, suchen, Anfragen schicken, vorübergehend sperren ----------
+const ADMIN_CODE='NK44T5';const isAdm=()=>!!(PROF&&PROF.code===ADMIN_CODE&&PROF.reg);
+const ADM={users:{},bans:{},loaded:false,busy:false};
+function admLoad(){if(!NET.ok)return offlineHint(true);ADM.busy=true;const L=$('#admList');if(L)L.innerHTML='<p class="desc">Lade alle Spieler …</p>';
+  let done=0;const fin=()=>{if(++done<2)return;ADM.loaded=true;ADM.busy=false;admRender();};
+  const u1=NET.listenColl('users',r=>{ADM.users={};for(const u of r)ADM.users[u.id]=Object.assign({uid:u.id},u);setTimeout(()=>u1&&u1(),0);fin();});
+  const u2=NET.listenColl('bans',r=>{ADM.bans={};for(const b of r)ADM.bans[b.id]=b;setTimeout(()=>u2&&u2(),0);fin();});
+  setTimeout(()=>{if(ADM.busy){ADM.busy=false;const L2=$('#admList');if(L2&&!ADM.loaded)L2.innerHTML='<p class="desc">Laden nicht möglich – sind die neuen Firebase-Regeln eingefügt?</p>';}},8000);}
+function admRender(){const L=$('#admList');if(!L||!ADM.loaded)return;const q=(($('#admQ')||{}).value||'').trim().toLowerCase();
+  const all=Object.values(ADM.users).filter(u=>u.uid!==NET.uid).sort((a,b)=>(b.lastSeen||0)-(a.lastSeen||0));
+  const list=all.filter(u=>!q||String(u.name||'').toLowerCase().includes(q)||String(u.code||'').toLowerCase().includes(q)).slice(0,60);
+  L.innerHTML=`<div class="desc">${all.length} Spieler insgesamt${q?' · '+list.length+' gefunden':''}</div>`+list.map(u=>{const fr=(PROF.friends||[]).includes(u.uid),bn=ADM.bans[u.uid],ban=bn&&bn.until>Date.now();
+    return `<div class="st-row ${ban?'adm-ban':''}"><div class="st-f" data-fi="${esc(u.uid)}">${avHTML(u.name,'',isOn(u.lastSeen))}<div><b>${esc(u.name||'?')}</b><span>ID ${esc(u.code||'?')} · ${ban?'🚫 gesperrt bis '+new Date(bn.until).toLocaleDateString('de-DE'):fmtSeen(u.lastSeen)}${fr?' · Freund':''}</span></div></div>
+     <div class="st-btns">${fr?'':`<button class="btn lt" data-adm="req" data-u="${esc(u.uid)}" title="Freundschaftsanfrage">＋</button>`}<button class="btn lt" data-adm="ban" data-u="${esc(u.uid)}" title="Sperren">${ban?'🔓':'🚫'}</button></div></div>`;}).join('')+(all.length>list.length&&!q?'<p class="desc">Weitere Spieler über die Suche finden.</p>':'');}
+function admAct(a,uid){const u=ADM.users[uid];if(!u)return;
+  if(a==='req'){addFriend(u.code);return;}
+  if(a==='ban'){const D=864e5,set=ms=>NET.set('bans/'+uid,{until:Date.now()+ms,by:NET.uid,t:Date.now()}).then(()=>{ADM.bans[uid]={until:Date.now()+ms};admRender();toast('🚫 '+esc(u.name)+' ist gesperrt','s');}).catch(rejMsg);
+    chooseSheet(esc(u.name)+' sperren',[{t:'1 Tag',f:()=>set(D)},{t:'7 Tage',f:()=>set(7*D)},{t:'30 Tage',f:()=>set(30*D)},
+      ...(ADM.bans[uid]&&ADM.bans[uid].until>Date.now()?[{t:'Sperre aufheben',f:()=>NET.del('bans/'+uid).then(()=>{delete ADM.bans[uid];admRender();toast('Sperre aufgehoben','s');}).catch(rejMsg)}]:[])]);}}
+// gesperrtes Konto: Hinweis und keine Online-Aktionen
+let BANUNTIL=0;
+async function banCheck(){try{const b=await NET.get('bans/'+NET.uid);BANUNTIL=b&&b.until>Date.now()?b.until:0;if(BANUNTIL)toast('🚫 Dein Online-Konto ist bis '+new Date(BANUNTIL).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' Uhr gesperrt. Üben geht weiterhin.','',8000);}catch(e){}}
+const banned=()=>{if(BANUNTIL>Date.now()){toast('🚫 Dein Online-Konto ist vorübergehend gesperrt – Üben geht weiterhin.','',5000);return true;}return false;};
 function botName(a){const b=ONLINE&&ONLINE.doc&&ONLINE.doc.bots;return clean(b&&b[a]||'')||['Wirt','Sepp','Vroni','Hias'][a];}
 function badgeOnline(){const n=SOC.reqIn.length+SOC.tables.filter(t=>t.host!==NET.uid&&!(t.accepted||{})[NET.uid]&&t.status==='lobby').length;const b=$('#bMenu');if(b)b.dataset.n=n||'';}
 
@@ -2520,7 +2544,7 @@ function badgeOnline(){const n=SOC.reqIn.length+SOC.tables.filter(t=>t.host!==NE
 let ONLINE=null;const ONL=()=>!!(ONLINE&&ONLINE.playing);
 function ONFAST(){return ONL()&&ONLINE.fastTo>ONLINE.idx;}
 const RULEKEYS=['variant','lauf','laufAb','bettel','fw','fg','tout','ramsch','klopf','kontra','cap','tar','toutF','unit','level','mix'];
-async function createTable(seatUids,perm){perm=perm!==false;if(!NET.ok)return offlineHint(true);if(!rateOk('table',30000,'Bitte warte kurz, bevor du den nächsten Stammtisch gründest'))return;
+async function createTable(seatUids,perm){if(banned())return;perm=perm!==false;if(!NET.ok)return offlineHint(true);if(!rateOk('table',30000,'Bitte warte kurz, bevor du den nächsten Stammtisch gründest'))return;
   if(window.SKREAD)window.SKREAD();const tid=NET.uid.slice(0,6)+Date.now().toString(36);const rules=curRules();
   const seats=[{uid:NET.uid,name:PROF.name,avatar:PROF.avatar||''},null,null,null];const invited=[NET.uid];
   (seatUids||[]).forEach((u,i)=>{if(u){const f=SOC.friends[u];seats[i+1]={uid:u,name:f?f.name:'?',avatar:f?f.avatar:''};invited.push(u);}});
@@ -2547,7 +2571,7 @@ async function inviteFriend(uid){const f=SOC.friends[uid];if(!f)return;
   if(ONLINE&&ONLINE.host&&ONLINE.doc&&!ONLINE.playing){const d=ONLINE.doc;if(d.seats.some(s=>s&&s.uid===uid))return toast(esc(f.name)+' sitzt schon am Tisch');const i=d.seats.findIndex((s,k)=>k>0&&!s);if(i<0)return toast('Alle Plätze sind besetzt');
     const seats=d.seats.slice();seats[i]={uid,name:f.name,avatar:f.avatar||''};try{await NET.update('tables/'+ONLINE.tid,{seats,invited:NET.AU([uid])});toast('✓ '+esc(f.name)+' eingeladen','s');}catch(e){rejMsg(e);}SOC.view='home';renderStammtisch();return;}
   await createTable([uid],true);toast('✓ Stammtisch gegründet und '+esc(f.name)+' eingeladen','s');}
-async function joinByCode(code,lk){lk=String(lk||'').toUpperCase().replace(/[^A-Z2-9]/g,'').slice(0,8);code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==6)return toast('Der Stammtisch-Code hat 6 Zeichen');if(!NET.ok)return offlineHint(true);
+async function joinByCode(code,lk){if(banned())return;lk=String(lk||'').toUpperCase().replace(/[^A-Z2-9]/g,'').slice(0,8);code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==6)return toast('Der Stammtisch-Code hat 6 Zeichen');if(!NET.ok)return offlineHint(true);
   if(!rateOk('join',5000,'Bitte kurz warten'))return;const c=await NET.get('tcodes/'+code);if(!c)return toast('Keinen Stammtisch mit dem Code '+esc(code)+' gefunden');
   if((PROF.blocked||[]).includes(c.host))return toast('Diesem Stammtisch kannst du nicht beitreten');
   try{await NET.update('tables/'+c.tid,{invited:NET.AU([NET.uid]),['members.'+NET.uid]:Object.assign({name:PROF.name,req:true,t:Date.now()},lk?{lk}:{}),['beat.'+NET.uid]:Date.now(),['left.'+NET.uid]:false});}catch(e){console.warn(e);return toast('Beitreten nicht möglich – der Stammtisch ist voll, geschlossen oder der Code ist alt','',4500);}
@@ -2730,7 +2754,7 @@ function renderAppPriv(){const B=$('#hlpApp');if(!B||!PROF)return;
    <div class="desc" style="margin-top:6px">„Daten sichern“ speichert Profil, Lernstand, Kasse und Einstellungen als Datei – zum Übertragen auf ein neues Gerät.</div>
    <h3>Privatsphäre</h3>
    <label class="tog"><input type="checkbox" id="pfSeen" ${PROF.hideSeen?'':'checked'}><span>„Zuletzt online“ anzeigen<small>Freunde sehen, wann du zuletzt in der App warst</small></span></label>
-   <div class="desc">Dein Profilbild sehen nur deine Freunde. Fremde finden dich nur über deine Spieler-ID und können dir höchstens eine Anfrage schicken.</div>
+   <div class="desc">Dein Profilbild sehen nur deine Freunde. Fremde finden dich nur über deine Spieler-ID und können dir höchstens eine Anfrage schicken. Der Betreiber der App kann zur Moderation Spielernamen, IDs und Statistiken sehen und Konten bei Missbrauch vorübergehend sperren.</div>
    ${(PROF.blocked||[]).length?`<div class="desc">${PROF.blocked.length} Spieler blockiert · <button class="lnk" id="pfUnblock">alle Sperren aufheben</button></div>`:''}
    <div class="seg" style="margin-top:10px"><button id="pfDel" style="color:#b3261e">Profil löschen</button></div>`;
   $('#pfSeen').onchange=e=>{PROF.hideSeen=!e.target.checked;saveProf();};$('#pfDel').onclick=deleteProfile;{const u=$('#pfUnblock');if(u)u.onclick=()=>{PROF.blocked=[];saveProf();if(NET.ok&&PROF.reg)NET.update('users/'+NET.uid,{blocked:[]}).catch(()=>{});renderAppPriv();};}
@@ -2765,6 +2789,7 @@ function renderStammtisch(){const B=$('#stBox');if(!B)return;
     const inLobby=ONLINE&&ONLINE.host&&!ONLINE.playing;
     h+=F.length?`<div class="st-list">`+F.map(f=>{const on=isOn(f.lastSeen);return `<div class="st-row ${on?'is-on':''}"><div class="st-f" data-fi="${esc(f.uid)}">${avHTML(f.name,f.avatar,on)}<div><b>${esc(f.name)}</b><span>${f.pending?'wartet auf Bestätigung':fmtSeen(f.lastSeen)}</span></div></div><div class="st-btns">${f.pending?'':`<button class="btn ${on?'pri':'lt'}" data-inv="${esc(f.uid)}">${inLobby?'An den Tisch':'Einladen'}</button>`}<button class="lnk" data-fm="${esc(f.uid)}" data-n="${esc(f.name)}" aria-label="Mehr">⋯</button></div></div>`;}).join('')+`</div>`
       :'<p class="desc">Noch keine Freunde. Gib oben die Spieler-ID eines Freundes ein – oder schick ihm deine.</p>';
+    if(isAdm())h+=`<h3 class="adm-h">🛡️ Alle Spieler <small>nur für dich als Betreiber</small></h3><div class="st-add"><input id="admQ" placeholder="Name oder Spieler-ID suchen" autocomplete="off" autocapitalize="off"><button class="btn lt" id="admLoad">${ADM.loaded?'Neu laden':'Laden'}</button></div><div id="admList" class="st-list"></div>`;
   }else if(SOC.view==='stats'){h+=`<div class="st-nav"><button class="btn lt" data-v="home">‹ Zurück</button><b>Online-Statistik</b><span></span></div>`+ostatsHTML();}
   else if(SOC.view!=='tables'){
     h+=`<div class="st-me"><div><span>Deine Spieler-ID</span><b>${esc(PROF.code)}</b></div><button class="btn lt" id="stCopy">Kopieren</button>${navigator.share?'<button class="btn lt" id="stShare">Teilen</button>':''}</div>`;
@@ -2784,7 +2809,7 @@ function renderStammtisch(){const B=$('#stBox');if(!B)return;
     h+=`<h3>Deine Stammtische</h3>`+(cur.length?'<div class="desc" style="margin:-2px 0 6px">Gedrückt halten für Umbenennen, Teilen oder Löschen.</div>'+cur.map(t=>`<div class="st-row st-lp" data-tid="${esc(t.id)}"><div><b>${t.perm===false?'⏱ ':''}${esc(t.name||(t.host===NET.uid?'Dein Stammtisch':t.hostName+'s Stammtisch'))}</b><span>${t.seats.filter(Boolean).map(s=>esc(s.name)).join(', ')} · ${rq(t)?'⏳ Anfrage offen':t.status==='play'?'<span class="ok">läuft</span>':'wartet'}${t.code?' · Code '+esc(t.code):''}${t.games?' · '+t.games+' Spiele':''}</span></div><button class="btn ${t.status==='play'?'pri':'lt'}" data-tjoin="${esc(t.id)}">Öffnen</button></div>`).join(''):'<p class="desc">Noch keiner. Gründe oben einen und lade Freunde ein – freie Plätze spielt der Computer.</p>');
   }
   if(B._h===h)return;B._h=h;B.innerHTML=h;
-  B.onclick=e=>{const fi=e.target.closest('[data-fi]');if(fi){friendInfo(fi.dataset.fi);return;}const v=e.target.closest('[data-v]');if(v){if(v.dataset.v==='home'&&SOC.view!=='home'){navBack(()=>{SOC.view='home';renderStammtisch();});return;}SOC.view=v.dataset.v;navPush('sub');renderStammtisch();B.scrollIntoView&&B.scrollIntoView({block:'start'});return;}
+  B.onclick=e=>{const ab=e.target.closest('[data-adm]');if(ab){admAct(ab.dataset.adm,ab.dataset.u);return;}const fi=e.target.closest('[data-fi]');if(fi){friendInfo(fi.dataset.fi);return;}const v=e.target.closest('[data-v]');if(v){if(v.dataset.v==='home'&&SOC.view!=='home'){navBack(()=>{SOC.view='home';renderStammtisch();});return;}SOC.view=v.dataset.v;navPush('sub');renderStammtisch();B.scrollIntoView&&B.scrollIntoView({block:'start'});return;}
     if(SOC.lpUntil&&Date.now()<SOC.lpUntil)return;
     const j=e.target.closest('[data-tjoin]');if(j){const t=SOC.tables.find(x=>x.id===j.dataset.tjoin);if(!t)return;if(t.host===NET.uid||(t.accepted||{})[NET.uid]||((t.members||{})[NET.uid]||{}).req)enterTable(t.id);else acceptTable(t.id);return;}
     const tn=e.target.closest('[data-tno]');if(tn){NET.update('tables/'+tn.dataset.tno,{['left.'+NET.uid]:true}).catch(()=>{});SOC.tables=SOC.tables.filter(t=>t.id!==tn.dataset.tno);renderStammtisch();badgeOnline();return;}
@@ -2798,6 +2823,7 @@ function renderStammtisch(){const B=$('#stBox');if(!B)return;
   if(g('stShare'))g('stShare').onclick=()=>shareLink('f');
   for(const [id,pm] of [['stNewP',true],['stNewO',false]])if(g(id))g(id).onclick=()=>{g(id).disabled=true;createTable([],pm).finally(()=>{const b=g(id);if(b)b.disabled=false;});};
   if(g('qPaste'))g('qPaste').onclick=pasteInvite;
+  if(g('admLoad')){g('admLoad').onclick=admLoad;g('admQ').oninput=admRender;admRender();if(!ADM.loaded&&!ADM.busy)admLoad();}
   if(g('qAddF'))g('qAddF').onclick=()=>{SOC.view='friends';navPush('sub');renderStammtisch();setTimeout(()=>{const i=$('#stCode');if(i)i.focus();},80);};
   if(g('qNewT'))g('qNewT').onclick=()=>chooseSheet('Neuer Stammtisch',[{t:'Dauerhafter Stammtisch',d:'bleibt gespeichert – mit Name, Code und eigener Kasse',f:()=>createTable([],true)},{t:'Einmaliger Stammtisch',d:'für eine Runde – wird danach aufgelöst',f:()=>createTable([],false)}]);
   B.oncontextmenu=e=>{if(e.target.closest('.st-lp'))e.preventDefault();};
