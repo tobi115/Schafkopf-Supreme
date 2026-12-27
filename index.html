@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='2.8.1';</script>
+<script>var SK_VERSION='2.8.2';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -2379,20 +2379,20 @@ async function answerReq(id,ok){const r=SOC.reqIn.find(x=>x.id===id);if(!r)retur
   if(ok&&!(PROF.friends||[]).includes(r.from)){PROF.fnames=Object.assign(PROF.fnames||{},{[r.from]:r.fromName});PROF.friends=(PROF.friends||[]).concat(r.from);await NET.update('users/'+NET.uid,{friends:PROF.friends});lsSet(PKEY,PROF);loadFriends();}}
 
 // ===================== Pop-up-Benachrichtigungen (überall in der App) =====================
-const NTF={q:[],cur:null,seen:new Set(lsGet('sk_ntfseen',[]))};
-function ntf(key,o){if(NTF.seen.has(key)||NTF.q.some(x=>x.key===key)||(NTF.cur&&NTF.cur.key===key))return;o.key=key;NTF.q.push(o);ntfNext();}
+const NTF={q:[],cur:null,seen:new Set(lsGet('sk_ntfseen',[])),sess:new Set()};
+function ntf(key,o){if(NTF.seen.has(key)||NTF.sess.has(key)||NTF.q.some(x=>x.key===key)||(NTF.cur&&NTF.cur.key===key))return;o.key=key;NTF.q.push(o);ntfNext();}
 function ntfMark(key){NTF.seen.add(key);const a=[...NTF.seen].slice(-300);NTF.seen=new Set(a);lsSet('sk_ntfseen',a);}
 function ntfNext(){if(NTF.cur||!NTF.q.length)return;const o=NTF.q.shift();if(o.valid&&!o.valid()){ntfMark(o.key);return ntfNext();}NTF.cur=o;
   let el=$('#ntf');if(!el){el=document.createElement('div');el.id='ntf';document.body.appendChild(el);}
   el.innerHTML=`<div class="nt-i">${o.icon}</div><div class="nt-b"><b>${o.title}</b><span>${o.text}</span><div class="nt-a">${o.btns.map((b,i)=>`<button class="btn ${b.pri?'pri':'lt'}" data-i="${i}">${b.t}</button>`).join('')}</div></div><button class="nt-x" aria-label="Schließen">✕</button>`;
   el.className='';void el.offsetWidth;el.className='on';try{sfx('turn');}catch(e){}try{navigator.vibrate&&navigator.vibrate([70,50,70]);}catch(e){}
-  clearTimeout(NTF.to);NTF.to=setTimeout(()=>{if(NTF.cur===o){ntfMark(o.key);ntfClose();}},45000);
-  el.onclick=e=>{const b=e.target.closest('[data-i]'),x=e.target.closest('.nt-x');if(!b&&!x)return;const fn=b?o.btns[+b.dataset.i].f:null;ntfMark(o.key);ntfClose();if(fn)try{fn();}catch(err){console.warn(err);}};}
+  clearTimeout(NTF.to);NTF.to=setTimeout(()=>{if(NTF.cur===o){NTF.sess.add(o.key);ntfClose();}},45000);
+  el.onclick=e=>{const b=e.target.closest('[data-i]'),x=e.target.closest('.nt-x');if(!b&&!x)return;const fn=b?o.btns[+b.dataset.i].f:null;if(fn||!o.keep)ntfMark(o.key);if(!fn&&o.keep)NTF.sess.add(o.key);ntfClose();if(fn)try{fn();}catch(err){console.warn(err);}};}
 function ntfClose(){const el=$('#ntf');if(el)el.className='';NTF.cur=null;setTimeout(ntfNext,400);}
-function ntfReq(){for(const r of SOC.reqIn)ntf('rq'+r.id+':'+(r.t||0),{icon:'👥',title:'Freundschaftsanfrage',text:`<b>${esc(r.fromName)}</b> (ID ${esc(r.fromCode||'')}) möchte mit dir befreundet sein.`,valid:()=>SOC.reqIn.some(x=>x.id===r.id),
+function ntfReq(){for(const r of SOC.reqIn)ntf('rq'+r.id+':'+(r.t||0),{keep:1,icon:'👥',title:'Freundschaftsanfrage',text:`<b>${esc(r.fromName)}</b> (ID ${esc(r.fromCode||'')}) möchte mit dir befreundet sein.${r.t&&Date.now()-r.t>36e5?' <small>(seit '+new Date(r.t).toLocaleDateString('de-DE')+')</small>':''}`,valid:()=>SOC.reqIn.some(x=>x.id===r.id),
   btns:[{t:'Ablehnen',f:()=>answerReq(r.id,false)},{t:'Annehmen',pri:1,f:()=>answerReq(r.id,true)}]});}
 function ntfTables(){for(const t of SOC.tables){
-  if(t.host!==NET.uid&&!(t.accepted||{})[NET.uid]&&!((t.members||{})[NET.uid]||{}).req&&t.status!=='closed')ntf('inv'+t.id,{icon:'🍺',title:'Stammtisch-Einladung',text:`<b>${esc(t.hostName)}</b> lädt dich an „${esc(t.name||'Stammtisch')}“ ein.`,valid:()=>SOC.tables.some(x=>x.id===t.id&&!(x.accepted||{})[NET.uid]),
+  if(t.host!==NET.uid&&!(t.accepted||{})[NET.uid]&&!((t.members||{})[NET.uid]||{}).req&&t.status!=='closed')ntf('inv'+t.id,{keep:1,icon:'🍺',title:'Stammtisch-Einladung',text:`<b>${esc(t.hostName)}</b> lädt dich an „${esc(t.name||'Stammtisch')}“ ein.`,valid:()=>SOC.tables.some(x=>x.id===t.id&&!(x.accepted||{})[NET.uid]),
     btns:[{t:'Später'},{t:'Beitreten',pri:1,f:()=>acceptTable(t.id)}]});
   if(t.host===NET.uid)for(const [u,m] of Object.entries(t.members||{})){if(!m||!m.req||(t.accepted||{})[u]||(t.left||{})[u])continue;
     if(m.lk&&t.lk&&m.lk===t.lk){const key='jl'+t.id+u+(m.t||0);if(!NTF.seen.has(key)){ntfMark(key);joinAnswer(u,true,t.id,m.name);toast('✓ '+esc(m.name||'Ein Spieler')+' ist über deinen Link beigetreten','s',4000);}continue;}
