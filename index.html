@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='2.7.0';</script>
+<script>var SK_VERSION='2.7.1';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -724,6 +724,12 @@ html.lowfx .card.sel{box-shadow:0 0 0 3px #f2c14e!important}html.lowfx .card.hin
 .hsearch{width:100%;box-sizing:border-box;min-height:46px;border-radius:14px;border:1px solid #c9d6cc;padding:0 14px;font-size:16px;color:#1f2a22;background:#fff;margin:4px 0 12px}
 .subnav[hidden]{display:none!important}
 .tabs.t4{grid-template-columns:1fr .95fr 1.5fr .8fr!important}.tabs.t4 button{font-size:13.5px;white-space:nowrap}
+.ptop{display:flex;justify-content:flex-end;margin:-4px -2px 2px}
+.pf-badge{position:static!important;flex-direction:row!important;align-items:center;gap:8px!important;max-width:none!important;background:#fff!important;border:1px solid #d6e2d8!important;border-radius:999px!important;padding:4px 12px 4px 4px!important;box-shadow:0 2px 8px rgba(0,0,0,.10);transition:transform .12s,box-shadow .12s}
+.pf-badge:active{transform:scale(.97)}.pf-badge .av{width:34px!important;height:34px!important;font-size:16px!important;box-shadow:none!important}
+.pf-badge .pf-t{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;max-width:130px}.pf-badge .pf-t b{font-size:14px;color:#1b3a26;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pf-badge .pf-t small{font-size:11.5px;color:#2e7d4f;font-weight:700}
+.pf-badge.on{border-color:#f2c14e!important;box-shadow:0 0 0 2px #f2c14e}
+#tour .tr-box{pointer-events:auto}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="rr" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#fff4ec"/><rect width="7" height="7" fill="#b8323a"/><rect x="7" y="7" width="7" height="7" fill="#b8323a"/></pattern><pattern id="rg" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#f3f7ee"/><rect width="7" height="7" fill="#2f7d45"/><rect x="7" y="7" width="7" height="7" fill="#2f7d45"/></pattern><pattern id="rk" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#f4f8ff"/><rect width="7" height="7" fill="#3b7cc4"/><rect x="7" y="7" width="7" height="7" fill="#3b7cc4"/></pattern></defs></svg>
 <div id="app"><div id="rot"><div>📱↻<br>Bitte das Handy hochkant halten – der Trainer ist fürs Hochformat gebaut.</div></div>
@@ -4823,8 +4829,7 @@ function startScreen(){
   const tabs=inT?[['stammtisch','Online'],['spiel','Spiel'],['regeln','Regeln'],['tarif','Tarif'],['optik','Optik'],['ton','Ton'],['profil','Profil'],['hilfe','Hilfe']]:[['train','Training'],['stammtisch','Online'],['set','Einstellungen'],['hilfe','Hilfe']];
   const roNote=shrRO?`<div class="ro-note">${ONLINE.host?'Gemeinsame Einstellungen änderst du zwischen den Runden.':'Diese Einstellungen gelten für alle am Tisch. Nur der Spielmanager ändert sie – und alle müssen zustimmen.'}${ONLINE.host?'':'<button class="btn lt" data-prop-open="1">Änderung vorschlagen</button>'}</div>`:(inT&&ONLINE.doc&&ONLINE.doc.seats.some((x,i)=>i>0&&x)?'<div class="ro-note ok">Gilt für alle am Tisch – deine Mitspieler müssen jeder Änderung zustimmen.</div>':'');
   if(!tabs.some(t=>t[0]===TAB)&&!(TAB==='profil'&&!inT))TAB=tabs[0][0];
-  $('#ov').innerHTML=`<div class="panel${inT?' inT':''}"><h1>Schafkopf</h1><div class="sub">Üben mit Analyse – wie am Stammtisch, nur ehrlicher</div><div class="hero" id="hero"></div>
-   ${inT?'':`<button class="pf-badge" id="pfBadge" aria-label="Dein Profil"><i class="av" style="${avStyle(0)}">${avImg(0)?'':esc([...String((PROF&&PROF.name)||'Du')][0])}</i><span>${esc((PROF&&PROF.name)||'Profil')}</span></button>`}
+  $('#ov').innerHTML=`<div class="panel${inT?' inT':''}">${inT?'':`<div class="ptop"><button class="pf-badge" id="pfBadge" aria-label="Mein Profil öffnen"><i class="av" style="${avStyle(0)}">${avImg(0)?'':esc([...String((PROF&&PROF.name)||'Du')][0])}</i><span class="pf-t"><b>${esc((PROF&&PROF.name)||'Profil')}</b><small>Mein Profil ›</small></span></button></div>`}<h1>Schafkopf</h1><div class="sub">Üben mit Analyse – wie am Stammtisch, nur ehrlicher</div><div class="hero" id="hero"></div>
    <div class="tabs${inT?'':' t4'}" role="tablist" ${inT?'hidden':''}>${tabs.map(t=>`<button role="tab" data-t="${t[0]}" class="${TAB===t[0]?'on':''}">${t[1]}</button>`).join('')}</div>
    ${inT?'':`<div class="subnav" data-for="train"><button data-sec="spiel">🎴 Spiel</button><button data-sec="regeln">📜 Regeln</button><button data-sec="tarif">💶 Tarif</button></div><div class="subnav" data-for="set"><button data-sec="optik">🎨 Optik</button><button data-sec="ton">🔊 Ton</button></div>`}
    <section data-tab="spiel">${inT?`<h2 class="st-h2">Regeln einstellen</h2>${roNote}<div class="${shrRO?'shr ro':'shr'}"><h3>Variante</h3>${seg('variant',[['short','Kurz','24 Karten, ab 9'],['long','Lang','32 Karten, mit 7 und 8']])}
@@ -5011,13 +5016,17 @@ function tipWhy(ev,c){let t=liveLine(ev)||'';
 function tipContra(c,k){const g=st.g;return (k==='oppTrump'&&g.trump[c])||(k==='overPartner'&&!st.tc.length);}
 // ===== Geführte Tour: dunkler Hintergrund, der erklärte Knopf leuchtet auf =====
 const TOUR1=[
- {t:'Herzlich willkommen beim Schafkopf-Trainer!',x:'Ich zeige dir kurz, wo du was findest. Das Hervorgehobene kannst du antippen. Überspringen geht jederzeit.'},
- {sel:'#ov .tabs',t:'Vier Reiter',x:'<b>Training</b>: Spiel, Regeln und Tarif · <b>Online</b>: mit Freunden am Stammtisch · <b>Einstellungen</b>: Optik und Ton · <b>Hilfe</b> mit Suche. Oben rechts im Kreis: <b>dein Profil</b>.'},
- {sel:'#ov .seg[data-k="variant"]',tab:'train',t:'Variante',x:'<b>Kurz</b> = 24 Karten ab der Neun, <b>Lang</b> = 32 Karten mit Sieben und Acht.'},
- {sel:'#ov .seg[data-k="level"]',tab:'train',t:'Schwierigkeit',x:'Wie stark deine Mitspieler spielen – von 1 (Anfänger) bis 5 (Profi).'},
- {sel:'#ov .seg[data-k="mode"]',tab:'train',t:'Der Trainer',x:'<b>Analyse live:</b> kurzer Hinweis nach jedem Zug, Fehler darfst du zurücknehmen.<br><b>Analyse danach:</b> ungestört spielen, Bericht am Ende.'},
- {sel:'#ov .seg[data-k="size"]',sel2:'#ov .szprev',tab:'set',live:1,t:'Kartengröße',x:'Stell gleich ein, wie groß deine Karten sein sollen – probier es ruhig aus, die Vorschau ändert sich sofort.'},
- {sel:'#bGo',tap:1,t:'Spiel starten',x:'Alles bereit? Dann tippe auf <b>„Karten geben“</b>.'}];
+ {t:'Herzlich willkommen beim Schafkopf-Trainer!',x:'In ein paar Schritten stellst du dir dein Spiel ein – <b>tippe einfach direkt auf deine Wahl</b>. Danach geht’s sofort los. Überspringen geht jederzeit.'},
+ {sel:'#ov .tabs',t:'Vier Reiter',x:'<b>Training</b>: Spiel, Regeln und Tarif · <b>Online</b>: mit Freunden am Stammtisch · <b>Einstellungen</b>: Optik und Ton · <b>Hilfe</b> mit Suche.'},
+ {sel:'#ov .seg[data-k="variant"]',tab:'train',live:1,t:'Kurz oder lang?',x:'<b>Kurz</b> = 24 Karten ab der Neun, <b>Lang</b> = 32 Karten mit Sieben und Acht. Tipp auf deine Variante.'},
+ {sel:'#ov .seg[data-k="level"]',sel2:'#lvd',tab:'train',live:1,t:'Wie stark sollen die anderen spielen?',x:'Von 1 (Anfänger) bis 5 (Profi). Du kannst das jederzeit ändern.'},
+ {sel:'#ov .seg[data-k="mode"]',tab:'train',live:1,t:'Mit oder ohne Trainer?',x:'<b>Analyse live:</b> kurzer Hinweis nach jedem Zug, Fehler darfst du zurücknehmen. <b>Analyse danach:</b> ungestört spielen, Bericht am Ende. <b>Normal:</b> ganz ohne.'},
+ {sel:'#ov .seg[data-k="speed"]',tab:'train',live:1,t:'Spieltempo',x:'Wie schnell die Karten fliegen – von gemütlich bis Turbo.'},
+ {sel:'#ov section[data-tab="spiel"] .names',tab:'train',live:1,t:'Deine Mitspieler',x:'Tipp auf einen Namen und gib ihm einen neuen – zum Beispiel die Namen deiner echten Schafkopf-Runde.'},
+ {sel:'#ov .seg[data-k="size"]',sel2:'#ov .szprev',tab:'set',live:1,t:'Kartengröße',x:'Stell ein, wie groß deine Karten sein sollen – die Vorschau ändert sich sofort.'},
+ {sel:'#ov .seg[data-k="deck"]',sel2:'#prev',tab:'set',live:1,t:'Welches Blatt?',x:'<b>Original</b> ist das echte bayerische Blatt. Probier ruhig die anderen aus.'},
+ {sel:'#pfBadge',t:'Dein Profil',x:'Hier oben rechts kommst du zu deinem Profil: Spieler-ID, Bild, Statistik und Erfolge.'},
+ {sel:'#bGo',tap:1,t:'Fertig – los geht’s!',x:'Alles eingestellt. Tippe auf <b>„Karten geben“</b>.'}];
 const TOUR2=[
  {sel:'#hand',t:'Deine Karten',x:'Unten liegen deine Karten. Zum Ausspielen einfach antippen.'},
  {sel:()=>{const d=document.querySelector('.seat .dl');return d&&d.closest('.seat');},t:'Wer gibt?',x:'Das kleine <b>G</b> am Kreis zeigt den <b>Geber</b>. Der Spieler links von ihm kommt raus – und darf als Erster ansagen.'},
@@ -5061,7 +5070,7 @@ function showIntro(i=0,part=1){
         const tgt=document.elementsFromPoint(e.clientX,e.clientY).find(x=>!T.contains(x));
         if(S.tap){tourEnd(T,1);try{localStorage.setItem('sk_intro','1');}catch(_){}TOURST=null;(tgt&&tgt.closest('button')||el).click();
           setTimeout(()=>{try{if(!localStorage.getItem('sk_intro2'))showIntro(0,2);}catch(_){}},1600);return;}
-        if(tgt){const bt=tgt.closest('button');if(bt)bt.click();setTimeout(place,60);}}}
+        if(tgt){const inp=tgt.closest('input');if(inp){T.style.pointerEvents='none';inp.focus();inp.select&&inp.select();const back=()=>{T.style.pointerEvents='';inp.removeEventListener('blur',back);};inp.addEventListener('blur',back);return;}const bt=tgt.closest('button');if(bt)bt.click();setTimeout(place,60);}}}
       return;}
     if(b.dataset.tr==='x'){if(TOURST)TOURST.skip=part===1;tourEnd(T,part);return;}
     showIntro(+b.dataset.tr,part);};
