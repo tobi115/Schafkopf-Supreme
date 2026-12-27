@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='2.6.2';</script>
+<script>var SK_VERSION='2.7.0';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -710,6 +710,20 @@ html.lowfx .card.sel{box-shadow:0 0 0 3px #f2c14e!important}html.lowfx .card.hin
 .ios-steps{text-align:left;margin:0 0 14px;padding-left:22px;font-size:15px;line-height:1.5;color:#33463a}.ios-steps li{margin:6px 0}.ios-ic{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:6px;background:#e8f0ff;color:#1a73e8;font-weight:800}
 .ios-arrow{position:fixed;left:50%;bottom:calc(6px + env(safe-area-inset-bottom));transform:translateX(-50%);font-size:34px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.6);animation:iosb 1s ease-in-out infinite}
 @keyframes iosb{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,8px)}}
+/* Menü: 4 Reiter, Profil-Kreis, Sprungknöpfe */
+.panel{position:relative}
+.pf-badge{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;cursor:pointer;padding:2px;max-width:76px;z-index:6}
+.pf-badge .av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:800 20px system-ui;color:#fff;font-style:normal;box-shadow:0 0 0 2px #fff,0 3px 10px rgba(0,0,0,.25)}
+.pf-badge span{font-size:12px;font-weight:700;color:#1b3a26;max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pf-badge.on .av{box-shadow:0 0 0 3px #f2c14e,0 3px 10px rgba(0,0,0,.25)}
+.tabs.t4{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:6px}.tabs.t4 button{min-width:0;padding-left:4px;padding-right:4px;font-size:14px}
+.subnav{position:sticky;top:0;z-index:5;display:flex;gap:8px;margin:8px -4px 6px;padding:8px 4px;background:linear-gradient(180deg,rgba(255,253,246,.98) 75%,rgba(255,253,246,0));}
+.subnav button{flex:1;border:1px solid #d6e2d8;background:#fff;color:#1b3a26;border-radius:999px;min-height:40px;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.06);transition:background .2s,color .2s}
+.subnav button.on{background:linear-gradient(180deg,#2e7d4f,#1f5f3a);color:#fff;border-color:#1f5f3a}
+#ov .panel h2.sec-h{font-size:20px;margin:22px 0 4px;padding-top:12px;border-top:2px solid #e3eae4;font-family:inherit;color:#1b3a26}
+#ov .panel section:first-of-type h2.sec-h,#ov .panel section h2.sec-h#sec-spiel,#ov .panel section h2.sec-h#sec-optik{border-top:0;margin-top:6px;padding-top:0}
+.hsearch{width:100%;box-sizing:border-box;min-height:46px;border-radius:14px;border:1px solid #c9d6cc;padding:0 14px;font-size:16px;color:#1f2a22;background:#fff;margin:4px 0 12px}
+.subnav[hidden]{display:none!important}
+.tabs.t4{grid-template-columns:1fr .95fr 1.5fr .8fr!important}.tabs.t4 button{font-size:13.5px;white-space:nowrap}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="rr" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#fff4ec"/><rect width="7" height="7" fill="#b8323a"/><rect x="7" y="7" width="7" height="7" fill="#b8323a"/></pattern><pattern id="rg" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#f3f7ee"/><rect width="7" height="7" fill="#2f7d45"/><rect x="7" y="7" width="7" height="7" fill="#2f7d45"/></pattern><pattern id="rk" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#f4f8ff"/><rect width="7" height="7" fill="#3b7cc4"/><rect x="7" y="7" width="7" height="7" fill="#3b7cc4"/></pattern></defs></svg>
 <div id="app"><div id="rot"><div>📱↻<br>Bitte das Handy hochkant halten – der Trainer ist fürs Hochformat gebaut.</div></div>
@@ -2662,11 +2676,11 @@ function showWait(p){const O=ONLINE;if(!O||!O.playing||!onHuman(p))return;
   const off=!seatOn((O.doc.seats[onAbs(p)]||{}).uid);
   b.innerHTML=`⏳ Warte auf <b>${esc(nm)}</b>${off?' – scheint offline zu sein':' …'}${O.host?`<button class="btn lt" id="wbBot">Computer übernimmt</button>`:''}`;
   const x=$('#wbBot');if(x)x.onclick=()=>{const u=(O.doc.seats[onAbs(p)]||{}).uid;if(u)NET.update('tables/'+O.tid,{['left.'+u]:true}).then(()=>toast('Der Computer spielt für '+esc(nm)+' weiter, bis er/sie zurückkommt')).catch(rejMsg);};}
-function preKlopf(ctx){hidePreK();const b=document.createElement('div');b.id='preK';
-  const draw=()=>{b.innerHTML=R.preK===undefined?`<span>Klopfen?</span><button class="btn lt" data-k="0">Nein</button><button class="btn pri" data-k="1">Klopfen</button>`:`<span>${R.preK?'✊ Du klopfst':'Du klopfst nicht'} – kommt, sobald du dran bist</span><button class="btn lt" data-k="u">Ändern</button>`;};
-  draw();b.onclick=e=>{const x=e.target.closest('[data-k]');if(!x)return;const v=x.dataset.k;R.preK=v==='u'?undefined:v==='1';draw();};
-  const t=$('#table')||document.body;t.appendChild(b);}
-function hidePreK(){const b=$('#preK');if(b)b.remove();}
+function preKlopf(ctx){const a=$('#actions');if(!a)return;a.dataset.prek='1';
+  const draw=()=>{a.innerHTML=R.preK===undefined?`<div class="prompt">Willst du klopfen? (verdoppelt den Einsatz)</div><button class="btn" data-k="0">Nicht klopfen</button><button class="btn pri" data-k="1">Klopfen</button>`
+    :`<div class="prompt">${R.preK?'✊ Du klopfst':'Du klopfst nicht'} – wird angesagt, sobald du dran bist</div><button class="btn" data-k="u">Ändern</button>`;};
+  draw();a.onclick=e=>{const x=e.target.closest('[data-k]');if(!x||!a.dataset.prek)return;const v=x.dataset.k;R.preK=v==='u'?undefined:v==='1';draw();};}
+function hidePreK(){const a=$('#actions');if(a&&a.dataset.prek){delete a.dataset.prek;a.innerHTML='';a.onclick=null;}}
 function hideWait(){const b=$('#waitbar');if(b)b.remove();if(ONLINE)clearTimeout(ONLINE.autoBot);}
 async function onNext(ctx){const e=onPeek();if(e&&e.k==='next')ONLINE.idx++;}
 async function onRoundEnd(ctx){const e=onPeek();if(e&&e.k==='next')ONLINE.idx++;}
@@ -2729,7 +2743,7 @@ function renderStammtisch(){const B=$('#stBox');if(!B)return;
   const ae=document.activeElement;if(ae&&ae.tagName==='INPUT'&&B.contains(ae)&&ae.value){clearTimeout(SOC.rt);SOC.rt=setTimeout(renderStammtisch,2000);return;}
   if(!netMode()){B._h="";B.innerHTML=`<p class="desc"><b>Online-Stammtisch</b> – spiel mit echten Freunden. Diese Funktion gibt es in der installierten App.</p>`;return;}
   if(!NET.ok){B._h="";B.innerHTML=offBox()+`<p class="desc">${NET.busy?'Verbinde mit dem Server …':navigator.onLine?'Keine Verbindung zum Server.':''}</p><div class="seg"><button id="stRetry">Erneut verbinden</button></div>`;const r=$('#stRetry');if(r)r.onclick=()=>netInit().then(renderStammtisch);if(!NET.busy&&navigator.onLine)netInit().then(()=>renderStammtisch());return;}
-  if(!PROF||!PROF.reg){B._h="";B.innerHTML=`<p class="desc">${PROF&&PROF.taken?'Dein Spielername ist schon vergeben. Ändere ihn im Reiter <b>Profil</b>.':'Profil wird registriert …'}</p>`;return;}
+  if(!PROF||!PROF.reg){B._h="";B.innerHTML=`<p class="desc">${PROF&&PROF.taken?'Dein Spielername ist schon vergeben. Ändere ihn in deinem Profil (Kreis oben rechts im Menü).':'Profil wird registriert …'}</p>`;return;}
   if(ONLINE&&!ONLINE.playing&&SOC.view!=='friends'){const hh=offBox()+lobbyHTML();if(B._h!==hh){B._h=hh;B.innerHTML=hh;bindLobby();}return;}
   const F=Object.values(SOC.friends).sort((a,b)=>(isOn(b.lastSeen)-isOn(a.lastSeen))||(b.lastSeen-a.lastSeen));const nOn=F.filter(f=>isOn(f.lastSeen)).length;
   let h=offBox();
@@ -2865,7 +2879,7 @@ addEventListener('popstate',()=>{
   if($('#ov.on')&&ONLINE&&!ONLINE.playing&&TAB==='stammtisch'){leaveTable(true,'back');return;}
   if($('#ov.on')&&$('#bBack')){$('#bBack').click();return;}
   if($('#ov.on')&&$('#bNext')&&!ONL()){navPush();toast('Weiter mit „Nächstes Spiel“');return;}
-  if($('#ov.on')&&TAB!=='spiel'&&!ONL()){TAB='spiel';startScreen();navPush();return;}
+  if($('#ov.on')&&TAB!=='spiel'&&TAB!=='train'&&!ONL()&&!(typeof ONLINE!=='undefined'&&ONLINE)){TAB='train';startScreen();navPush();return;}
   if(!$('#ov.on')&&(ONL()||st||(CTX&&!CTX.dead))){startScreen();navPush();return;}
 });
 navPush();
@@ -4797,6 +4811,7 @@ function reportHTML(){
 
 // ---------- start screen / menu
 let TAB='spiel';
+let SNLOCK=0;
 function startScreen(){
   $('#ov').onclick=null;
   const seg=(key,arr)=>`<div class="seg" data-k="${key}">${arr.map(a=>`<button data-v="${a[0]}" class="${String(cfg[key])===String(a[0])?'on':''}">${a[1]}${a[2]?`<small>${a[2]}</small>`:''}</button>`).join('')}</div>`;
@@ -4804,40 +4819,49 @@ function startScreen(){
   const num=(k,l)=>`<label>${l}<input type="number" inputmode="numeric" min="0" max="1000" id="t_${k}" value="${cfg.tar[k]}"></label>`;
   const running=CTX&&!CTX.dead;
   const onl=ONL();const inT=typeof ONLINE!=='undefined'&&!!ONLINE;const hostEdit=inT&&ONLINE.host&&(!ONLINE.playing||ONLINE.phase==='ready');const shrRO=inT&&!hostEdit;
-  const tabs=(inT?[['stammtisch','Online'],['spiel','Spiel'],['regeln','Regeln'],['tarif','Tarif']]:[['spiel','Spiel'],['profil','Profil'],['stammtisch','Online'],['regeln','Regeln'],['tarif','Tarif']]).concat([['optik','Optik'],['ton','Ton']],inT?[['profil','Profil']]:[],[['hilfe','Hilfe']]);
+  const TMAP={spiel:'train',regeln:'train',tarif:'train',optik:'set',ton:'set'};let SUBT=null;if(!inT&&TMAP[TAB]){SUBT=TAB;TAB=TMAP[TAB];}
+  const tabs=inT?[['stammtisch','Online'],['spiel','Spiel'],['regeln','Regeln'],['tarif','Tarif'],['optik','Optik'],['ton','Ton'],['profil','Profil'],['hilfe','Hilfe']]:[['train','Training'],['stammtisch','Online'],['set','Einstellungen'],['hilfe','Hilfe']];
   const roNote=shrRO?`<div class="ro-note">${ONLINE.host?'Gemeinsame Einstellungen änderst du zwischen den Runden.':'Diese Einstellungen gelten für alle am Tisch. Nur der Spielmanager ändert sie – und alle müssen zustimmen.'}${ONLINE.host?'':'<button class="btn lt" data-prop-open="1">Änderung vorschlagen</button>'}</div>`:(inT&&ONLINE.doc&&ONLINE.doc.seats.some((x,i)=>i>0&&x)?'<div class="ro-note ok">Gilt für alle am Tisch – deine Mitspieler müssen jeder Änderung zustimmen.</div>':'');
-  if(!tabs.some(t=>t[0]===TAB))TAB=tabs[0][0];
+  if(!tabs.some(t=>t[0]===TAB)&&!(TAB==='profil'&&!inT))TAB=tabs[0][0];
   $('#ov').innerHTML=`<div class="panel${inT?' inT':''}"><h1>Schafkopf</h1><div class="sub">Üben mit Analyse – wie am Stammtisch, nur ehrlicher</div><div class="hero" id="hero"></div>
-   <div class="tabs" role="tablist" ${inT?'hidden':''}>${tabs.map(t=>`<button role="tab" data-t="${t[0]}" class="${TAB===t[0]?'on':''}">${t[1]}</button>`).join('')}</div>
+   ${inT?'':`<button class="pf-badge" id="pfBadge" aria-label="Dein Profil"><i class="av" style="${avStyle(0)}">${avImg(0)?'':esc([...String((PROF&&PROF.name)||'Du')][0])}</i><span>${esc((PROF&&PROF.name)||'Profil')}</span></button>`}
+   <div class="tabs${inT?'':' t4'}" role="tablist" ${inT?'hidden':''}>${tabs.map(t=>`<button role="tab" data-t="${t[0]}" class="${TAB===t[0]?'on':''}">${t[1]}</button>`).join('')}</div>
+   ${inT?'':`<div class="subnav" data-for="train"><button data-sec="spiel">🎴 Spiel</button><button data-sec="regeln">📜 Regeln</button><button data-sec="tarif">💶 Tarif</button></div><div class="subnav" data-for="set"><button data-sec="optik">🎨 Optik</button><button data-sec="ton">🔊 Ton</button></div>`}
    <section data-tab="spiel">${inT?`<h2 class="st-h2">Regeln einstellen</h2>${roNote}<div class="${shrRO?'shr ro':'shr'}"><h3>Variante</h3>${seg('variant',[['short','Kurz','24 Karten, ab 9'],['long','Lang','32 Karten, mit 7 und 8']])}
     <h3>Stärke der Computer</h3>${seg('level',LEVELS.map((l,i)=>[i+1,String(i+1),l[0].replace('Fortgeschritten','Fortg.')]))}<div class="desc" id="lvd"></div></div>
     ${(()=>{const d=ONLINE.doc;if(!d)return '';const free=[1,2,3].filter(i=>!d.seats[i]);if(!free.length)return '';const lab=['','links','gegenüber','rechts'];
       return `<h3>Namen der Computer</h3>`+(ONLINE.host?`<div class="names">${free.map(i=>`<label>${lab[i]}<input data-bot="${i}" maxlength="12" value="${esc(botName(i))}"></label>`).join('')}</div>`:`<div class="desc">${free.map(i=>esc(botName(i))+' ('+lab[i]+')').join(' · ')}</div>`);})()}
-   `:`<h3>Variante</h3>${seg('variant',[['short','Kurz','24 Karten, ab 9'],['long','Lang','32 Karten, mit 7 und 8']])}
+   `:`<h2 class="sec-h" id="sec-spiel">🎴 Spiel</h2>
+    <h3>Variante</h3>${seg('variant',[['short','Kurz','24 Karten, ab 9'],['long','Lang','32 Karten, mit 7 und 8']])}
     <h3>Schwierigkeit</h3>${seg('level',LEVELS.map((l,i)=>[i+1,String(i+1),l[0].replace('Fortgeschritten','Fortg.')]))}<div class="desc" id="lvd"></div>
     <h3>Modus</h3>${seg('mode',MODES)}
-    <h3>Kartengröße</h3>${seg('size',[[0,'Klein'],[1,'Normal'],[2,'Groß'],[3,'Riesig']])}
-    <div class="szprev" aria-hidden="true">${[4,13,22,31].map(c=>`<div class="card">${cardSVG(c)}</div>`).join('')}</div>
     <div id="strictBox"><h3>Strenge der Analyse</h3>${seg('strict',[[0,'Mild','nur grobe Fehler'],[1,'Normal'],[2,'Streng','auch Kleinigkeiten']])}</div>
+    <h3>Mischen nach jedem Spiel</h3>${seg('mix',[[0,'Abheben','kaum gemischt'],[1,'Leicht','1× gemischt'],[2,'Normal','3× gemischt'],[3,'Gründlich','ganz zufällig']])}
+    <div class="desc">Wenig gemischt bleiben die Stiche des letzten Spiels zusammen – wie am echten Tisch gibt es dann mehr Farben am Stück und öfter extreme Blätter.</div>
+    <h3>Spieltempo</h3>${seg('speed',[[0,'Gemütlich'],[1,'Normal'],[2,'Flott'],[3,'Turbo']])}
     <h3>Augen der Stiche anzeigen</h3>${seg('showPts',[[0,'Aus','selbst mitzählen'],[1,'Pro Stich','Augen im Stich'],[2,'Mit Summe','plus Augen je Spieler']])}
+    <h3>Hilfen am Tisch</h3>
     ${tg('showLegal','Erlaubte Karten hervorheben','Aus: Du musst selbst wissen, was du zugeben musst – bei einer falschen Karte gibt es einen Hinweis')}
     ${tg('peek','Letzten Stich anschauen','Tippe auf einen Stichhaufen (oder oben auf das Kartensymbol), um den zuletzt gespielten Stich zu sehen')}
-    <h3>Training</h3>${tg('open','Offene Karten','Du siehst die Karten der Mitspieler')}${tg('lucky','Glücksblatt','Du bekommst öfter starke Karten – gut zum Üben von Soli')}
+    ${tg('tap','Stich zum Abräumen antippen','Damit du jeden Stich in Ruhe ansehen kannst')}
+    ${tg('confirm','Karte mit Doppeltipp ausspielen','Erster Tipp hebt die Karte an – schützt vor Vertippern')}
+    ${tg('sort','Karten sortieren','Aus: Deine Karten bleiben in der Reihenfolge, in der du sie bekommen hast')}
+    <h3>Trainingsmodus</h3>${tg('lucky','Glücksblatt','Du bekommst öfter starke Karten – gut zum Üben von Soli')}${tg('open','Offene Karten','Du siehst die Karten der Mitspieler')}
     <h3>Mitspieler</h3><div class="names">${['links','gegenüber','rechts'].map((w,i)=>`<label>${w}<input id="n${i}" maxlength="12" value="${clean(cfg.names[i])}"></label>`).join('')}</div>`}
    </section>
-   ${inT?'':`<section data-tab="profil">${profileHTML()}</section>`}
-   <section data-tab="stammtisch">${onl?`<h3>Stammtisch läuft</h3><div class="rd-rules lb">${rulesLines(ONLINE.doc&&ONLINE.doc.rules).map(([a,b])=>`<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div><div class="desc">${ONLINE.host?(hostEdit?'Du kannst die Regeln jetzt in den Reitern Spiel, Regeln und Tarif ändern – deine Mitspieler müssen danach neu bestätigen.':'Regeln änderst du zwischen den Runden (in der Bereit-Runde). Tipps und Analyse sind am Stammtisch aus.'):'Diese Regeln gelten. Ändert der Spielmanager etwas, bestätigst du vor der nächsten Runde neu. Kartengröße und Aussehen stellst du unter „Optik“ ein.'}</div>${ONLINE.host?'':'<button class="btn lt" id="bPropT" style="width:100%;margin:8px 0 0">Regeländerung vorschlagen</button>'}<button class="btn lt" id="bLeaveT" style="width:100%;margin:8px 0">${ONLINE.host?'Runde beenden – zurück in die Lobby':'Stammtisch verlassen'}</button>`:''}${stammHTML()}</section>
-   <section data-tab="regeln"><div class="${shrRO?'shr ro':'shr'}">
+   ${inT?'':`<section data-tab="profil"><div class="st-nav"><button class="btn lt" id="pfBack">‹ Zurück</button><b>Dein Profil</b><span></span></div>${profileHTML()}</section>`}
+   <section data-tab="stammtisch">${onl?`<h3>Stammtisch läuft</h3><div class="rd-rules lb">${rulesLines(ONLINE.doc&&ONLINE.doc.rules).map(([a,b])=>`<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div><div class="desc">${ONLINE.host?(hostEdit?'Du kannst die Regeln jetzt in den Reitern Spiel, Regeln und Tarif ändern – deine Mitspieler müssen danach neu bestätigen.':'Regeln änderst du zwischen den Runden (in der Bereit-Runde). Tipps und Analyse sind am Stammtisch aus.'):'Diese Regeln gelten. Ändert der Spielmanager etwas, bestätigst du vor der nächsten Runde neu. Kartengröße und Aussehen stellst du unten unter „Nur für dich“ ein.'}</div>${ONLINE.host?'':'<button class="btn lt" id="bPropT" style="width:100%;margin:8px 0 0">Regeländerung vorschlagen</button>'}<button class="btn lt" id="bLeaveT" style="width:100%;margin:8px 0">${ONLINE.host?'Runde beenden – zurück in die Lobby':'Stammtisch verlassen'}</button>`:''}${stammHTML()}</section>
+   <section data-tab="regeln">${inT?'':'<h2 class="sec-h" id="sec-regeln">📜 Regeln</h2>'}<div class="${shrRO?'shr ro':'shr'}">
     <h3>Zusätzliche Spielarten</h3>
     ${tg('bettel','Bettel','Spieler darf keinen Stich machen – zählt wie ein Solo')}${tg('fg','Farbgeier','Ober und eine Trumpffarbe')}${tg('fw','Farbwenz','Unter und eine Trumpffarbe')}
     ${tg('tout','Tout','Einzelspiel mit allen Stichen')}${tg('ramsch','Ramsch statt Zamschmeißen','Wenn keiner spielt: jeder gegen jeden, die meisten Augen verlieren')}
     <h3>Doppeln</h3>${tg('klopf','Klopfen nach den ersten Karten')}${tg('kontra','Kontra und Re')}
     <div class="desc">Höchstens verdoppeln bis</div>${seg('cap',[[0,'unbegrenzt'],[1,'×4'],[2,'×8']])}
     <h3>Laufende</h3>${tg('lauf','Laufende bezahlen')}<div class="desc">Laufende zählen ab</div>${seg('laufAb',[[0,'Standard','3, Wenz/Geier 2'],[2,'2'],[3,'3'],[4,'4']])}
-    <h3>Mischen nach jedem Spiel</h3>${seg('mix',[[0,'Abheben','kaum gemischt'],[1,'Leicht','1× gemischt'],[2,'Normal','3× gemischt'],[3,'Gründlich','ganz zufällig']])}
+    ${inT?`    <h3>Mischen nach jedem Spiel</h3>${seg('mix',[[0,'Abheben','kaum gemischt'],[1,'Leicht','1× gemischt'],[2,'Normal','3× gemischt'],[3,'Gründlich','ganz zufällig']])}
     <div class="desc">Wenig gemischt bleiben die Stiche des letzten Spiels zusammen – wie am echten Tisch gibt es dann mehr Farben am Stück und öfter extreme Blätter.</div>
-   </div></section>
-   <section data-tab="tarif"><div class="${shrRO?'shr ro':'shr'}">
+`:''}   </div></section>
+   <section data-tab="tarif">${inT?'':'<h2 class="sec-h" id="sec-tarif">💶 Tarif</h2>'}<div class="${shrRO?'shr ro':'shr'}">
     <h3>Tarif</h3>${seg('tpre',[[0,'5/10'],[1,'10/20'],[2,'20/50'],[3,'50/100'],[4,'Eigener']])}
     <div class="nums">${num('sau','Sauspiel')}${num('solo','Einzelspiel')}${num('schneider','Schneider +')}${num('schwarz','Schwarz +')}${num('lauf','je Laufender')}${num('ramsch','Ramsch')}</div>
     <h3>Tout zählt</h3>${seg('toutF',[[2,'doppelt'],[3,'dreifach']])}
@@ -4855,21 +4879,19 @@ function startScreen(){
     ${tg('sound','Ton an')}<h3>Lautstärke</h3>${seg('vol',[[0,'Leise'],[1,'Mittel'],[2,'Laut']])}
     <div class="desc">Am Stammtisch wird immer „Normal“ gespielt: ohne Analyse, ohne offene Karten, ohne Augenanzeige.</div>
     ${!onl?`<div class="st-btns" style="margin-top:16px">${ONLINE.host?'<button class="btn lt" id="lbClose" style="color:#b3261e">Stammtisch auflösen</button>':'<button class="btn lt" id="lbQuit">Austreten</button>'}</div>`:''}</section>`:`
-   <section data-tab="optik">
+   <section data-tab="optik"><h2 class="sec-h" id="sec-optik">🎨 Optik</h2>
     <h3>Kartengröße</h3>${seg('size',[[0,'Klein'],[1,'Normal'],[2,'Groß'],[3,'Riesig']])}
+    <div class="szprev" aria-hidden="true">${[4,13,22,31].map(c=>`<div class="card">${cardSVG(c)}</div>`).join('')}</div>
     <h3>Kartendeck</h3>${seg('deck',[['trad','Original','echtes Blatt'],['bay','Gezeichnet','Bayer. Bild neu'],['simple','Einfach','große Zeichen'],['franz','Franz.','♣ ♠ ♥ ♦'],['chem','Chemie','Labor-Blatt']])}${cfg.deck==='chem'?'<p class="desc">Reagenzglas = Eichel · Benzolring = Gras · Kolben = Herz · Schutzbrille = Schellen</p>':''}
     <div class="prev" id="prev"></div>
     <h3>Rückseite</h3>${seg('back',[['blau','Blau-Weiß'],['rot','Rot'],['gruen','Grün']])}
     <h3>Tisch</h3>${seg('felt',[['gruen','Grün'],['blau','Blau'],['rot','Weinrot'],['holz','Holz']])}
 
-    <h3>Leistung</h3>${seg('perf',[['auto','Flüssig','Standard'],['nice','Genau','mehr Rechenzeit']])}<p class="desc">„Flüssig“ ist der Standard: Computer-Spieler und Analyse rechnen sparsam, aufwendige Effekte sind aus – so läuft die App auf jedem Handy rund. „Genau“ rechnet gründlicher und braucht mehr Rechenzeit.</p>
-    <h3>Spieltempo</h3>${seg('speed',[[0,'Gemütlich'],[1,'Normal'],[2,'Flott'],[3,'Turbo']])}
-    ${inT?'':tg('tap','Stich zum Abräumen antippen','Damit du jeden Stich in Ruhe ansehen kannst')}
-    ${tg('confirm','Karte mit Doppeltipp ausspielen','Erster Tipp hebt die Karte an – schützt vor Vertippern')}
-    ${cfg.deck==='bay'?tg('idx','Eckzeichen auf Bildkarten','K, O, U und A in der Ecke'):''}${tg('sort','Karten sortieren','Aus: Deine Karten bleiben in der Reihenfolge, in der du sie bekommen hast – du musst selbst ordnen')}
+    ${cfg.deck==='bay'?tg('idx','Eckzeichen auf Bildkarten','K, O, U und A in der Ecke'):''}
     ${tg('anim','Animationen')}
+    <h3>Leistung</h3>${seg('perf',[['auto','Flüssig','Standard'],['nice','Genau','mehr Rechenzeit']])}<p class="desc">„Flüssig“ ist der Standard: Computer-Spieler und Analyse rechnen sparsam, aufwendige Effekte sind aus – so läuft die App auf jedem Handy rund. „Genau“ rechnet gründlicher und braucht mehr Rechenzeit.</p>
    </section>
-   <section data-tab="ton">
+   <section data-tab="ton"><h2 class="sec-h" id="sec-ton">🔊 Ton</h2>
     ${tg('sound','Ton an')}
     <h3>Was zu hören ist</h3>
     ${tg('sndCard','Kartengeräusche','Ausspielen, Mischen und Abräumen')}
@@ -4882,19 +4904,20 @@ function startScreen(){
     <div class="tarif">Hörst du nichts? Am iPhone den Stummschalter an der Seite ausschalten und die Medienlautstärke hochdrehen. Der Ton startet erst nach dem ersten Antippen – das verlangt der Browser.</div>
    </section>
    <section data-tab="hilfe">
+    <input class="hsearch" id="hSearch" type="search" placeholder="🔍 Hilfe durchsuchen – z. B. Klopfen, Kasse, Stammtisch" autocomplete="off">
     <button class="btn pri" id="bNews" style="width:100%;margin:4px 0 10px">🎁 Was ist neu?</button>
     <h3>Symbole am Tisch</h3><div class="desc">💡 Tipp (wenn du dran bist) · ⧉ letzter Stich · ☰ Menü (oder zweimal auf die Tischmitte tippen) · <b>G</b> am Avatar = Geber · grüner Ring bzw. „mit dir“ = Partner · roter Ring bzw. „Gegner“ · „klopft“, „Kontra“, „Re“ = Verdopplungen (Einsatz ×2, ×4 …)</div>
     <h3>Bewertungen</h3><div class="desc">✕ Fehler (rot) · ! ungenau (orange) · • solide (grau) · ✓ gut (grün) · ★ stark. Kästchen ohne Farbe: Da gab es nichts zu entscheiden (nur eine Karte erlaubt).</div>
     <h3>Analyse live oder danach?</h3><div class="desc"><b>Live:</b> kurzer Hinweis sofort, bei Fehlern kannst du zurücknehmen. <b>Danach:</b> ungestört spielen, ausführlicher Bericht am Ende. <b>Normal:</b> ohne Analyse.</div>
     <h3>Nach dem Spiel</h3><div class="desc">Kästchen antippen = Erklärung zu Klopfen (K), Ansage (A), Kontra (Ko) oder Stich 1–8; darunter steht, wer den Stich bekam. „Karten ansehen“ zeigt alle Blätter. Die Revue erzählt das Spiel nach. „Nochmal spielen als …“ = gleiche Karten, anderer Platz.</div>
-    <h3>Kasse</h3><div class="desc">In der Abrechnung: erste Zahl = dieses Spiel, zweite = Kasse gesamt. Zurücksetzen im Reiter „Tarif“.</div>
+    <h3>Kasse</h3><div class="desc">In der Abrechnung: erste Zahl = dieses Spiel, zweite = Kasse gesamt. Zurücksetzen unter Training → Tarif.</div>
     <h3>Datenschutz</h3><div class="desc">Üben und Analyse laufen komplett auf deinem Gerät. Für den Online-Stammtisch meldet sich die App anonym an (ohne E-Mail, ohne Passwort) und speichert auf dem Server (Google Firebase, Rechenzentrum in Europa) nur: Spielername, Spieler-ID, Freundesliste, gesperrte Spieler, Spielstatistik, „zuletzt online“ (abschaltbar), dein Profilbild (nur für Freunde sichtbar) sowie die Züge eurer Stammtisch-Spiele. Profile sehen nur deine Freunde. Unter Profil → „Profil löschen“ entfernst du alle deine Daten vom Server. Hinweis: Am Stammtisch kennt jedes Gerät die Karten der Runde, damit es mitrechnen kann.</div>
     <h3>Schutz vor Missbrauch</h3><div class="desc">Eindeutige, geprüfte Spielernamen · Freundschaftsanfragen höchstens alle 20 Sekunden und nur einmal pro Spieler · Spieler blockieren · Einladungen nur von Freunden · neue Stammtische höchstens alle 30 Sekunden · im Spiel darf jeder nur für seinen eigenen Platz ziehen.</div>
     <div class="seg" style="margin-top:12px"><button id="bIntro">Einführung nochmal zeigen</button></div>
    </section>`}
    ${typeof ONLINE!=='undefined'&&ONLINE&&!onl?(ONLINE.host?`<button class="btn pri go" id="bStartT">${ONLINE.doc&&ONLINE.doc.session?'Weiterspielen':'Spiel starten'}</button>`:''):running?(onl?'<button class="btn pri go" id="bBack">Weiterspielen</button>':'<button class="btn pri go" id="bBack">Weiterspielen</button><button class="btn lt go" id="bGo" style="margin-top:8px">Neues Spiel starten</button>'):'<button class="btn pri go" id="bGo">Karten geben</button>'}</div>`;
   const NUMK=['showPts','level','speed','size','vol','mix','tpre','toutF','laufAb','cap','strict'];
-  const showTab=()=>{if(TAB==='profil')renderProfile();if(TAB==='stammtisch')renderStammtisch();const as=$('#aState');if(as)as.textContent=audioState();const VIS=inT?(hostEdit||ONLINE.host?['stammtisch','spiel','regeln','tarif','mine']:['stammtisch','mine']):[TAB];for(const s of document.querySelectorAll('#ov section[data-tab]'))s.hidden=!VIS.includes(s.dataset.tab);if(inT)renderStammtisch();for(const b of document.querySelectorAll('#ov .tabs button'))b.classList.toggle('on',b.dataset.t===TAB);{const g=$('#bGo');if(g&&!running)g.hidden=TAB==='stammtisch';}};
+  const showTab=()=>{if(TAB==='profil')renderProfile();if(TAB==='stammtisch')renderStammtisch();const as=$('#aState');if(as)as.textContent=audioState();const VIS=inT?(hostEdit||ONLINE.host?['stammtisch','spiel','regeln','tarif','mine']:['stammtisch','mine']):TAB==='train'?['spiel','regeln','tarif']:TAB==='set'?['optik','ton']:[TAB];for(const sn of document.querySelectorAll('#ov .subnav'))sn.hidden=sn.dataset.for!==TAB;{const pb=$('#pfBadge');if(pb)pb.classList.toggle('on',TAB==='profil');}for(const s of document.querySelectorAll('#ov section[data-tab]'))s.hidden=!VIS.includes(s.dataset.tab);if(inT)renderStammtisch();for(const b of document.querySelectorAll('#ov .tabs button'))b.classList.toggle('on',b.dataset.t===TAB);{const g=$('#bGo');if(g)g.hidden=TAB==='stammtisch';const gb=$('#bBack');if(gb&&!ONL())gb.hidden=TAB==='stammtisch';}};
   const pics=()=>{
     $('#hero').innerHTML=[4,12,20,28].map((c,i)=>`<div class="card" style="transform:rotate(${(i-1.5)*13}deg) translateX(${(i-1.5)*6}px)">${cardSVG(c)}</div>`).join('');
     if($('#prev'))$('#prev').innerHTML=[31,30,13,2,0].map(c=>`<div class="card">${cardSVG(c)}</div>`).join('')+`<div class="card">${backSVG()}</div>`;};
@@ -4903,7 +4926,13 @@ function startScreen(){
     for(const k of Object.keys(cfg.tar)){const el=$('#t_'+k);if(el&&document.activeElement!==el)el.value=cfg.tar[k];}
     const sp=document.querySelector('#ov .seg[data-k="tpre"]');for(const x of sp.children)x.classList.toggle('on',+x.dataset.v===cfg.tpre);};
   showTab();pics();info();
-  $('#ov .tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;TAB=b.dataset.t;showTab();};
+  $('#ov .tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;TAB=b.dataset.t;showTab();$('#ov').scrollTop=0;};
+  const goSec=(id,smooth)=>{const el=$('#sec-'+id);if(!el)return;const O=$('#ov'),sn=document.querySelector('#ov .subnav:not([hidden])'),tb=$('#ov .tabs');const off=(sn?sn.offsetHeight:0)+(tb&&getComputedStyle(tb).position==='sticky'?tb.offsetHeight:0)+8;
+    O.scrollTo({top:el.getBoundingClientRect().top-O.getBoundingClientRect().top+O.scrollTop-off,behavior:smooth?'smooth':'auto'});};
+  for(const sn of document.querySelectorAll('#ov .subnav'))sn.onclick=e=>{const b=e.target.closest('[data-sec]');if(!b)return;for(const x of sn.children)x.classList.toggle('on',x===b);SNLOCK=Date.now()+900;goSec(b.dataset.sec,true);};
+  {const O=$('#ov');O.onscroll=()=>{if(Date.now()<SNLOCK)return;const sn=document.querySelector('#ov .subnav:not([hidden])');if(!sn)return;let cur=null;const top=sn.getBoundingClientRect().bottom+70;for(const b of sn.children){const el=$('#sec-'+b.dataset.sec);if(el&&el.getBoundingClientRect().top<=top)cur=b.dataset.sec;}if(!cur)cur=sn.children[0].dataset.sec;for(const b of sn.children)b.classList.toggle('on',b.dataset.sec===cur);};setTimeout(()=>O.onscroll&&O.onscroll(),0);}
+  {const pb=$('#pfBadge');if(pb)pb.onclick=()=>{read();TAB=TAB==='profil'?'train':'profil';showTab();$('#ov').scrollTop=0;};const pk=$('#pfBack');if(pk)pk.onclick=()=>{TAB='train';showTab();$('#ov').scrollTop=0;};}
+  {const hs=$('#hSearch');if(hs)hs.oninput=()=>{const q=hs.value.trim().toLowerCase();const sec=hs.closest('section');for(const h of sec.querySelectorAll('h3')){const d=h.nextElementSibling;const t=(h.textContent+' '+(d?d.textContent:'')).toLowerCase();const ok=!q||q.split(/\s+/).every(w=>t.includes(w));h.hidden=!ok;if(d&&d.tagName!=='H3')d.hidden=!ok;}};}
   for(const s of document.querySelectorAll('#ov .seg[data-k]'))s.onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=s.dataset.k;
     cfg[k]=NUMK.includes(k)?+b.dataset.v:b.dataset.v;for(const ss of document.querySelectorAll(`#ov .seg[data-k="${k}"]`))for(const x of ss.children)x.classList.toggle('on',x.dataset.v===b.dataset.v);if(typeof onRulesEdited==='function'&&RULEKEYS.includes(k))onRulesEdited();
     if(k==='tpre'&&cfg.tpre<4)cfg.tar={...TPRESETS[cfg.tpre]};
@@ -4922,11 +4951,11 @@ function startScreen(){
   if($('#bStartT'))$('#bStartT').onclick=()=>{$('#bStartT').disabled=true;startTable();};
   if($('#lbClose'))$('#lbClose').onclick=()=>{if(confirm('Stammtisch endgültig auflösen? Der Code wird ungültig.'))leaveTable(false,'close');};
   if($('#lbQuit'))$('#lbQuit').onclick=()=>{if(confirm('Aus diesem Stammtisch austreten?'))leaveTable(false,'quit');};
-  if($('#bGo'))$('#bGo').onclick=()=>{if(running&&!confirm('Laufendes Spiel abbrechen und neu geben?'))return;read();if(!ONL())TAB='spiel';$('#ov').classList.remove('on');newLoop();};
+  if($('#bGo'))$('#bGo').onclick=()=>{if(running&&!confirm('Laufendes Spiel abbrechen und neu geben?'))return;read();$('#ov').classList.remove('on');newLoop();};
   const back=()=>{read();$('#ov').classList.remove('on');$('#ov').onclick=null;sizeCards();renderSeats();renderHand(waitingCard);if(st)gameBanner();};
   const bb=$('#bBack');if(bb)bb.onclick=back;
   if(running)$('#ov').onclick=e=>{if(e.target===$('#ov'))back();};
-  $('#ov').classList.add('on');$('#ov').scrollTop=0;
+  $('#ov').classList.add('on');$('#ov').scrollTop=0;if(SUBT&&!inT)setTimeout(()=>goSec(SUBT,false),30);
 }
 async function newLoop(){
   if(PRE&&PRE.ctrl)PRE.ctrl.stop=true;
@@ -4983,11 +5012,11 @@ function tipContra(c,k){const g=st.g;return (k==='oppTrump'&&g.trump[c])||(k==='
 // ===== Geführte Tour: dunkler Hintergrund, der erklärte Knopf leuchtet auf =====
 const TOUR1=[
  {t:'Herzlich willkommen beim Schafkopf-Trainer!',x:'Ich zeige dir kurz, wo du was findest. Das Hervorgehobene kannst du antippen. Überspringen geht jederzeit.'},
- {sel:'#ov .tabs',t:'Einstellungen',x:'Hier sind alle Einstellungen: Spiel, Regeln, Tarif, Optik (Kartendeck, Namen), Ton – und <b>Hilfe</b> mit allen Symbolen.'},
- {sel:'#ov .seg[data-k="variant"]',tab:'spiel',t:'Variante',x:'<b>Kurz</b> = 24 Karten ab der Neun, <b>Lang</b> = 32 Karten mit Sieben und Acht.'},
- {sel:'#ov .seg[data-k="level"]',tab:'spiel',t:'Schwierigkeit',x:'Wie stark deine Mitspieler spielen – von 1 (Anfänger) bis 5 (Profi).'},
- {sel:'#ov .seg[data-k="mode"]',tab:'spiel',t:'Der Trainer',x:'<b>Analyse live:</b> kurzer Hinweis nach jedem Zug, Fehler darfst du zurücknehmen.<br><b>Analyse danach:</b> ungestört spielen, Bericht am Ende.'},
- {sel:'#ov .seg[data-k="size"]',sel2:'#ov .szprev',tab:'spiel',live:1,t:'Kartengröße',x:'Stell gleich ein, wie groß deine Karten sein sollen – probier es ruhig aus, die Vorschau ändert sich sofort.'},
+ {sel:'#ov .tabs',t:'Vier Reiter',x:'<b>Training</b>: Spiel, Regeln und Tarif · <b>Online</b>: mit Freunden am Stammtisch · <b>Einstellungen</b>: Optik und Ton · <b>Hilfe</b> mit Suche. Oben rechts im Kreis: <b>dein Profil</b>.'},
+ {sel:'#ov .seg[data-k="variant"]',tab:'train',t:'Variante',x:'<b>Kurz</b> = 24 Karten ab der Neun, <b>Lang</b> = 32 Karten mit Sieben und Acht.'},
+ {sel:'#ov .seg[data-k="level"]',tab:'train',t:'Schwierigkeit',x:'Wie stark deine Mitspieler spielen – von 1 (Anfänger) bis 5 (Profi).'},
+ {sel:'#ov .seg[data-k="mode"]',tab:'train',t:'Der Trainer',x:'<b>Analyse live:</b> kurzer Hinweis nach jedem Zug, Fehler darfst du zurücknehmen.<br><b>Analyse danach:</b> ungestört spielen, Bericht am Ende.'},
+ {sel:'#ov .seg[data-k="size"]',sel2:'#ov .szprev',tab:'set',live:1,t:'Kartengröße',x:'Stell gleich ein, wie groß deine Karten sein sollen – probier es ruhig aus, die Vorschau ändert sich sofort.'},
  {sel:'#bGo',tap:1,t:'Spiel starten',x:'Alles bereit? Dann tippe auf <b>„Karten geben“</b>.'}];
 const TOUR2=[
  {sel:'#hand',t:'Deine Karten',x:'Unten liegen deine Karten. Zum Ausspielen einfach antippen.'},
@@ -5007,7 +5036,7 @@ function showIntro(i=0,part=1){
   let T=$('#tour');
   if(!T){T=document.createElement('div');T.id='tour';T.innerHTML='<div class="tr-ring"></div><div class="tr-ring r2"></div><div class="tr-box"></div>';document.body.appendChild(T);}
   const ring=T.querySelector('.tr-ring'),ring2=T.querySelector('.r2'),box=T.querySelector('.tr-box'),last=i===L.length-1;
-  if(part===1&&S.tab){TAB=S.tab;const b=ov.querySelector(`.tabs button[data-t="${S.tab}"]`);if(b&&!b.classList.contains('on'))b.click();}
+  if(part===1&&S.tab){TAB=S.tab;const b=ov.querySelector(`.tabs button[data-t="${S.tab}"]`);if(b&&!b.classList.contains('on'))b.click();const el=typeof S.sel==='string'&&ov.querySelector(S.sel);if(el)el.scrollIntoView({block:'center'});}
   if(part===2)$('#bHint').hidden=false;
   const n=part===1?TOUR1.length+TOUR2.length:TOUR1.length+TOUR2.length,k=part===1?i+1:TOUR1.length+i+1;
   box.innerHTML=`<div class="tr-h"><b>${S.t}</b><span>${k}/${n}</span></div><p>${S.x}</p><div class="tr-b"><button class="btn lt" data-tr="x">Überspringen</button>${i?`<button class="btn lt" data-tr="${i-1}" aria-label="Zurück">‹</button>`:''}${S.tap?'':`<button class="btn pri" data-tr="${last?'x':i+1}">${last?'Los geht’s':'Weiter ›'}</button>`}</div>`;
@@ -5040,12 +5069,13 @@ function showIntro(i=0,part=1){
 
 // ---------- Neuigkeiten nach einem Update: kurzes Tutorial ----------
 const NEWS=[
+ {v:'2.7.0',e:'🗂️',t:'Aufgeräumtes Menü',x:'Nur noch vier Reiter: <b>Training</b> (Spiel, Regeln, Tarif), <b>Online</b>, <b>Einstellungen</b> (Optik, Ton) und <b>Hilfe</b> – mit Suche. Die runden Knöpfe darunter springen direkt zum Abschnitt. Dein <b>Profil</b> öffnest du mit dem Kreis oben rechts.',tab:'train'},
  {v:'2.5.0',e:'🍺',t:'Ordner „Stammtische“',x:'Im Reiter <b>Online</b> gibt es jetzt zwei Ordner: <b>👥 Spieler</b> und <b>🍺 Stammtische</b>. Dort gründest du einen <b>dauerhaften</b> Stammtisch (mit Kasse) oder einen <b>einmaligen</b> für eine Runde – und trittst mit dem Code bei.',tab:'stammtisch'},
  {v:'2.5.0',e:'🔔',t:'Pop-ups für Wichtiges',x:'Freundschaftsanfragen, Stammtisch-Einladungen und Änderungswünsche erscheinen sofort als Pop-up – egal, wo du gerade in der App bist. Annehmen oder ablehnen geht direkt dort.'},
  {v:'2.5.0',e:'🤝',t:'Änderungen nur mit Zustimmung',x:'Am Stammtisch gelten Variante, Stärke der Computer, Regeln und Tarif für alle. Ändert der Spielmanager etwas, müssen alle <b>zustimmen</b> – wer ablehnt, meldet sich beim Spielmanager. Optik und Ton stellt jeder für sich ein.'},
  {v:'2.5.0',e:'👆',t:'Doppeltipp = Menü',x:'Tippe während des Spiels zweimal schnell auf die Tischmitte – schon bist du im Menü.'},
- {v:'2.4.0',e:'⚡',t:'Deutlich flüssiger',x:'Computer-Spieler und Analyse rechnen jetzt <b>im Hintergrund</b> – die App ruckelt nicht mehr, auch nicht auf älteren Handys. Läuft es trotzdem zäh: <b>Menü → Optik → Leistung → „Flüssig“</b>.',tab:'optik'},
- {v:'2.4.0',e:'🧮',t:'Selbst rechnen',x:'Übe die Abrechnung: <b>Menü → Tarif → Abrechnung → „Selbst rechnen“</b>. Nach jedem Spiel tippst du ein, was du bekommst oder zahlst – die App sagt dir, ob es stimmt, und zeigt die Rechnung.',tab:'tarif'},
+ {v:'2.4.0',e:'⚡',t:'Deutlich flüssiger',x:'Computer-Spieler und Analyse rechnen jetzt <b>im Hintergrund</b> – die App ruckelt nicht mehr, auch nicht auf älteren Handys. Läuft es trotzdem zäh: <b>Menü → Einstellungen → Optik → Leistung</b>.',tab:'optik'},
+ {v:'2.4.0',e:'🧮',t:'Selbst rechnen',x:'Übe die Abrechnung: <b>Menü → Training → Tarif → Abrechnung → „Selbst rechnen“</b>. Nach jedem Spiel tippst du ein, was du bekommst oder zahlst – die App sagt dir, ob es stimmt, und zeigt die Rechnung.',tab:'tarif'},
  {v:'2.4.0',e:'🍺',t:'Stammtische mit eigener Kasse',x:'Jeder Stammtisch hat jetzt einen <b>Namen</b> (✏️ zum Ändern), einen <b>Code</b> zum Beitreten und eine <b>eigene Kasse</b>, die gespeichert bleibt – auch wenn ihr euch erst nächste Woche wieder trefft.',tab:'stammtisch'},
  {v:'2.3.0',e:'👥',t:'Freunde & Statistik',x:'Im Reiter <b>Online</b>: Über <b>👥 Freunde</b> siehst du, wer gerade online ist, und lädst mit einem Tipp ein. <b>📊 Statistik</b> zeigt Siegquote, Kasse, beste Serie und deine besten Partner.',tab:'stammtisch'},
  {v:'2.3.0',e:'💡',t:'Regeln vorschlagen',x:'Als Mitspieler schlägst du eine Regeländerung vor, der Spielmanager übernimmt sie mit einem Tipp. Und die <b>Zurück-Taste</b> am Handy führt jetzt Schritt für Schritt zurück.',tab:'stammtisch'}];
