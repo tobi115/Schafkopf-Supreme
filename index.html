@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='2.9.2';</script>
+<script>var SK_VERSION='2.9.3';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -743,6 +743,7 @@ html.lowfx .card.sel{box-shadow:0 0 0 3px #f2c14e!important}html.lowfx .card.hin
 #rdy .rd-seats,#rdy .rd-h,#rdy .rd-chg{flex:none}
 .lb-leave{margin:10px 0 0}.lb-leave .btn{width:100%;justify-content:center;color:#b3261e}
 .snT{margin-top:10px}
+.pf-fr{margin:12px 0 6px}.pf-fr button{border-style:solid;position:relative}.pf-fr em{font-style:normal;background:#d23c2a;color:#fff;border-radius:10px;padding:0 6px;font-size:12px;margin-left:4px}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="rr" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#fff4ec"/><rect width="7" height="7" fill="#b8323a"/><rect x="7" y="7" width="7" height="7" fill="#b8323a"/></pattern><pattern id="rg" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#f3f7ee"/><rect width="7" height="7" fill="#2f7d45"/><rect x="7" y="7" width="7" height="7" fill="#2f7d45"/></pattern><pattern id="rk" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#f4f8ff"/><rect width="7" height="7" fill="#3b7cc4"/><rect x="7" y="7" width="7" height="7" fill="#3b7cc4"/></pattern></defs></svg>
 <div id="app"><div id="rot"><div>📱↻<br>Bitte das Handy hochkant halten – der Trainer ist fürs Hochformat gebaut.</div></div>
@@ -2773,6 +2774,7 @@ function renderProfile(){const B=$('#profBox');if(!B)return;if(!PROF){B.innerHTM
   B.innerHTML=`<div class="pf-head"><button class="pf-av" id="pfAv" aria-label="Profilbild ändern" style="${PROF.avatar?`background-image:url(${PROF.avatar})`:''}">${PROF.avatar?'':esc(PROF.name[0]||'?')}<span>📷</span></button>
    <div><div class="pf-name">${esc(PROF.name)} <button class="lnk" id="pfRen">ändern</button></div>
    <div class="pf-id">Spieler-ID: <b>${esc(PROF.code)}</b> <button class="lnk" id="pfCopy">kopieren</button></div><div class="pf-srv">${srv}</div></div></div>
+   <div class="st-quick pf-fr"><button id="pfFriends">👥 Meine Freunde${Object.keys((typeof SOC!=='undefined'&&SOC.friends)||{}).length?' ('+Object.keys(SOC.friends).length+')':''}${typeof SOC!=='undefined'&&SOC.reqIn.length?' <em>'+SOC.reqIn.length+'</em>':''}</button><button id="pfAddF">＋ Freund hinzufügen</button></div>
    <div class="pf-grid">${[['Spiele',S.games],['Gewonnen',rate+' %'],['Beste Serie',S.best],['Training-Kasse',euro(S.money)],['Einzelspiele',S.solosWon+' / '+S.solos],['Online-Spiele',S.online],['Analysiert',L.games||0],['Ø Note',avg]].map(([a,b])=>`<div><b>${b}</b><span>${a}</span></div>`).join('')}</div>
    ${typeof statHTML==='function'?statHTML():''}${typeof loadStat==='function'&&loadStat().games?'<div class="seg" style="margin:6px 0 10px"><button id="pfStatR">Lernstand zurücksetzen</button></div>':''}
    <h3>Erfolge</h3><div class="pf-ach">${ACH.map(([k,t,d])=>`<div class="${(PROF.ach||[]).includes(k)?'on':''}" title="${esc(d)}"><i>🏅</i><b>${esc(t)}</b><span>${esc(d)}</span></div>`).join('')}</div>
@@ -2781,6 +2783,7 @@ function renderProfile(){const B=$('#profBox');if(!B)return;if(!PROF){B.innerHTM
   
   $('#pfRen').onclick=()=>{const v=prompt('Neuer Spielername (3–16 Zeichen):',PROF.name);if(v==null)return;const nn=v.trim().replace(/\s+/g,' ');if(!nameOk(nn))return toast('Bitte 3–16 Zeichen (Buchstaben, Ziffern, Leerzeichen, - _ .) und ein anständiger Name');
     netRename(nn).then(ok=>{if(!ok)toast('„'+esc(nn)+'“ ist schon vergeben');renderProfile();});};
+  {const go=add=>{TAB='stammtisch';if(typeof SOC!=='undefined')SOC.view='friends';startScreen();if(typeof navPush==='function')navPush('sub');if(add)setTimeout(()=>{const x=$('#stCode');if(x){x.focus();x.scrollIntoView({block:'center'});}},120);};const a=$('#pfFriends'),b=$('#pfAddF');if(a)a.onclick=()=>go(false);if(b)b.onclick=()=>go(true);}
   $('#pfCopy').onclick=()=>{try{navigator.clipboard.writeText(PROF.code);toast('Spieler-ID kopiert – schick sie deinen Freunden','s');}catch(e){toast('ID: '+PROF.code);}};
 }
 function renderAppPriv(){const B=$('#hlpApp');if(!B||!PROF)return;
