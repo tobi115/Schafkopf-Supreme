@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='2.9.5';</script>
+<script>var SK_VERSION='2.9.6';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -2641,7 +2641,11 @@ function autoSeat(d){const seated=new Set(d.seats.filter(Boolean).map(s=>s.uid))
   const seats=d.seats.slice();let ch=false;for(const u of want){const i=seats.findIndex((s,k)=>k>0&&!s);if(i<0)break;seats[i]={uid:u,name:((d.members||{})[u]||{}).name||(SOC.friends[u]||{}).name||'Gast',avatar:''};ch=true;}
   if(ch)NET.update('tables/'+ONLINE.tid,{seats}).catch(e=>console.warn(e));}
 const seatOn=uid=>{const b=ONLINE&&ONLINE.doc&&(ONLINE.doc.beat||{})[uid];return b&&Date.now()-b<75000;};
-async function acceptTable(tid){try{await NET.update('tables/'+tid,{['accepted.'+NET.uid]:true});}catch(e){return rejMsg(e);}enterTable(tid);}
+let PENDTABLE=null;
+async function acceptTable(tid){try{await NET.update('tables/'+tid,{['accepted.'+NET.uid]:true});}catch(e){return rejMsg(e);}
+  if(typeof CTX!=='undefined'&&CTX&&!CTX.dead&&!ONL()&&R&&!$('#bNext')){PENDTABLE=tid;toast('✓ Angenommen – nach diesem Spiel geht’s automatisch an den Stammtisch','s',5000);return;}
+  enterTable(tid);}
+function pendTableGo(){if(!PENDTABLE)return;const t=PENDTABLE;PENDTABLE=null;setTimeout(()=>{toast('Auf geht’s an den Stammtisch 🍺','s');enterTable(t);},1800);}
 // Stammtisch verlassen: Tische bleiben bestehen (nur der Spielmanager kann sie auflösen)
 function stopOnline(){const O=ONLINE;if(!O||!O.playing)return;O.playing=false;O.phase=null;if(CTX)CTX.dead=true;CTX=null;pending=null;try{O.saveBal&&O.saveBal();}catch(e){}hideReady();hideOff();hideWait();
   try{st=null;R=null;$('#trick').innerHTML='';renderHand(null);setNames();renderSeats();banner('','');}catch(e){}O.idx=0;O.fastTo=0;O.rounds=0;startScreen();}
@@ -2951,7 +2955,7 @@ addEventListener('popstate',()=>{
   if($('#tour.on')){const x=$('#tour [data-tr="x"]');if(x)x.click();return;}
   if($('#view.on')){$('#view').classList.remove('on');return;}
   if($('#rvt.on')){rvClose();return;}
-  if($('#sheet.on')){const c=$('#sheet .btn.pri');if(c)c.click();navPush();return;}
+  if($('#sheet.on')){if(SHEETCLOSE)SHEETCLOSE();else{const c=$('#sheet .btn.pri');if(c)c.click();}navPush();return;}
   if($('#ov.on')&&TAB==='stammtisch'&&SOC.view!=='home'){SOC.view='home';renderStammtisch();return;}
   if($('#ov.on')&&ONLINE&&!ONLINE.playing&&TAB==='stammtisch'){leaveTable(true,'back');return;}
   if($('#ov.on')&&$('#bBack')){$('#bBack').click();return;}
@@ -4491,7 +4495,7 @@ function showSheet(ctx,ev,canUndo){
       <div class="sh-b">${canUndo?'<button class="btn lt" data-v="undo">Zurücknehmen</button>':''}<button class="btn pri" data-v="ok">${canUndo?'Trotzdem so spielen':'Weiter'}</button></div>`;
     $('#toast').className='';sh.classList.add('on');
     const done=v=>{sh.onclick=null;SHEETCLOSE=null;sh.classList.remove('on');pending=null;res(v);};
-    SHEETCLOSE=()=>done('ok');
+    SHEETCLOSE=()=>done(canUndo?'undo':'ok');
     sh.onclick=e=>{const b=e.target.closest('button');if(!b)return;done(b.dataset.v);};
   });
 }
@@ -4676,7 +4680,8 @@ async function showResult(ctx){
     if(g.tout)h+=`<tr><td>Tout</td><td>×${T.tout}</td></tr>`;
     h+=multRow+`<tr><td><b>Wert ${g.type==='sau'?'pro Spieler':'pro Gegenspieler'}</b></td><td><b>${val} ${u}</b></td></tr></table>`;
   }
-  save();if(!R.replay){try{profRecord(pay,r);}catch(e){console.warn(e);}try{seatRecord(pay,r);}catch(e){console.warn(e);}}sfx(pay[0]>0?'win':'lose');
+  save();if(!R.replay){try{profRecord(pay,r);}catch(e){console.warn(e);}try{seatRecord(pay,r);}catch(e){console.warn(e);}}
+  if(!ONL()&&typeof PENDTABLE!=='undefined'&&PENDTABLE)pendTableGo();sfx(pay[0]>0?'win':'lose');
   h+=`<h3>Abrechnung</h3><table class="rows"><tr><td></td><td style="font-size:13px;font-weight:700;color:#3d4a40">dieses Spiel · Kasse</td></tr>${[0,1,2,3].map(p=>`<tr><td>${NAMES[p]}${st.team[p]?' (Spielpartei)':''}</td><td><span class="${pay[p]>0?'pos':'neg'}">${ct(pay[p])}</span> · ${euro(balOf(p))}</td></tr>`).join('')}</table>${R.replay?'<p class="desc">Übungsrunde – zählt nicht für die Kasse.</p>':''}`;
   R.lost=pay[0]<0;
   if(cfg.mode!=='off')h+=reportHTML();
@@ -5200,7 +5205,7 @@ function showNews(all){let seen='';try{seen=localStorage.getItem('sk_news')||'';
     if(a==='show'){const t=L[i].tab;close();TAB=t;if(t==='stammtisch'&&typeof SOC!=='undefined')SOC.view='home';startScreen();}};}
 function newsCheck(){try{if(!localStorage.getItem('sk_intro')){localStorage.setItem('sk_news',NEWSV);return;}if((localStorage.getItem('sk_news')||'')!==NEWSV)setTimeout(()=>{if(!$('#tour.on')&&!$('#namedlg'))showNews(false);},900);}catch(e){}}
 sizeCards();renderSeats();startScreen();{const tour=()=>{try{if(!localStorage.getItem('sk_intro'))showIntro();}catch(e){}};if(!PROF)askName(()=>{startScreen();tour();});else{tour();newsCheck();}}
-window.__sk={get WK(){return WK},get PROF(){return PROF},get NET(){return NET},get SOC(){return SOC},get ONLINE(){return ONLINE},get R(){return R},get st(){return st},tab(t){TAB=t;startScreen();}};
+window.__sk={get CTX(){return CTX},get PT(){return PENDTABLE},get WK(){return WK},get PROF(){return PROF},get NET(){return NET},get SOC(){return SOC},get ONLINE(){return ONLINE},get R(){return R},get st(){return st},tab(t){TAB=t;startScreen();}};
 
 }
 </script>
