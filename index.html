@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='2.7.1';</script>
+<script>var SK_VERSION='2.7.2';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -2717,7 +2717,15 @@ function renderProfile(){const B=$('#profBox');if(!B)return;if(!PROF){B.innerHTM
    <div class="pf-grid">${[['Spiele',S.games],['Gewonnen',rate+' %'],['Beste Serie',S.best],['Training-Kasse',euro(S.money)],['Einzelspiele',S.solosWon+' / '+S.solos],['Online-Spiele',S.online],['Analysiert',L.games||0],['Ø Note',avg]].map(([a,b])=>`<div><b>${b}</b><span>${a}</span></div>`).join('')}</div>
    ${typeof statHTML==='function'?statHTML():''}${typeof loadStat==='function'&&loadStat().games?'<div class="seg" style="margin:6px 0 10px"><button id="pfStatR">Lernstand zurücksetzen</button></div>':''}
    <h3>Erfolge</h3><div class="pf-ach">${ACH.map(([k,t,d])=>`<div class="${(PROF.ach||[]).includes(k)?'on':''}" title="${esc(d)}"><i>🏅</i><b>${esc(t)}</b><span>${esc(d)}</span></div>`).join('')}</div>
-   <h3>App</h3><div class="desc">Version ${esc(APP_VERSION)} · ${navigator.onLine?'Internet verfügbar':'offline – Üben und Analyse funktionieren trotzdem'}</div>
+`;
+  $('#pfAv').onclick=pickAvatar;{const b=$('#pfStatR');if(b)b.onclick=()=>{if(!confirm('Lernstand (Noten und häufigste Fehler) wirklich zurücksetzen?'))return;try{localStorage.removeItem('sk_stat');}catch(e){}renderProfile();toast('Lernstand zurückgesetzt','s');};}
+  
+  $('#pfRen').onclick=()=>{const v=prompt('Neuer Spielername (3–16 Zeichen):',PROF.name);if(v==null)return;const nn=v.trim().replace(/\s+/g,' ');if(!nameOk(nn))return toast('Bitte 3–16 Zeichen (Buchstaben, Ziffern, Leerzeichen, - _ .) und ein anständiger Name');
+    netRename(nn).then(ok=>{if(!ok)toast('„'+esc(nn)+'“ ist schon vergeben');renderProfile();});};
+  $('#pfCopy').onclick=()=>{try{navigator.clipboard.writeText(PROF.code);toast('Spieler-ID kopiert – schick sie deinen Freunden','s');}catch(e){toast('ID: '+PROF.code);}};
+}
+function renderAppPriv(){const B=$('#hlpApp');if(!B||!PROF)return;
+  B.innerHTML=`   <h3>App & Daten</h3><div class="desc">Version ${esc(APP_VERSION)} · ${navigator.onLine?'Internet verfügbar':'offline – Üben und Analyse funktionieren trotzdem'}</div>
    <div class="seg" style="margin-top:8px"><button id="pfUpd">Nach Update suchen</button><button id="pfExp">Daten sichern</button><button id="pfImp">Daten laden</button></div>
    <div class="desc" style="margin-top:6px">„Daten sichern“ speichert Profil, Lernstand, Kasse und Einstellungen als Datei – zum Übertragen auf ein neues Gerät.</div>
    <h3>Privatsphäre</h3>
@@ -2725,11 +2733,7 @@ function renderProfile(){const B=$('#profBox');if(!B)return;if(!PROF){B.innerHTM
    <div class="desc">Dein Profilbild sehen nur deine Freunde. Fremde finden dich nur über deine Spieler-ID und können dir höchstens eine Anfrage schicken.</div>
    ${(PROF.blocked||[]).length?`<div class="desc">${PROF.blocked.length} Spieler blockiert · <button class="lnk" id="pfUnblock">alle Sperren aufheben</button></div>`:''}
    <div class="seg" style="margin-top:10px"><button id="pfDel" style="color:#b3261e">Profil löschen</button></div>`;
-  $('#pfAv').onclick=pickAvatar;{const b=$('#pfStatR');if(b)b.onclick=()=>{if(!confirm('Lernstand (Noten und häufigste Fehler) wirklich zurücksetzen?'))return;try{localStorage.removeItem('sk_stat');}catch(e){}renderProfile();toast('Lernstand zurückgesetzt','s');};}
-  $('#pfSeen').onchange=e=>{PROF.hideSeen=!e.target.checked;saveProf();};$('#pfDel').onclick=deleteProfile;{const u=$('#pfUnblock');if(u)u.onclick=()=>{PROF.blocked=[];saveProf();if(NET.ok&&PROF.reg)NET.update('users/'+NET.uid,{blocked:[]}).catch(()=>{});renderProfile();};}
-  $('#pfRen').onclick=()=>{const v=prompt('Neuer Spielername (3–16 Zeichen):',PROF.name);if(v==null)return;const nn=v.trim().replace(/\s+/g,' ');if(!nameOk(nn))return toast('Bitte 3–16 Zeichen (Buchstaben, Ziffern, Leerzeichen, - _ .) und ein anständiger Name');
-    netRename(nn).then(ok=>{if(!ok)toast('„'+esc(nn)+'“ ist schon vergeben');renderProfile();});};
-  $('#pfCopy').onclick=()=>{try{navigator.clipboard.writeText(PROF.code);toast('Spieler-ID kopiert – schick sie deinen Freunden','s');}catch(e){toast('ID: '+PROF.code);}};
+  $('#pfSeen').onchange=e=>{PROF.hideSeen=!e.target.checked;saveProf();};$('#pfDel').onclick=deleteProfile;{const u=$('#pfUnblock');if(u)u.onclick=()=>{PROF.blocked=[];saveProf();if(NET.ok&&PROF.reg)NET.update('users/'+NET.uid,{blocked:[]}).catch(()=>{});renderAppPriv();};}
   $('#pfUpd').onclick=()=>checkUpdate(true);
   $('#pfExp').onclick=()=>{const data={v:1,prof:PROF,cfg,bal,stat:lsGet('sk_stat',null)};const b=new Blob([JSON.stringify(data)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='schafkopf-daten.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
   $('#pfImp').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='application/json,.json';i.onchange=()=>{const f=i.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!d||d.v!==1)throw 0;
@@ -4919,10 +4923,11 @@ function startScreen(){
     <h3>Datenschutz</h3><div class="desc">Üben und Analyse laufen komplett auf deinem Gerät. Für den Online-Stammtisch meldet sich die App anonym an (ohne E-Mail, ohne Passwort) und speichert auf dem Server (Google Firebase, Rechenzentrum in Europa) nur: Spielername, Spieler-ID, Freundesliste, gesperrte Spieler, Spielstatistik, „zuletzt online“ (abschaltbar), dein Profilbild (nur für Freunde sichtbar) sowie die Züge eurer Stammtisch-Spiele. Profile sehen nur deine Freunde. Unter Profil → „Profil löschen“ entfernst du alle deine Daten vom Server. Hinweis: Am Stammtisch kennt jedes Gerät die Karten der Runde, damit es mitrechnen kann.</div>
     <h3>Schutz vor Missbrauch</h3><div class="desc">Eindeutige, geprüfte Spielernamen · Freundschaftsanfragen höchstens alle 20 Sekunden und nur einmal pro Spieler · Spieler blockieren · Einladungen nur von Freunden · neue Stammtische höchstens alle 30 Sekunden · im Spiel darf jeder nur für seinen eigenen Platz ziehen.</div>
     <div class="seg" style="margin-top:12px"><button id="bIntro">Einführung nochmal zeigen</button></div>
+    <div id="hlpApp"></div>
    </section>`}
    ${typeof ONLINE!=='undefined'&&ONLINE&&!onl?(ONLINE.host?`<button class="btn pri go" id="bStartT">${ONLINE.doc&&ONLINE.doc.session?'Weiterspielen':'Spiel starten'}</button>`:''):running?(onl?'<button class="btn pri go" id="bBack">Weiterspielen</button>':'<button class="btn pri go" id="bBack">Weiterspielen</button><button class="btn lt go" id="bGo" style="margin-top:8px">Neues Spiel starten</button>'):'<button class="btn pri go" id="bGo">Karten geben</button>'}</div>`;
   const NUMK=['showPts','level','speed','size','vol','mix','tpre','toutF','laufAb','cap','strict'];
-  const showTab=()=>{if(TAB==='profil')renderProfile();if(TAB==='stammtisch')renderStammtisch();const as=$('#aState');if(as)as.textContent=audioState();const VIS=inT?(hostEdit||ONLINE.host?['stammtisch','spiel','regeln','tarif','mine']:['stammtisch','mine']):TAB==='train'?['spiel','regeln','tarif']:TAB==='set'?['optik','ton']:[TAB];for(const sn of document.querySelectorAll('#ov .subnav'))sn.hidden=sn.dataset.for!==TAB;{const pb=$('#pfBadge');if(pb)pb.classList.toggle('on',TAB==='profil');}for(const s of document.querySelectorAll('#ov section[data-tab]'))s.hidden=!VIS.includes(s.dataset.tab);if(inT)renderStammtisch();for(const b of document.querySelectorAll('#ov .tabs button'))b.classList.toggle('on',b.dataset.t===TAB);{const g=$('#bGo');if(g)g.hidden=TAB==='stammtisch';const gb=$('#bBack');if(gb&&!ONL())gb.hidden=TAB==='stammtisch';}};
+  const showTab=()=>{if(TAB==='profil')renderProfile();if(TAB==='hilfe')renderAppPriv();if(TAB==='stammtisch')renderStammtisch();const as=$('#aState');if(as)as.textContent=audioState();const VIS=inT?(hostEdit||ONLINE.host?['stammtisch','spiel','regeln','tarif','mine']:['stammtisch','mine']):TAB==='train'?['spiel','regeln','tarif']:TAB==='set'?['optik','ton']:[TAB];for(const sn of document.querySelectorAll('#ov .subnav'))sn.hidden=sn.dataset.for!==TAB;{const pb=$('#pfBadge');if(pb)pb.classList.toggle('on',TAB==='profil');}for(const s of document.querySelectorAll('#ov section[data-tab]'))s.hidden=!VIS.includes(s.dataset.tab);if(inT)renderStammtisch();for(const b of document.querySelectorAll('#ov .tabs button'))b.classList.toggle('on',b.dataset.t===TAB);{const g=$('#bGo');if(g)g.hidden=TAB==='stammtisch';const gb=$('#bBack');if(gb&&!ONL())gb.hidden=TAB==='stammtisch';}};
   const pics=()=>{
     $('#hero').innerHTML=[4,12,20,28].map((c,i)=>`<div class="card" style="transform:rotate(${(i-1.5)*13}deg) translateX(${(i-1.5)*6}px)">${cardSVG(c)}</div>`).join('');
     if($('#prev'))$('#prev').innerHTML=[31,30,13,2,0].map(c=>`<div class="card">${cardSVG(c)}</div>`).join('')+`<div class="card">${backSVG()}</div>`;};
