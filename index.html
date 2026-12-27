@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='2.8.0';</script>
+<script>var SK_VERSION='2.8.1';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -731,6 +731,7 @@ html.lowfx .card.sel{box-shadow:0 0 0 3px #f2c14e!important}html.lowfx .card.hin
 .pf-badge.on{border-color:#f2c14e!important;box-shadow:0 0 0 2px #f2c14e}
 #tour .tr-box{pointer-events:auto}
 .adm-h small{font-size:11px;font-weight:600;color:#7b877e;text-transform:none;letter-spacing:0;margin-left:6px}.adm-ban{background:#fff1ee}
+.again[hidden]{display:none!important}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="rr" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#fff4ec"/><rect width="7" height="7" fill="#b8323a"/><rect x="7" y="7" width="7" height="7" fill="#b8323a"/></pattern><pattern id="rg" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#f3f7ee"/><rect width="7" height="7" fill="#2f7d45"/><rect x="7" y="7" width="7" height="7" fill="#2f7d45"/></pattern><pattern id="rk" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#f4f8ff"/><rect width="7" height="7" fill="#3b7cc4"/><rect x="7" y="7" width="7" height="7" fill="#3b7cc4"/></pattern></defs></svg>
 <div id="app"><div id="rot"><div>📱↻<br>Bitte das Handy hochkant halten – der Trainer ist fürs Hochformat gebaut.</div></div>
@@ -4926,11 +4927,8 @@ function startScreen(){
     ${tg('showLegal','Erlaubte Karten hervorheben','Aus: Du musst selbst wissen, was du zugeben musst')}
     ${tg('peek','Letzten Stich anschauen','Tippe auf einen Stichhaufen, um den letzten Stich zu sehen')}
     <h3>Spieltempo</h3>${seg('speed',[[0,'Gemütlich'],[1,'Normal'],[2,'Flott'],[3,'Turbo']])}<div class="desc">Wie schnell Karten fliegen und Stiche abgeräumt werden – nur auf deinem Handy.</div>
-    <h3>Kartengröße</h3>${seg('size',[[0,'Klein'],[1,'Normal'],[2,'Groß'],[3,'Riesig']])}
-    <h3>Kartendeck</h3>${seg('deck',[['trad','Original'],['bay','Gezeichnet'],['simple','Einfach'],['franz','Franz.']])}
-    ${tg('sound','Ton an')}<h3>Lautstärke</h3>${seg('vol',[[0,'Leise'],[1,'Mittel'],[2,'Laut']])}
     <div class="desc">Am Stammtisch wird immer „Normal“ gespielt: ohne Analyse, ohne offene Karten, ohne Augenanzeige.</div>
-    ${!onl?`<div class="st-btns" style="margin-top:16px">${ONLINE.host?'<button class="btn lt" id="lbClose" style="color:#b3261e">Stammtisch auflösen</button>':'<button class="btn lt" id="lbQuit">Austreten</button>'}</div>`:''}</section>`:`
+    ${!onl?`<div class="st-btns" style="margin-top:16px">${ONLINE.host?'<button class="btn lt" id="lbClose" style="color:#b3261e">Stammtisch auflösen</button>':'<button class="btn lt" id="lbQuit">Austreten</button>'}</div>`:''}</section>`:''}
    <section data-tab="optik"><h2 class="sec-h" id="sec-optik">🎨 Optik</h2>
     <h3>Kartengröße</h3>${seg('size',[[0,'Klein'],[1,'Normal'],[2,'Groß'],[3,'Riesig']])}
     <div class="szprev" aria-hidden="true">${[4,13,22,31].map(c=>`<div class="card">${cardSVG(c)}</div>`).join('')}</div>
@@ -4955,7 +4953,7 @@ function startScreen(){
     <div class="desc" id="aState"></div>
     <div class="tarif">Hörst du nichts? Am iPhone den Stummschalter an der Seite ausschalten und die Medienlautstärke hochdrehen. Der Ton startet erst nach dem ersten Antippen – das verlangt der Browser.</div>
    </section>
-   <section data-tab="hilfe">
+   ${inT?'':`   <section data-tab="hilfe">
     <input class="hsearch" id="hSearch" type="search" placeholder="🔍 Hilfe durchsuchen – z. B. Klopfen, Kasse, Stammtisch" autocomplete="off">
     <button class="btn pri" id="bNews" style="width:100%;margin:4px 0 10px">🎁 Was ist neu?</button>
     <h3>Symbole am Tisch</h3><div class="desc">💡 Tipp (wenn du dran bist) · ⧉ letzter Stich · ☰ Menü (oder zweimal auf die Tischmitte tippen) · <b>G</b> am Avatar = Geber · grüner Ring bzw. „mit dir“ = Partner · roter Ring bzw. „Gegner“ · „klopft“, „Kontra“, „Re“ = Verdopplungen (Einsatz ×2, ×4 …)</div>
@@ -4968,9 +4966,9 @@ function startScreen(){
     <div class="seg" style="margin-top:12px"><button id="bIntro">Einführung nochmal zeigen</button></div>
     <div id="hlpApp"></div>
    </section>`}
-   ${typeof ONLINE!=='undefined'&&ONLINE&&!onl?(ONLINE.host?`<button class="btn pri go" id="bStartT">${ONLINE.doc&&ONLINE.doc.session?'Weiterspielen':'Spiel starten'}</button>`:''):running?(onl?'<button class="btn pri go" id="bBack">Weiterspielen</button>':'<button class="btn pri go" id="bBack">Weiterspielen</button><button class="btn lt go" id="bGo" style="margin-top:8px">Neues Spiel starten</button>'):'<button class="btn pri go" id="bGo">Karten geben</button>'}</div>`;
+   ${typeof ONLINE!=='undefined'&&ONLINE&&!onl?(ONLINE.host?`<button class="btn pri go" id="bStartT">${ONLINE.doc&&ONLINE.doc.session?'Weiterspielen':'Spiel starten'}</button>`:''):(running||onl)?(onl?'<button class="btn pri go" id="bBack">Zurück zum Tisch</button>':'<button class="btn pri go" id="bBack">Weiterspielen</button><button class="btn lt go" id="bGo" style="margin-top:8px">Neues Spiel starten</button>'):'<button class="btn pri go" id="bGo">Karten geben</button>'}</div>`;
   const NUMK=['showPts','level','speed','size','vol','mix','tpre','toutF','laufAb','cap','strict'];
-  const showTab=()=>{if(TAB==='profil')renderProfile();if(TAB==='hilfe')renderAppPriv();if(TAB==='stammtisch')renderStammtisch();const as=$('#aState');if(as)as.textContent=audioState();const VIS=inT?(hostEdit||ONLINE.host?['stammtisch','spiel','regeln','tarif','mine']:['stammtisch','mine']):TAB==='train'?['spiel','regeln','tarif']:TAB==='set'?['optik','ton']:[TAB];for(const sn of document.querySelectorAll('#ov .subnav'))sn.hidden=sn.dataset.for!==TAB;{const pb=$('#pfBadge');if(pb)pb.classList.toggle('on',TAB==='profil');}for(const s of document.querySelectorAll('#ov section[data-tab]'))s.hidden=!VIS.includes(s.dataset.tab);if(inT)renderStammtisch();for(const b of document.querySelectorAll('#ov .tabs button'))b.classList.toggle('on',b.dataset.t===TAB);{const g=$('#bGo');if(g)g.hidden=TAB==='stammtisch';const gb=$('#bBack');if(gb&&!ONL())gb.hidden=TAB==='stammtisch';}};
+  const showTab=()=>{if(TAB==='profil')renderProfile();if(TAB==='hilfe')renderAppPriv();if(TAB==='stammtisch')renderStammtisch();const as=$('#aState');if(as)as.textContent=audioState();const VIS=inT?(hostEdit||ONLINE.host?['stammtisch','spiel','regeln','tarif','mine','optik','ton']:['stammtisch','mine','optik','ton']):TAB==='train'?['spiel','regeln','tarif']:TAB==='set'?['optik','ton']:[TAB];for(const sn of document.querySelectorAll('#ov .subnav'))sn.hidden=sn.dataset.for!==TAB;{const pb=$('#pfBadge');if(pb)pb.classList.toggle('on',TAB==='profil');}for(const s of document.querySelectorAll('#ov section[data-tab]'))s.hidden=!VIS.includes(s.dataset.tab);if(inT)renderStammtisch();for(const b of document.querySelectorAll('#ov .tabs button'))b.classList.toggle('on',b.dataset.t===TAB);{const g=$('#bGo');if(g)g.hidden=TAB==='stammtisch';const gb=$('#bBack');if(gb&&!ONL())gb.hidden=TAB==='stammtisch';}};
   const pics=()=>{
     $('#hero').innerHTML=[4,12,20,28].map((c,i)=>`<div class="card" style="transform:rotate(${(i-1.5)*13}deg) translateX(${(i-1.5)*6}px)">${cardSVG(c)}</div>`).join('');
     if($('#prev'))$('#prev').innerHTML=[31,30,13,2,0].map(c=>`<div class="card">${cardSVG(c)}</div>`).join('')+`<div class="card">${backSVG()}</div>`;};
@@ -5000,7 +4998,7 @@ function startScreen(){
   if($('#bTest'))$('#bTest').onclick=()=>{read();unlockAudio();setTimeout(()=>{const s=$('#aState');if(s)s.textContent=audioState();},600);setTimeout(()=>sfx('shuffle'),0);setTimeout(()=>sfx('card'),2700);setTimeout(()=>sfx('card'),3150);setTimeout(()=>sfx('collect'),3800);setTimeout(()=>sfx('klopf'),4700);};
   if($('#bReset'))$('#bReset').onclick=()=>{if(!confirm('Kasse wirklich auf 0 setzen?'))return;bal=[0,0,0,0];save();$('#bReset').textContent='Kasse zurückgesetzt';};{const bn=$('#bNews');if(bn)bn.onclick=()=>showNews(true);}{const bi=$('#bIntro');if(bi)bi.onclick=()=>{try{localStorage.removeItem('sk_intro2');}catch(_){}showIntro();};}
   {const lt=$('#bLeaveT');if(lt)lt.onclick=()=>{if(confirm(ONLINE&&ONLINE.host?'Runde für alle beenden? Der Stammtisch bleibt bestehen – ihr könnt jederzeit weiterspielen.':'Stammtisch verlassen? Der Computer spielt für dich weiter, du kannst jederzeit zurück.'))leaveTable();};const pt=$('#bPropT');if(pt)pt.onclick=proposeDlg;}
-  if(inT){const P=$('#ov .panel'),st=P.querySelector('section[data-tab="stammtisch"]'),first=P.querySelector('section[data-tab]');if(st&&first&&st!==first)P.insertBefore(st,first);const mi=P.querySelector('section[data-tab="mine"]'),go=P.querySelector('.go');if(mi&&go)P.insertBefore(mi,go);}
+  if(inT){const P=$('#ov .panel'),st=P.querySelector('section[data-tab="stammtisch"]'),first=P.querySelector('section[data-tab]');if(st&&first&&st!==first)P.insertBefore(st,first);const go=P.querySelector('.go');for(const t of ['mine','optik','ton']){const x=P.querySelector(`section[data-tab="${t}"]`);if(x&&go)P.insertBefore(x,go);else if(x)P.appendChild(x);}}
   if($('#bStartT'))$('#bStartT').onclick=()=>{$('#bStartT').disabled=true;startTable();};
   if($('#lbClose'))$('#lbClose').onclick=()=>{if(confirm('Stammtisch endgültig auflösen? Der Code wird ungültig.'))leaveTable(false,'close');};
   if($('#lbQuit'))$('#lbQuit').onclick=()=>{if(confirm('Aus diesem Stammtisch austreten?'))leaveTable(false,'quit');};
