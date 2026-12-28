@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='2.9.8';</script>
+<script>var SK_VERSION='2.9.9';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -1063,7 +1063,11 @@ function safeWinAfterMe(st,p,wc){
   if(after.every(o=>knownAlly(st,p,o)===true))return true;
   if(unseenHigher(st,p,wc))return false;
   if(!g.trump[wc]){const led=g.eff[st.tc[0]];for(const o of after){if(knownAlly(st,p,o)===true)continue;if(st.voids[o*5+led])return false;}
-    let n=0;for(let x=0;x<32;x++)if(st.played[x]&&g.eff[x]===led)n++;if(n>=5)return false;}
+    let n=0;for(let x=0;x<32;x++)if(st.played[x]&&!g.trump[x]&&g.eff[x]===led)n++;
+    const size=deck(st.variant).filter(x=>!g.trump[x]&&g.eff[x]===led).length,mine=st.hands[p].filter(x=>!g.trump[x]&&g.eff[x]===led).length;
+    const opp=after.filter(o=>knownAlly(st,p,o)!==true);
+    if(size-n-mine<opp.length+1)return false;
+    if(!mine&&g.type!=='sau'&&opp.includes(st.decl))return false;}
   return true;
 }
 function rollout(st){while(!over(st))play(st,heur(st,st.turn));return st;}
@@ -1179,10 +1183,10 @@ function mcEval(st,v,N,seed){
 }
 // --- Bewertung nach Augen (+ Gewinnchance) mit bewährten Konventionen, aus Sicht v
 function augW(s){return s.g.type==='bettel'?120:50;}
-function convAdj(s,v,c){const g=s.g;if(g.type==='bettel'||g.type==='ramsch')return 0;let a=0;const me=s.hands[v];
+function convAdj(s,v,c,r){const g=s.g;if(g.type==='bettel'||g.type==='ramsch')return 0;let a=0;const me=s.hands[v];
   // Simulation mit offenen Karten überschätzt diese Züge: sie brauchen einen klaren Vorsprung
   if(g.type==='sau'&&!s.tc.length&&!s.gesucht){const nSuit=me.filter(x=>!g.trump[x]&&g.eff[x]===g.suit).length,nT=me.filter(x=>g.trump[x]).length;
-    if(s.partner===v&&c===s.ace&&nT>=1&&nSuit<=3)a-=nSuit>=2?9:6;
+    if(s.partner===v&&c===s.ace&&nT>=1&&nSuit<=3)a-=nSuit>=2?9:(s.variant==='short'?4:2);
     if(s.decl===v&&!g.trump[c]&&g.eff[c]===g.suit)a-=6;
     // Gegenspieler suchen die Rufsau: der Sau-Besitzer muss zugeben, der freie Mitspieler sticht sie (im kurzen Blatt sehr oft)
     if(s.partner===v&&c!==s.ace&&!g.trump[c]&&g.eff[c]===g.suit&&nSuit>=4&&s.variant!=='short'&&cR(c)<6)a+=5;
@@ -1193,14 +1197,14 @@ function convAdj(s,v,c){const g=s.g;if(g.type==='bettel'||g.type==='ramsch')retu
     if(out.length){const top=out.every(x=>winIdx(g,[c,x])===0);if(top)a+=8;else if(me.some(y=>y!==c&&g.trump[y]&&out.every(x=>winIdx(g,[y,x])===0)))a-=3;}}
   // Schmieren in einen sicheren Stich der eigenen Partei: Augen jetzt sind sicher, „später“ ist Spekulation
   if(s.tc.length){const wi=winIdx(g,s.tc),wp=s.tp[wi];
-    if(knownAlly(s,v,wp)===true&&(s.tc.length===3||safeWinAfterMe(s,v,s.tc[wi])))a+=PTS[cR(c)]*(g.trump[c]?.5:1);}
+    if(knownAlly(s,v,wp)===true&&(s.tc.length===3||safeWinAfterMe(s,v,s.tc[wi])&&(!r||r.tWin==null||r.tWin>=.9)))a+=PTS[cR(c)]*(g.trump[c]?.5:1);}
   return a;}
 function searchChance(s,v,N){const g=s.g;if(g.type!=='sau')return null;const rng=mulberry(777);let n=0,k=0;
   for(let i=0;i<(N||300);i++){const w=sampleWorld(s,v,rng);if(!w)continue;const hs=w.hands||w;n++;
     const others=[0,1,2,3].filter(p=>p!==v&&p!==s.decl&&!hs[p].includes(s.ace));const co=others[0];if(co===undefined)continue;
     if(!hs[co].some(c=>!g.trump[c]&&g.eff[c]===g.suit)&&hs[co].some(c=>g.trump[c]))k++;}
   return n?k/n:null;}
-function scoreR(s,r,v){return (s.g.type==='bettel'?0:r.pts)+augW(s)*r.win+convAdj(s,v,r.c);}
+function scoreR(s,r,v){return (s.g.type==='bettel'?0:r.pts)+augW(s)*r.win+convAdj(s,v,r.c,r);}
 // --- bidding
 function bidOptions(hand,cur,al){
   al=al||{};const o=[];const has=c=>hand.includes(c);
@@ -1713,7 +1717,11 @@ function safeWinAfterMe(st,p,wc){
   if(after.every(o=>knownAlly(st,p,o)===true))return true;
   if(unseenHigher(st,p,wc))return false;
   if(!g.trump[wc]){const led=g.eff[st.tc[0]];for(const o of after){if(knownAlly(st,p,o)===true)continue;if(st.voids[o*5+led])return false;}
-    let n=0;for(let x=0;x<32;x++)if(st.played[x]&&g.eff[x]===led)n++;if(n>=5)return false;}
+    let n=0;for(let x=0;x<32;x++)if(st.played[x]&&!g.trump[x]&&g.eff[x]===led)n++;
+    const size=deck(st.variant).filter(x=>!g.trump[x]&&g.eff[x]===led).length,mine=st.hands[p].filter(x=>!g.trump[x]&&g.eff[x]===led).length;
+    const opp=after.filter(o=>knownAlly(st,p,o)!==true);
+    if(size-n-mine<opp.length+1)return false;
+    if(!mine&&g.type!=='sau'&&opp.includes(st.decl))return false;}
   return true;
 }
 function rollout(st){while(!over(st))play(st,heur(st,st.turn));return st;}
@@ -1829,10 +1837,10 @@ function mcEval(st,v,N,seed){
 }
 // --- Bewertung nach Augen (+ Gewinnchance) mit bewährten Konventionen, aus Sicht v
 function augW(s){return s.g.type==='bettel'?120:50;}
-function convAdj(s,v,c){const g=s.g;if(g.type==='bettel'||g.type==='ramsch')return 0;let a=0;const me=s.hands[v];
+function convAdj(s,v,c,r){const g=s.g;if(g.type==='bettel'||g.type==='ramsch')return 0;let a=0;const me=s.hands[v];
   // Simulation mit offenen Karten überschätzt diese Züge: sie brauchen einen klaren Vorsprung
   if(g.type==='sau'&&!s.tc.length&&!s.gesucht){const nSuit=me.filter(x=>!g.trump[x]&&g.eff[x]===g.suit).length,nT=me.filter(x=>g.trump[x]).length;
-    if(s.partner===v&&c===s.ace&&nT>=1&&nSuit<=3)a-=nSuit>=2?9:6;
+    if(s.partner===v&&c===s.ace&&nT>=1&&nSuit<=3)a-=nSuit>=2?9:(s.variant==='short'?4:2);
     if(s.decl===v&&!g.trump[c]&&g.eff[c]===g.suit)a-=6;
     // Gegenspieler suchen die Rufsau: der Sau-Besitzer muss zugeben, der freie Mitspieler sticht sie (im kurzen Blatt sehr oft)
     if(s.partner===v&&c!==s.ace&&!g.trump[c]&&g.eff[c]===g.suit&&nSuit>=4&&s.variant!=='short'&&cR(c)<6)a+=5;
@@ -1843,14 +1851,14 @@ function convAdj(s,v,c){const g=s.g;if(g.type==='bettel'||g.type==='ramsch')retu
     if(out.length){const top=out.every(x=>winIdx(g,[c,x])===0);if(top)a+=8;else if(me.some(y=>y!==c&&g.trump[y]&&out.every(x=>winIdx(g,[y,x])===0)))a-=3;}}
   // Schmieren in einen sicheren Stich der eigenen Partei: Augen jetzt sind sicher, „später“ ist Spekulation
   if(s.tc.length){const wi=winIdx(g,s.tc),wp=s.tp[wi];
-    if(knownAlly(s,v,wp)===true&&(s.tc.length===3||safeWinAfterMe(s,v,s.tc[wi])))a+=PTS[cR(c)]*(g.trump[c]?.5:1);}
+    if(knownAlly(s,v,wp)===true&&(s.tc.length===3||safeWinAfterMe(s,v,s.tc[wi])&&(!r||r.tWin==null||r.tWin>=.9)))a+=PTS[cR(c)]*(g.trump[c]?.5:1);}
   return a;}
 function searchChance(s,v,N){const g=s.g;if(g.type!=='sau')return null;const rng=mulberry(777);let n=0,k=0;
   for(let i=0;i<(N||300);i++){const w=sampleWorld(s,v,rng);if(!w)continue;const hs=w.hands||w;n++;
     const others=[0,1,2,3].filter(p=>p!==v&&p!==s.decl&&!hs[p].includes(s.ace));const co=others[0];if(co===undefined)continue;
     if(!hs[co].some(c=>!g.trump[c]&&g.eff[c]===g.suit)&&hs[co].some(c=>g.trump[c]))k++;}
   return n?k/n:null;}
-function scoreR(s,r,v){return (s.g.type==='bettel'?0:r.pts)+augW(s)*r.win+convAdj(s,v,r.c);}
+function scoreR(s,r,v){return (s.g.type==='bettel'?0:r.pts)+augW(s)*r.win+convAdj(s,v,r.c,r);}
 // --- bidding
 function bidOptions(hand,cur,al){
   al=al||{};const o=[];const has=c=>hand.includes(c);
@@ -3718,6 +3726,14 @@ function praxisPost(ev,s,c,res){
   const sChance=()=>{try{return searchChance(s,0,150);}catch(e){return null;}};
   const exc=x=>{try{return exceptionWhy(s,c,x,mc,motif(s,x));}catch(e){return '';}};
   const W=augW(s),sc=r=>scoreR(s,r,0);const rb=res.find(r=>r.c===b),rc=res.find(r=>r.c===c);const loss=rb&&rc?sc(rb)-sc(rc):0;
+  // 0) Gegen ein Einzelspiel: Partner spielt Farbe an, ich bin frei, der Spieler sitzt hinter mir – hoch einstechen („teuer machen“) oder abwerfen?
+  if(g.type!=='sau'&&s.decl!==0&&s.tc.length>=1&&s.tc.length<3&&!T(s.tc[0])){const after=[];for(let i=s.tc.length+1;i<4;i++)after.push((s.leader+i)%4);
+    const led=g.eff[s.tc[0]],void0=!me.some(x=>!T(x)&&g.eff[x]===led);
+    if(void0&&after.includes(s.decl)&&s.tp[winIdx(g,s.tc)]!==s.decl){const pd=rc&&rc.tWin!=null?rc.tWin:null;
+      if(T(c)&&bad)ev.live=`Hoch einstechen zwingt ${NAMES[s.decl]} nur dann teuer drüber, wenn ${er(s.decl)} auch frei ist – ${er(s.decl)} hat aber meist den höheren Trumpf, und bedient ${er(s.decl)}, ist dein Trumpf verschenkt.${b!==undefined&&!T(b)?` Besser: ${nm(b)} abwerfen.`:''}`;
+      else if(!T(c)&&(good||ev.grade==null)&&me.some(T)&&PTS[c&7]<=4)ev.live=`Gut abgeworfen: ${NAMES[s.decl]} sitzt hinter dir und hat meist den höheren Trumpf – einstechen würde deinen Trumpf nur verschenken${pd!=null?`; so bleibt der Stich zu ${Math.round(pd*100)} % bei euch`:''}.`;
+      else if(!T(c)&&bad&&PTS[c&7]>=10)ev.live=`Nicht schmieren: ${NAMES[s.decl]} sitzt hinter dir und kann noch stechen${pd!=null?` – der Stich bleibt nur zu ${Math.round(pd*100)} % bei euch`:''}.`;
+      if(ev.live&&!ev.short)ev.short=ev.live;}}
   // 1) Rufsau suchen (Gegenspieler, erstes Suchen, kleine Karte der Ruffarbe) ist Konvention: höchstens „ok“, wenn die Simulation nur knapp dagegen ist
   if(bad&&mc.k==='search'&&PTS[c&7]<10&&!exc(b)&&ev.grade==='ungenau'&&loss<12*STRICT[cfg.strict]){
     const pc=sChance();ev.grade='ok';ev.head=nm(c)+' – Rufsau gesucht';ev.chips=[];
@@ -3755,7 +3771,7 @@ function praxisPost(ev,s,c,res){
   if(I.pos>0){const af=I.after.filter(p=>knownAlly(s,0,p)===true);
     if(mk==='feedAlly'&&af.length)ev.live=`${NAMES[af[0]]} sitzt hinter dir und kann den Stich noch holen – ${bad?'gib':'gib ruhig'} ${nm(K)} mit (${aug(PTS[K&7])}).`;
     else if(mk==='schmier')ev.live=`Der Stich ist ${I.wp===0?'dir':NAMES[I.wp]} sicher – ${bad?'schmier':'gut geschmiert:'} ${nm(K)} (${aug(PTS[K&7])}).`;
-    else if(mk==='schmierRisk'&&good&&I.wp!==0){const th=trickThreats(s,c).map(x=>NAMES[x.p]);ev.live=`Schmiere mit Risiko: ${th.length?th.join(' oder ')+' könnte noch drüber':'kleines Restrisiko'}, aber ${NAMES[I.wp]} hält den Stich meist – ${nm(c)} bringt ${aug(PTS[c&7])}.`;}
+    else if(mk==='schmierRisk'&&good&&I.wp!==0&&(res.find(x=>x.c===c)||{}).tWin>=.75){const th=trickThreats(s,c).map(x=>NAMES[x.p]);ev.live=`Schmiere mit Risiko: ${th.length?th.join(' oder ')+' könnte noch drüber':'kleines Restrisiko'}, aber ${NAMES[I.wp]} hält den Stich meist – ${nm(c)} bringt ${aug(PTS[c&7])}.`;}
   }
   if(!ev.live&&bad&&/^(Der Unterschied zeigt sich erst|Den Unterschied merkst du erst)/.test(ev.short||'')){const r=concreteWhy(s,c,b);if(r){ev.live=r;if(ev.full&&ev.full[0])ev.full[0].items.unshift(r);}}
   if(!ev.live&&bad&&rb&&rc&&/^Besser \S+\.$|^$/.test(liveLine(ev))){ev.live=Math.abs(rb.tWin-rc.tWin)>=.2?`Besser ${nm(b)}: Damit bleibt der Stich öfter bei deiner Seite (${pct(rb.tWin)} statt ${pct(rc.tWin)}).`:`Besser ${nm(b)}: im Schnitt ${aug(Math.max(1,Math.round(rb.pts-rc.pts)))} mehr für deine Seite.`;}
@@ -3788,7 +3804,7 @@ function cardGrade(s,c,res){
   res=augSort(s,res);const k=STRICT[cfg.strict],W=augW(s),bt=s.g.type==='bettel';
   const best=res[0],ch=res.find(r=>r.c===c),others=res.filter(r=>r.c!==c);
   const loss=augScore(s,best)-augScore(s,ch),gap=others.length?augScore(s,ch)-augScore(s,others[0]):0;
-  const per=r=>{const ad=convAdj(s,0,r.c);return (r.ps||[]).map((p,i)=>(bt?0:p)+W*r.ws[i]+ad);};
+  const per=r=>{const ad=convAdj(s,0,r.c,r);return (r.ps||[]).map((p,i)=>(bt?0:p)+W*r.ws[i]+ad);};
   const zOf=(A,B)=>{const a=per(A),b=per(B),n=Math.min(a.length,b.length);if(n<4)return 9;let m=0;const d=[];for(let i=0;i<n;i++){d.push(a[i]-b[i]);m+=a[i]-b[i];}m/=n;let v=0;for(const x of d)v+=(x-m)*(x-m);v/=Math.max(1,n-1);const se=Math.sqrt(v/n);return se<1e-9?(m>1e-9?9:0):m/se;};
   const zl=best===ch?0:zOf(best,ch),zg=others.length?zOf(ch,others[0]):0;
   let grade=null;
@@ -3801,10 +3817,12 @@ async function analyzeCard(ctx,s,c,res){
   // Grenzfall: Unterschied knapp an der Schwelle oder statistisch unsicher → zweite, unabhängige Stichprobe dazunehmen
   {const n0=Math.min(...G.res.map(r=>r.n||0));
    // Grenzfall ODER Note auf dünner Basis (schnell gespielt → nur 24 Stichproben): nur die zwei besten und die gespielte Karte nachrechnen
-   if((G.border&&n0<120)||(G.grade&&n0<60)){const cs=[...new Set([G.res[0].c,G.res[1].c,c])];
-     const more=await evalCards(s,0,cs,Math.max(40,Math.min(120,n0)),7919+s.done*131+s.tc.length*17+c);if(ctx.dead)throw 'abort';G=cardGrade(s,c,mergeRes(G.res,more));
-     // Nach dem Nachrechnen kann eine andere Karte vorne liegen, die noch nicht nachgerechnet ist: einmal nachziehen
-     if(G.best.c!==cs[0]&&!cs.includes(G.best.c)&&(G.grade==='fehler'||G.grade==='ungenau')){const m2=await evalCards(s,0,[G.best.c,c],Math.max(40,Math.min(120,n0)),9241+s.done*131+c);if(ctx.dead)throw 'abort';G=cardGrade(s,c,mergeRes(G.res,m2));}}}
+   if(G.grade||G.border){const cs=[...new Set([G.res[0].c,G.res[1].c,c])];
+     const more=await evalCards(s,0,cs,Math.max(60,Math.min(160,n0)),7919+s.done*131+s.tc.length*17+c);if(ctx.dead)throw 'abort';
+     const G2=cardGrade(s,c,more.concat(G.res.filter(r=>!cs.includes(r.c)))),Gm=cardGrade(s,c,mergeRes(G.res,more));
+     const O=['fehler','ungenau',null,'gut','stark'],ix=x=>O.indexOf(x),ga=ix(G.grade),gb=ix(G2.grade),gm=ix(Gm.grade),sg=x=>Math.sign(x-2);
+     Gm.grade=(sg(ga)===sg(gb)&&sg(gm)===sg(ga)&&sg(gm)!==0)?O[2+sg(gm)*Math.min(Math.abs(gm-2),Math.abs(ga-2),Math.abs(gb-2))]:null;G=Gm;
+     if(G.best.c!==cs[0]&&!cs.includes(G.best.c)&&(G.grade==='fehler'||G.grade==='ungenau')){const m2=await evalCards(s,0,[G.best.c,c],Math.max(60,Math.min(160,n0)),9241+s.done*131+c);if(ctx.dead)throw 'abort';const keep=G.grade;G=cardGrade(s,c,mergeRes(G.res,m2));if(G.grade&&ix(G.grade)<2&&ix(keep)<2)G.grade=O[Math.max(ix(G.grade),ix(keep))];}}}
   res=G.res;const {k,W,bt,best,ch,others,loss,gap}=G;
   let grade=G.grade;
   let ex={text:'',facts:[],rule:''};
@@ -4310,7 +4328,7 @@ const RULES={
   pull:'Die Spielpartei zieht Trumpf, bis die Gegner frei sind; danach laufen die Farbsäue durch.',
   aceLead:'Haben die Gegner kaum noch Trumpf, laufen die Farbsäue der Spielpartei durch – jetzt ist ihre Zeit.',
   aceEarly:'Ausnahme vom Trumpfziehen: Eine Sau beim ersten Lauf ihrer Farbe kommt meist durch – vor allem, wenn die Gegner sonst ihre Augen in Sicherheit bringen.',
-  davon:'Davonlaufen (Ruffarbe unter der Sau anspielen) mit vier Karten der Ruffarbe zeigt den Partner – mit fünf bringt es meist nichts.',
+  davon:'Davonlaufen (Ruffarbe klein anspielen, ohne die Sau) ist mit vier oder mehr Karten der Ruffarbe erlaubt. Je länger deine Farbe, desto eher sind die anderen frei und stechen die Sau – mit vier oder fünf Karten ist Davonlaufen meist richtig.',
   showAce:'Als Partner zeigst du dich mit Trumpf, nicht mit der Rufsau: Die Sau holen die Gegner ohnehin, wenn sie suchen – dann musst du sie zugeben. Nur ohne Trumpf ist die Rufsau ein Weg, dich zu zeigen.',
   schmier:'Liegt der Stich sicher bei deinem Partner, gib ihm Augen mit – am liebsten Sau oder Zehner.',
   feedAlly:'Sitzt dein Partner noch hinter dir und kann den Stich holen, gib Augen mit – holt er ihn, gehören sie euch.',
