@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='3.0.2';</script>
+<script>var SK_VERSION='3.1.0';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -1145,20 +1145,20 @@ function readSignals(st,v){
   st.hist.forEach((H,k)=>{const led=grp(H.tc[0]);const L0=H.tp[0],c0=H.tc[0];
     if(g.type==='sau'&&!gesucht&&L0!==v&&L0!==st.decl&&H.tc.indexOf(st.ace)<0){
       if(g.trump[c0]&&k<=2)out.push({t:'trumpLead',p:L0,k,x:c0,q:.55});
-      else if(!g.trump[c0]&&g.eff[c0]!==g.suit&&k<=2)out.push({t:'noSearch2',p:L0,k,x:c0,later:later(L0,k-1),q:.45});}
+      else if(!g.trump[c0]&&g.eff[c0]!==g.suit&&k<=2)out.push({t:'noSearch2',p:L0,k,x:c0,later:later(L0,k-1),q:.15});}
     if(g.type==='sau'&&!g.trump[H.tc[0]]&&g.eff[H.tc[0]]===g.suit)gesucht=true;
     for(let i=1;i<4;i++){const p=H.tp[i],x=H.tc[i];if(p===v)continue;
       const wi=winIdx(g,H.tc.slice(0,i)),wc=H.tc[wi],wp=H.tp[wi];const beat=beats(g,x,wc,g.eff[H.tc[0]]);const P=PTS[cR(x)];
       const followed=grp(x)===led;
       if(followed&&!beat&&P<10)out.push({t:'cheap',p,k,x,grp:led,pow:g.pow[x],pts:P,wp,q:P>=3?.45:.85});
       if(followed&&beat&&i===3&&P<10)out.push({t:'cheapWin',p,k,x,grp:led,lo:g.pow[wc],pow:g.pow[x],pts:P,q:.7});
-      if(!followed&&led!==4&&g.trump[x]&&beat&&i===3&&P<10)out.push({t:'cheapWin',p,k,x,grp:4,lo:g.trump[wc]?g.pow[wc]:-1,pow:g.pow[x],pts:P,q:.65});
+      if(!followed&&led!==4&&g.trump[x]&&beat&&i===3&&P<10)out.push({t:'cheapWin',p,k,x,grp:4,lo:g.trump[wc]?g.pow[wc]:-1,pow:g.pow[x],pts:P,ruff:1,q:.35});
       const fw=H.w;
       // NEU: nur "frei und nicht gestochen", wenn ein Trumpf den damals führenden Stich überhaupt geschlagen hätte
       if(!followed&&led!==4&&!g.trump[x]&&fw!==p){let pt=0;for(let j=0;j<i;j++)pt+=PTS[cR(H.tc[j])];
-        if(pt>=10)out.push({t:'noRuff2',p,w:wp,k,x,lo:g.trump[wc]?g.pow[wc]:-1,q:.75});}
+        if(pt>=10)out.push({t:'noRuff2',p,w:wp,k,x,i,lo:g.trump[wc]?g.pow[wc]:-1,q:i===3?.75:.35});}
       // NEU: Schmieren an den Spieler, der beim Zugeben vorne lag (nicht den Endgewinner) – und nur, falls es freiwillig war
-      if(g.type==='sau'&&!beat&&P>=10&&x!==st.ace&&wp!==p)out.push({t:'smear2',p,w:wp,k,x,pts:P,followed,led,later:later(p,k),q:.8});
+      if(g.type==='sau'&&!beat&&P>=10&&x!==st.ace&&wp!==p)out.push({t:'smear2',p,w:wp,k,x,pts:P,followed,led,later:later(p,k),q:.35});
       // NEU: billig abgeworfen (frei, kein Trumpf): wer einem Gegner etwas gibt, gibt das Billigste
       if(!followed&&!g.trump[x]&&P<10&&fw!==p)out.push({t:'cheapDisc',p,w:wp,k,x,pts:P,q:.5});
       if(g.type==='sau'&&!beat&&fw!==p&&P<=4&&i===3&&fw===wp)out.push({t:'noSmear',p,w:fw,k,x,followed,led,later:later(p,k),q:.6});
@@ -1202,7 +1202,7 @@ function sampleWorld(st,v,rng,strict){
       const el=[];for(let p=0;p<4;p++)if(p!==v&&p!==st.decl&&cnt[p]>0&&(st.davonBy<0||p===st.davonBy))el.push(p);
       if(!el.length){ok=false;}else{const q=el[Math.floor(rng()*el.length)];hs[q].push(st.ace);cnt[q]--;}}
     if(!ok)continue;
-    const useVoid=a<NA-6;
+    const useVoid=true;
     for(const c of order){
       const el=[];for(let p=0;p<4;p++){if(p===v||cnt[p]===0)continue;if(useVoid&&st.voids[p*5+g.eff[c]])continue;
         if(aceUnknown&&p===st.decl&&false)continue;el.push(p);}
@@ -1210,6 +1210,9 @@ function sampleWorld(st,v,rng,strict){
       let q=el[Math.floor(rng()*el.length)];hs[q].push(c);cnt[q]--;
     }
     if(!ok)continue;
+    // sichere Regeln hart prüfen: Rufer hat eine Ruffarben-Karte; Davonläufer hatte mindestens 4 (kurz 3) Karten der Ruffarbe
+    if(a<NA-2&&g.type==='sau'&&st.decl>=0&&v!==st.decl){const d=st.decl;let k=0;for(const c of hs[d])if(!g.trump[c]&&g.eff[c]===g.suit)k++;for(let x=0;x<32;x++)if(st.by[x]===d&&!g.trump[x]&&g.eff[x]===g.suit)k++;if(k===0)continue;}
+    if(a<NA-2&&g.type==='sau'&&st.davonBy>=0&&st.davonBy!==v){const q=st.davonBy;let k=0;for(const c of hs[q])if(!g.trump[c]&&g.eff[c]===g.suit)k++;for(let x=0;x<32;x++)if(st.by[x]===q&&!g.trump[x]&&g.eff[x]===g.suit)k++;if(k<(st.nPer<=6?3:4))continue;}
     if(strict!==false&&st.decl>=0&&v!==st.decl&&a<NS){
       const d=st.decl;let t=0;for(const c of hs[d])if(g.trump[c])t++;
       for(let x=0;x<32;x++)if(st.by[x]===d&&g.trump[x])t++;
@@ -1226,7 +1229,16 @@ function sampleWorld(st,v,rng,strict){
     if(g.type==='sau'&&st.acePlayedBy<0){w.partner=-1;w.team=[0,0,0,0];w.team[st.decl]=1;for(let p=0;p<4;p++)if(hs[p].includes(st.ace)){w.partner=p;w.team[p]=1;}}
     return w;
   }
-  return clone(st);
+  // Notfall: Karten mit den wenigsten möglichen Haltern zuerst verteilen (Fehlfarben bleiben gültig) – nie die echten Blätter zurückgeben
+  for(let a=0;a<60;a++){const hs=[[],[],[],[]];hs[v]=st.hands[v].slice();const cnt=need.slice();let ok=true;const rest=pool.slice();shuffle(rest,rng);
+    const can=(p,c)=>p!==v&&cnt[p]>0&&!st.voids[p*5+g.eff[c]]&&!(aceUnknown&&c===st.ace&&(p===st.decl||(st.davonBy>=0&&p!==st.davonBy)));
+    while(rest.length){let bi=-1,bn=9;for(let i=0;i<rest.length;i++){let n=0;for(let p=0;p<4;p++)if(can(p,rest[i]))n++;if(n<bn){bn=n;bi=i;}}
+      if(bn===0){ok=false;break;}const c=rest.splice(bi,1)[0];const el=[];for(let p=0;p<4;p++)if(can(p,c))el.push(p);const q=el[Math.floor(rng()*el.length)];hs[q].push(c);cnt[q]--;}
+    if(!ok)continue;const w=clone(st);w.hands=hs;
+    if(g.type==='sau'&&st.acePlayedBy<0){w.partner=-1;w.team=[0,0,0,0];w.team[st.decl]=1;for(let p=0;p<4;p++)if(hs[p].includes(st.ace)){w.partner=p;w.team[p]=1;}}
+    return w;}
+  {const hs=[[],[],[],[]];hs[v]=st.hands[v].slice();const rest=pool.slice();shuffle(rest,rng);let i=0;for(let p=0;p<4;p++){if(p===v)continue;for(let j=0;j<need[p];j++)hs[p].push(rest[i++]);}
+   const w=clone(st);w.hands=hs;if(g.type==='sau'&&st.acePlayedBy<0){w.partner=-1;w.team=[0,0,0,0];w.team[st.decl]=1;for(let p=0;p<4;p++)if(hs[p].includes(st.ace)){w.partner=p;w.team[p]=1;}}return w;}
 }
 function mcEval(st,v,N,seed){
   const rng=mulberry(seed||12345);const L=legal(st,v);
@@ -1244,7 +1256,7 @@ function mcEval(st,v,N,seed){
 function augW(s){return s.g.type==='bettel'?120:50;}
 function convAdj(s,v,c,r){const g=s.g;if(g.type==='bettel'||g.type==='ramsch')return 0;let a=0;const me=s.hands[v];
   // Simulation mit offenen Karten überschätzt diese Züge: sie brauchen einen klaren Vorsprung
-  if(g.type==='sau'&&!s.tc.length&&!s.gesucht){const nSuit=me.filter(x=>!g.trump[x]&&g.eff[x]===g.suit).length,nT=me.filter(x=>g.trump[x]).length;
+  if(g.type==='sau'&&!s.tc.length&&!s.gesucht&&me.length>(s.variant==='short'?3:4)){const nSuit=me.filter(x=>!g.trump[x]&&g.eff[x]===g.suit).length,nT=me.filter(x=>g.trump[x]).length;
     if(s.partner===v&&c===s.ace&&nT>=1&&nSuit<=3)a-=nSuit>=2?9:(s.variant==='short'?4:2);
     if(s.decl===v&&!g.trump[c]&&g.eff[c]===g.suit)a-=6;
     // Gegenspieler suchen die Rufsau: der Sau-Besitzer muss zugeben, der freie Mitspieler sticht sie (im kurzen Blatt sehr oft)
@@ -1394,7 +1406,7 @@ function passOk(hs,st,v){
   return true;
 }
 // Bewertung aller erlaubten Karten mit bestem Spiel aller Spieler (asynchron mit Fortschritt)
-async function mcEvalBest(st,v,N,seed,onProg,ctrl){N=pfN(N,10);
+async function mcEvalBest(st,v,N,seed,onProg,ctrl,noPF){N=noPF?N:pfN(N,10);
   const rng=mulberry(seed||12345);const L=legal(st,v);const d0=st.done;
   const res=L.map(c=>({c,u:0,win:0,pts:0,tWin:0,tGain:0,tLoss:0,reply:{},wins:{},n:0,us:[],ps:[],ws:[]}));
   const t0=Date.now();
@@ -1420,7 +1432,7 @@ async function mcEvalBest(st,v,N,seed,onProg,ctrl){N=pfN(N,10);
   return res;
 }
 // Wie mcEvalBest, rechnet aber nur die übergebenen Karten (Nachrechnung von Grenzfällen: 2–3 statt aller Karten → ¼–½ der Rechenzeit).
-async function evalCards(st,v,cards,N,seed,ctrl){N=pfN(N,10);
+async function evalCards(st,v,cards,N,seed,ctrl,noPF){N=noPF?N:pfN(N,10);
   const rng=mulberry(seed||12345);const d0=st.done;
   const res=cards.map(c=>({c,u:0,win:0,pts:0,tWin:0,tGain:0,tLoss:0,reply:{},wins:{},n:0,us:[],ps:[],ws:[]}));
   for(let i=0;i<N;i++){
@@ -1956,20 +1968,20 @@ function readSignals(st,v){
   st.hist.forEach((H,k)=>{const led=grp(H.tc[0]);const L0=H.tp[0],c0=H.tc[0];
     if(g.type==='sau'&&!gesucht&&L0!==v&&L0!==st.decl&&H.tc.indexOf(st.ace)<0){
       if(g.trump[c0]&&k<=2)out.push({t:'trumpLead',p:L0,k,x:c0,q:.55});
-      else if(!g.trump[c0]&&g.eff[c0]!==g.suit&&k<=2)out.push({t:'noSearch2',p:L0,k,x:c0,later:later(L0,k-1),q:.45});}
+      else if(!g.trump[c0]&&g.eff[c0]!==g.suit&&k<=2)out.push({t:'noSearch2',p:L0,k,x:c0,later:later(L0,k-1),q:.15});}
     if(g.type==='sau'&&!g.trump[H.tc[0]]&&g.eff[H.tc[0]]===g.suit)gesucht=true;
     for(let i=1;i<4;i++){const p=H.tp[i],x=H.tc[i];if(p===v)continue;
       const wi=winIdx(g,H.tc.slice(0,i)),wc=H.tc[wi],wp=H.tp[wi];const beat=beats(g,x,wc,g.eff[H.tc[0]]);const P=PTS[cR(x)];
       const followed=grp(x)===led;
       if(followed&&!beat&&P<10)out.push({t:'cheap',p,k,x,grp:led,pow:g.pow[x],pts:P,wp,q:P>=3?.45:.85});
       if(followed&&beat&&i===3&&P<10)out.push({t:'cheapWin',p,k,x,grp:led,lo:g.pow[wc],pow:g.pow[x],pts:P,q:.7});
-      if(!followed&&led!==4&&g.trump[x]&&beat&&i===3&&P<10)out.push({t:'cheapWin',p,k,x,grp:4,lo:g.trump[wc]?g.pow[wc]:-1,pow:g.pow[x],pts:P,q:.65});
+      if(!followed&&led!==4&&g.trump[x]&&beat&&i===3&&P<10)out.push({t:'cheapWin',p,k,x,grp:4,lo:g.trump[wc]?g.pow[wc]:-1,pow:g.pow[x],pts:P,ruff:1,q:.35});
       const fw=H.w;
       // NEU: nur "frei und nicht gestochen", wenn ein Trumpf den damals führenden Stich überhaupt geschlagen hätte
       if(!followed&&led!==4&&!g.trump[x]&&fw!==p){let pt=0;for(let j=0;j<i;j++)pt+=PTS[cR(H.tc[j])];
-        if(pt>=10)out.push({t:'noRuff2',p,w:wp,k,x,lo:g.trump[wc]?g.pow[wc]:-1,q:.75});}
+        if(pt>=10)out.push({t:'noRuff2',p,w:wp,k,x,i,lo:g.trump[wc]?g.pow[wc]:-1,q:i===3?.75:.35});}
       // NEU: Schmieren an den Spieler, der beim Zugeben vorne lag (nicht den Endgewinner) – und nur, falls es freiwillig war
-      if(g.type==='sau'&&!beat&&P>=10&&x!==st.ace&&wp!==p)out.push({t:'smear2',p,w:wp,k,x,pts:P,followed,led,later:later(p,k),q:.8});
+      if(g.type==='sau'&&!beat&&P>=10&&x!==st.ace&&wp!==p)out.push({t:'smear2',p,w:wp,k,x,pts:P,followed,led,later:later(p,k),q:.35});
       // NEU: billig abgeworfen (frei, kein Trumpf): wer einem Gegner etwas gibt, gibt das Billigste
       if(!followed&&!g.trump[x]&&P<10&&fw!==p)out.push({t:'cheapDisc',p,w:wp,k,x,pts:P,q:.5});
       if(g.type==='sau'&&!beat&&fw!==p&&P<=4&&i===3&&fw===wp)out.push({t:'noSmear',p,w:fw,k,x,followed,led,later:later(p,k),q:.6});
@@ -2013,7 +2025,7 @@ function sampleWorld(st,v,rng,strict){
       const el=[];for(let p=0;p<4;p++)if(p!==v&&p!==st.decl&&cnt[p]>0&&(st.davonBy<0||p===st.davonBy))el.push(p);
       if(!el.length){ok=false;}else{const q=el[Math.floor(rng()*el.length)];hs[q].push(st.ace);cnt[q]--;}}
     if(!ok)continue;
-    const useVoid=a<NA-6;
+    const useVoid=true;
     for(const c of order){
       const el=[];for(let p=0;p<4;p++){if(p===v||cnt[p]===0)continue;if(useVoid&&st.voids[p*5+g.eff[c]])continue;
         if(aceUnknown&&p===st.decl&&false)continue;el.push(p);}
@@ -2021,6 +2033,9 @@ function sampleWorld(st,v,rng,strict){
       let q=el[Math.floor(rng()*el.length)];hs[q].push(c);cnt[q]--;
     }
     if(!ok)continue;
+    // sichere Regeln hart prüfen: Rufer hat eine Ruffarben-Karte; Davonläufer hatte mindestens 4 (kurz 3) Karten der Ruffarbe
+    if(a<NA-2&&g.type==='sau'&&st.decl>=0&&v!==st.decl){const d=st.decl;let k=0;for(const c of hs[d])if(!g.trump[c]&&g.eff[c]===g.suit)k++;for(let x=0;x<32;x++)if(st.by[x]===d&&!g.trump[x]&&g.eff[x]===g.suit)k++;if(k===0)continue;}
+    if(a<NA-2&&g.type==='sau'&&st.davonBy>=0&&st.davonBy!==v){const q=st.davonBy;let k=0;for(const c of hs[q])if(!g.trump[c]&&g.eff[c]===g.suit)k++;for(let x=0;x<32;x++)if(st.by[x]===q&&!g.trump[x]&&g.eff[x]===g.suit)k++;if(k<(st.nPer<=6?3:4))continue;}
     if(strict!==false&&st.decl>=0&&v!==st.decl&&a<NS){
       const d=st.decl;let t=0;for(const c of hs[d])if(g.trump[c])t++;
       for(let x=0;x<32;x++)if(st.by[x]===d&&g.trump[x])t++;
@@ -2037,7 +2052,16 @@ function sampleWorld(st,v,rng,strict){
     if(g.type==='sau'&&st.acePlayedBy<0){w.partner=-1;w.team=[0,0,0,0];w.team[st.decl]=1;for(let p=0;p<4;p++)if(hs[p].includes(st.ace)){w.partner=p;w.team[p]=1;}}
     return w;
   }
-  return clone(st);
+  // Notfall: Karten mit den wenigsten möglichen Haltern zuerst verteilen (Fehlfarben bleiben gültig) – nie die echten Blätter zurückgeben
+  for(let a=0;a<60;a++){const hs=[[],[],[],[]];hs[v]=st.hands[v].slice();const cnt=need.slice();let ok=true;const rest=pool.slice();shuffle(rest,rng);
+    const can=(p,c)=>p!==v&&cnt[p]>0&&!st.voids[p*5+g.eff[c]]&&!(aceUnknown&&c===st.ace&&(p===st.decl||(st.davonBy>=0&&p!==st.davonBy)));
+    while(rest.length){let bi=-1,bn=9;for(let i=0;i<rest.length;i++){let n=0;for(let p=0;p<4;p++)if(can(p,rest[i]))n++;if(n<bn){bn=n;bi=i;}}
+      if(bn===0){ok=false;break;}const c=rest.splice(bi,1)[0];const el=[];for(let p=0;p<4;p++)if(can(p,c))el.push(p);const q=el[Math.floor(rng()*el.length)];hs[q].push(c);cnt[q]--;}
+    if(!ok)continue;const w=clone(st);w.hands=hs;
+    if(g.type==='sau'&&st.acePlayedBy<0){w.partner=-1;w.team=[0,0,0,0];w.team[st.decl]=1;for(let p=0;p<4;p++)if(hs[p].includes(st.ace)){w.partner=p;w.team[p]=1;}}
+    return w;}
+  {const hs=[[],[],[],[]];hs[v]=st.hands[v].slice();const rest=pool.slice();shuffle(rest,rng);let i=0;for(let p=0;p<4;p++){if(p===v)continue;for(let j=0;j<need[p];j++)hs[p].push(rest[i++]);}
+   const w=clone(st);w.hands=hs;if(g.type==='sau'&&st.acePlayedBy<0){w.partner=-1;w.team=[0,0,0,0];w.team[st.decl]=1;for(let p=0;p<4;p++)if(hs[p].includes(st.ace)){w.partner=p;w.team[p]=1;}}return w;}
 }
 function mcEval(st,v,N,seed){
   const rng=mulberry(seed||12345);const L=legal(st,v);
@@ -2055,7 +2079,7 @@ function mcEval(st,v,N,seed){
 function augW(s){return s.g.type==='bettel'?120:50;}
 function convAdj(s,v,c,r){const g=s.g;if(g.type==='bettel'||g.type==='ramsch')return 0;let a=0;const me=s.hands[v];
   // Simulation mit offenen Karten überschätzt diese Züge: sie brauchen einen klaren Vorsprung
-  if(g.type==='sau'&&!s.tc.length&&!s.gesucht){const nSuit=me.filter(x=>!g.trump[x]&&g.eff[x]===g.suit).length,nT=me.filter(x=>g.trump[x]).length;
+  if(g.type==='sau'&&!s.tc.length&&!s.gesucht&&me.length>(s.variant==='short'?3:4)){const nSuit=me.filter(x=>!g.trump[x]&&g.eff[x]===g.suit).length,nT=me.filter(x=>g.trump[x]).length;
     if(s.partner===v&&c===s.ace&&nT>=1&&nSuit<=3)a-=nSuit>=2?9:(s.variant==='short'?4:2);
     if(s.decl===v&&!g.trump[c]&&g.eff[c]===g.suit)a-=6;
     // Gegenspieler suchen die Rufsau: der Sau-Besitzer muss zugeben, der freie Mitspieler sticht sie (im kurzen Blatt sehr oft)
@@ -2205,7 +2229,7 @@ function passOk(hs,st,v){
   return true;
 }
 // Bewertung aller erlaubten Karten mit bestem Spiel aller Spieler (asynchron mit Fortschritt)
-async function mcEvalBest(st,v,N,seed,onProg,ctrl){N=pfN(N,10);
+async function mcEvalBest(st,v,N,seed,onProg,ctrl,noPF){N=noPF?N:pfN(N,10);
   const rng=mulberry(seed||12345);const L=legal(st,v);const d0=st.done;
   const res=L.map(c=>({c,u:0,win:0,pts:0,tWin:0,tGain:0,tLoss:0,reply:{},wins:{},n:0,us:[],ps:[],ws:[]}));
   const t0=Date.now();
@@ -2231,7 +2255,7 @@ async function mcEvalBest(st,v,N,seed,onProg,ctrl){N=pfN(N,10);
   return res;
 }
 // Wie mcEvalBest, rechnet aber nur die übergebenen Karten (Nachrechnung von Grenzfällen: 2–3 statt aller Karten → ¼–½ der Rechenzeit).
-async function evalCards(st,v,cards,N,seed,ctrl){N=pfN(N,10);
+async function evalCards(st,v,cards,N,seed,ctrl,noPF){N=noPF?N:pfN(N,10);
   const rng=mulberry(seed||12345);const d0=st.done;
   const res=cards.map(c=>({c,u:0,win:0,pts:0,tWin:0,tGain:0,tLoss:0,reply:{},wins:{},n:0,us:[],ps:[],ws:[]}));
   for(let i=0;i<N;i++){
@@ -3793,24 +3817,22 @@ function analyzeKlopf(cards,did){
   const n=R.n,rest=deck(RV()).filter(c=>!cards.includes(c));const cnt={};let play=0,big=0;const N=1000;const rng=mulberry(cards.reduce((a,c)=>a*33+c+1,7)>>>0);
   for(let i=0;i<N;i++){shuffle(rest,rng);const h=cards.concat(rest.slice(0,n-cards.length));const g=gameFor(h);if(g){play++;cnt[g]=(cnt[g]||0)+1;if(g!=='Sauspiel')big++;}}
   const P=play/N,Pb=big/N;const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
-  let ob=0,un=0,a=0;for(const c of cards){if(R_(c)===4)ob++;if(R_(c)===3)un++;if(R_(c)===7)a++;}
-  const fp=[ob?ob+' Ober':'',un?un+' Unter':'',a?a+' '+(a===1?'Sau':'Säue'):''].filter(Boolean);
-  const f=`${fp.length?fp.join(fp.length>2?', ':' und ').replace(/, ([^,]*)$/,' und $1'):'kein Ober, Unter oder Sau'} in den ersten ${cards.length} Karten`;
-  const hope=top?` – am häufigsten reicht es für ${top[0]==='Wenz'?'einen Wenz':top[0]==='Geier'?'einen Geier':top[0]==='Solo'?'ein Solo':'ein Sauspiel'}`:'';
-  const pTxt=`Nach dem Austeilen hast du in ${pct(P)} der Fälle ein eigenes Spiel${hope}${Pb>=.2?` (Einzelspiel in ${pct(Pb)})`:''}.`;
+  const kc=cards.filter(c=>[3,4,7].includes(R_(c))).map(cardName);
+  const f=kc.length?'Mit '+kc.join(', ').replace(/, ([^,]*)$/,' und $1'):'Ohne Ober, Unter oder Sau';
+  const pTxt=`wird es in ${pct(P)} ein eigenes Spiel${top?`, meist ${top[0]==='Sauspiel'?'nur ein Sauspiel':top[0]==='Solo'?'ein Solo':top[0]==='Wenz'?'ein Wenz':'ein Geier'}`:''}`;
   let grade=null,text='';const v=P+Pb*.5;
   if(did){
-    if(v>=.85&&Pb>=.3){grade='stark';text=`Klar richtig geklopft: ${f}. ${pTxt}`;}
-    else if(v>=.85){grade='gut';text=`Berechtigt geklopft: ${f}. ${pTxt} Meist wird es aber nur ein Sauspiel – mit Partner.`;}
-    else if(v>=.55){grade='gut';text=`Berechtigt geklopft: ${f}. ${pTxt}`;}
-    else if(v>=.35){grade='ungenau';text=`Etwas mutig: ${f}. ${pTxt} Klopfen verdoppelt den Einsatz – dafür sollte ein eigenes Spiel deutlich wahrscheinlicher sein.`;}
-    else{grade='fehler';text=`Zu riskant geklopft: ${f}. ${pTxt} Meist spielt dann ein anderer – und du zahlst doppelt.`;}
+    if(v>=.85&&Pb>=.3){grade='stark';text=`Klar richtig geklopft: ${f} ${pTxt}.`;}
+    else if(v>=.85){grade='gut';text=`Berechtigt geklopft: ${f} ${pTxt}.`;}
+    else if(v>=.55){grade='gut';text=`Berechtigt geklopft: ${f} ${pTxt}.`;}
+    else if(v>=.35){grade='ungenau';text=`Etwas mutig: ${f} ${pTxt} – zu wenig für den doppelten Einsatz.`;}
+    else{grade='fehler';text=`Zu riskant geklopft: ${f} ${pTxt}. Meist spielt ein anderer – und du zahlst doppelt.`;}
   }else{
-    if(v>=.85){grade='ungenau';text=`Hier hättest du klopfen können: ${f}. ${pTxt}`;}
-    else if(v>=.45&&v<.55){grade='gut';text=`Vernünftig nicht geklopft: ${f}. ${pTxt} Das ist knapp – ohne Klopfen kein unnötiges Risiko.`;}
+    if(v>=.85){grade='ungenau';text=`Hier hättest du klopfen können: ${f} ${pTxt}.`;}
+    else if(v>=.45&&v<.55){grade='gut';text=`Vernünftig nicht geklopft: ${f} ${pTxt} – knapp, also kein unnötiges Risiko.`;}
   }
-  if(!grade){grade='ok';text=did?`Klopfen vertretbar: ${f}. ${pTxt}`:`Nicht geklopft – in Ordnung: ${f}. ${pTxt}`;}
-  const ev=genericDetail({head:did?'Geklopft':'Nicht geklopft',phase:'Klopfen',grade,text,facts:[`Bekannt sind nur deine ersten ${cards.length} Karten: ${cards.map(cardName).join(', ')}.`],rule:'Klopfen lohnt sich, wenn du nach dem Austeilen wahrscheinlich ein eigenes Spiel hast – auch Unter mit Säuen (Hoffnung auf Wenz) oder Ober mit Säuen (Geier) zählen.'});
+  if(!grade){grade='ok';text=did?`Klopfen vertretbar: ${f} ${pTxt}.`:`Nicht geklopft – in Ordnung: ${f} ${pTxt}.`;}
+  const ev=genericDetail({head:did?'Geklopft':'Nicht geklopft',phase:'Klopfen',grade,text,facts:[`Bekannt sind nur deine ersten ${cards.length} Karten: ${cards.map(cardName).join(', ')}.`],rule:grade==='ok'?'':'Klopfen lohnt sich, wenn du nach dem Austeilen wahrscheinlich ein eigenes Spiel hast – auch Unter mit Säuen (Hoffnung auf Wenz) oder Ober mit Säuen (Geier) zählen.'});
   ev.chips=[`eigenes Spiel: ${pct(P)}`];ev.short=spl(text).slice(0,2).join(' ');
   {const lab=text.split(':')[0];ev.live=`${lab}: In ${pct(P)} der Fälle hast du danach ein eigenes Spiel${did&&(grade==='ungenau'||grade==='fehler')?' – zu wenig für den doppelten Einsatz':''}.`;}
   return ev;
@@ -3827,7 +3849,7 @@ function bidCmp(hand,oa,ob){const A=bidStats(hand,oa),B=bidStats(hand,ob),na=say
   else if(A.tr>B.tr)out.push(`als ${na} sind ${A.tr} deiner Karten Trumpf, als ${nb} nur ${B.tr}`);
   const X=hand.filter(c=>ga.trump[c]&&!gb.trump[c]),Y=hand.filter(c=>gb.trump[c]&&!ga.trump[c]);
   if(!out.length&&X.length&&A.tr>=B.tr){const px=X.reduce((s,c)=>s+PTS[c&7],0),py=Y.reduce((s,c)=>s+PTS[c&7],0);
-    out.push(`als ${na} ${X.length>1?'sind':'ist'} ${X.map(cardName).join(', ')} Trumpf${Y.length?` und blank bleibt nur ${Y.map(cardName).join(', ')}${px>py?' – weniger Augen, die du verlieren kannst':''}`:''}`);}
+    out.push(`als ${na} ${X.length>1?'werden':'wird'} ${X.map(cardName).join(' und ')} zu Trumpf${Y.length?`, dafür ${Y.length>1?'werden':'wird'} ${Y.map(cardName).join(' und ')} Beikarte${px>py?' – weniger Augen, die du verlieren kannst':''}`:''}`);}
   if(A.aces>B.aces)out.push(`deine ${A.aces>1?A.aces+' Säue bleiben':'Sau bleibt'} Beikarte und ${A.aces>1?'holen':'holt'} Stiche, statt als Trumpf zu verschwinden`);
   if(A.loose<B.loose)out.push(A.loose?`du hast nur ${A.loose} ungeschützte Beikarte${A.loose===1?'':'n'} statt ${B.loose}`:`du hast keine ungeschützte Beikarte (statt ${B.loose})`);
   return out.length?out.slice(0,2).join(', und ')+'.':'';}
@@ -3888,7 +3910,7 @@ async function analyzeBid(ctx,opts,choice,rows){
     else if(best.ev<=0){const why=bidRisk(hand,choice)||`Gewinnchance nur ${pct(chosen.win)} – das kostet auf Dauer mehr, als es bringt.`;text=`${sayName(choice)} ist mit diesem Blatt zu riskant: ${why} „Weiter“ wäre besser gewesen (${chosen.win<.01?'so gut wie keine Gewinnchance':'Gewinnchance nur '+pct(chosen.win)}).`;live=`${sayName(choice)} ist zu riskant: ${spl(why)[0]}`;}
     else if(choice.type==='sau'&&best.o.type==='sau'){const fc=hand.filter(c=>!G0.trump[c]&&(c>>3)===choice.suit).length,fb=hand.filter(c=>!G0.trump[c]&&(c>>3)===best.o.suit).length;
       const w2=fb<fc?`Davon hast du nur ${fb} Karte${fb>1?'n':''} statt ${fc} und bist schneller frei zum Stechen`:'';text=`Besser die ${SUITS[best.o.suit]}-Sau rufen${w2?': '+w2:''}. Gewinnchance ${pct(best.win)} statt ${pct(chosen.win)}.`;live=`Besser die ${SUITS[best.o.suit]}-Sau rufen${w2?': '+w2:''}.`;}
-    else{let why=bidCmp(hand,best.o,choice);if(!why){const r=bidRisk(hand,choice);why=r?r:'';}text=`Besser ${bn} statt ${sayName(choice)}${why?': '+why[0].toUpperCase()+why.slice(1):'.'} ${bn} gewinnt ${pct(best.win)} statt ${pct(chosen.win)}.`;live=`Besser ${bn} statt ${sayName(choice)}${why?': '+spl(why[0].toUpperCase()+why.slice(1))[0]:` – ${pct(best.win)} statt ${pct(chosen.win)} Gewinnchance.`}`;}
+    else{let why=bidRisk(hand,choice)||bidCmp(hand,best.o,choice)||'';text=`Besser ${bn} statt ${sayName(choice)}${why?': '+why[0].toUpperCase()+why.slice(1):'.'} ${bn} gewinnt ${pct(best.win)} statt ${pct(chosen.win)}.`;live=`Besser ${bn} statt ${sayName(choice)}${why?': '+spl(why[0].toUpperCase()+why.slice(1))[0]:` – ${pct(best.win)} statt ${pct(chosen.win)} Gewinnchance.`}`;}
   }else if(choice&&chosen){
     const alt=Math.max(0,...rows.filter(r=>r!==chosen).map(r=>r.ev));
     const altR=rows.filter(r=>r!==chosen).sort((a,b)=>b.ev-a.ev)[0];const zA=bidZ(chosen,altR&&altR.ev>0?altR:null),z0=bidZ(chosen,null);
@@ -3908,7 +3930,7 @@ async function analyzeBid(ctx,opts,choice,rows){
    :ct0.type==='bettel'?'Bettel: Nur mit vielen kleinen Karten in jeder Farbe – eine einzelne hohe Karte ohne kleine Begleiter ist tödlich.':'';
   if(!grade){grade='ok';if(choice){const r=bidRisk(hand,choice),g2=bidGood(hand,choice);text=`${sayName(choice)} ist vertretbar: ${g2}${r?' – aber '+r[0].toLowerCase()+r.slice(1):'.'} Gewinnchance ${pct(chosen?chosen.win:0)}.`;live=`Vertretbar, aber knapp: ${pct(chosen?chosen.win:0)} Gewinnchance${r?' – '+spl(r)[0].replace(/\.$/,'').replace(/^./,x=>x.toLowerCase()):''}.`;}else{text=`„Weiter“ ist in Ordnung${best&&best.ev>0?` – ${bn} hätte sich nur knapp gelohnt (${pct(best.win)})`:''}.`;live=best&&best.ev>0?`„Weiter“ ist in Ordnung – ${bn} wäre nur knapp lohnend gewesen.`:'„Weiter“ ist in Ordnung – kein Spiel lohnt sich mit diesem Blatt.';}}
   const seatPos=[0,1,2,3].map(k=>(R.vh+k)%4).indexOf(0);
-  const ev=genericDetail({phase:'Ansage',grade,text,bars,facts,rule,dWin:chosen?Math.max(0,best.win-chosen.win):0},[
+  const ev=genericDetail({phase:'Ansage',grade,text,bars,facts,rule:(grade==='fehler'||grade==='ungenau'||choice)?rule:'',dWin:chosen?Math.max(0,best.win-chosen.win):0},[
     ['Du sagst als Erster an (Vorhand) und spielst auch den ersten Stich aus.','Du sagst an zweiter Stelle an.','Du sagst an dritter Stelle an.','Du sagst als Letzter an – du kennst alle anderen Ansagen.'][seatPos],
     prior.length?`Vor dir: ${prior.join(' · ')}.`:'Vor dir hat noch keiner angesagt.']);
   ev.head=(choice?shortGameName(choice):'Weiter')+(grade==='fehler'||grade==='ungenau'?` statt ${best&&best.ev>0?shortGameName(best.o):'Weiter'}`:'');
@@ -3952,12 +3974,12 @@ async function analyzeKontra(ctx,did,isRe,r){
      const m=more.n||60;r={...r,win:(p0*n+more.win*m)/(n+m),n:n+m};}}
   const p=r.win;
   if(did){if(p>=hi){grade='gut';text=`${nm} war berechtigt: Bei bestem Spiel aller gewinnt deine Seite ${pct(p)}.`;}
-    else if(p>=lo){grade='ungenau';text=`${nm} war gewagt: Deine Seite gewinnt nur ${pct(p)} – für ${nm} sollten es mindestens ${thr} % sein.`;}
-    else if(p<.5){grade='fehler';text=p<.5?`${nm} war ein Fehler: Deine Seite gewinnt nur ${pct(p)} – sie verliert also öfter, als sie gewinnt, und zahlt jetzt doppelt.`:`${nm} war zu gewagt: Die Simulation sieht deine Seite nur bei ${pct(p)} – für ${nm} braucht es dort mindestens ${thr} %.`;}else{grade='ungenau';text=`${nm} war sehr gewagt: Deine Seite gewinnt nur ${pct(p)} – knapp über der Hälfte, für ${nm} sollten es mindestens ${thr} % sein.`;}}
+    else if(p>=lo){grade='ungenau';text=`${nm} war gewagt: Deine Seite gewinnt ${p<.03?'praktisch nie':'nur '+pct(p)} – für ${nm} sollten es mindestens ${thr} % sein.`;}
+    else if(p<.5){grade='fehler';text=p<.5?`${nm} war ein Fehler: Deine Seite gewinnt ${p<.03?'praktisch nie':'nur '+pct(p)} – sie verliert also öfter, als sie gewinnt, und zahlt jetzt doppelt.`:`${nm} war zu gewagt: Die Simulation sieht deine Seite nur bei ${pct(p)} – für ${nm} braucht es dort mindestens ${thr} %.`;}else{grade='ungenau';text=`${nm} war sehr gewagt: Deine Seite gewinnt ${p<.03?'praktisch nie':'nur '+pct(p)} – knapp über der Hälfte, für ${nm} sollten es mindestens ${thr} % sein.`;}}
   else if(p>=hi+.08&&(isRe||kontraOk(st.hands[0],st.g))){grade=p>=hi+.17?'fehler':'ungenau';text=`Hier hätte sich ${nm} gelohnt: Deine Seite gewinnt ${pct(p)}${grade==='fehler'?' – das wäre fast sicher doppeltes Geld gewesen':''}.`;}
   const kf=isRe?reFacts(st.hands[0],st.g,st.kontraBy):kontraFacts(st.hands[0],st.g,0,st.decl,isRe);
   if(!grade){grade='ok';if(did)text=`${nm} vertretbar: Deine Seite gewinnt ${pct(p)}.`;
-    else if(p<+thr/100)text=`Kein ${nm} – richtig so: Deine Seite gewinnt nur ${pct(p)}.`;
+    else if(p<+thr/100)text=`Kein ${nm} – richtig so: Deine Seite gewinnt ${p<.03?'praktisch nie':'nur '+pct(p)}.`;
     else if(!isRe&&!kontraOk(st.hands[0],st.g))text=`Kein ${nm} – vertretbar: Die Simulation sieht ${pct(p)}, aber dir fehlt das Mindestblatt (${kontraMiss(st.hands[0],st.g)}).`;
     else text=`Kein ${nm} – vertretbar, aber knapp: Deine Seite gewinnt ${pct(p)}, kaum über der Schwelle von ${thr} %. Mutige Spieler geben hier ${nm}.`;}
   {const neg=grade==='fehler'||(did&&grade==='ungenau')||(!did&&grade==='ok');const lead=neg?(kf.con[0]||''):(kf.pro[0]||'');const head=spl(text)[0].split(':')[0];
@@ -3968,7 +3990,7 @@ async function analyzeKontra(ctx,did,isRe,r){
    :st.g.type==='sau'?(st.nPer<=6?'Kontra im Sauspiel (kurzes Blatt): zwei Farben kontrollieren und auf 3 der 6 Stiche hoffen dürfen; 4 Trümpfe allein reichen nicht.':'Kontra im Sauspiel: zwei Farben kontrollieren und auf 4 Stiche hoffen dürfen; 5 Trümpfe allein reichen nicht.')
    :st.nPer<=6?'Kontra gegen ein Solo (kurzes Blatt): 2 sichere Stiche auf der eigenen Hand und gute Aussicht auf einen dritten – bei nur 6 Stichen zählt jeder.':'Kontra gegen ein Solo: etwa 3 sichere Stiche auf der eigenen Hand; mit 2 nur, wenn der Spieler vor dir sitzt.';
   const items=[...kf.pro.map(x=>'＋ '+x),...kf.con.map(x=>'－ '+x)];
-  const ev=genericDetail({head:did?nm+' gegeben':'Kein '+nm,phase:nm,grade,text,facts:[`Angesagt ist ${gameName(st.g)} von ${NAMES[st.decl]}${st.decl===0?'':' – wer ansagt, hat meist ein gutes Blatt'}.`],rule},
+  const ev=genericDetail({head:did?nm+' gegeben':'Kein '+nm,phase:nm,grade,text,facts:[`Angesagt ist ${gameName(st.g)} von ${NAMES[st.decl]}${st.decl===0?'':' – wer ansagt, hat meist ein gutes Blatt'}.`],rule:grade==='fehler'||grade==='ungenau'?rule:''},
     [...items.slice(0,5),`Gewinnchance deiner Seite bei bestem Spiel aller: ${pct(p)} (Schwelle ${thr} %).`]);
   ev.short=spl(text)[0];
   {const neg=grade==='fehler'||(did&&grade==='ungenau')||(!did&&grade==='ok');const L=neg?kf.con:kf.pro;const lead=L.find(x=>!/sitzt direkt|direkt vor dir|sitzt vor dir/.test(x))||'';
@@ -3992,49 +4014,6 @@ function explainSpecial(s,c,b,good){
     return 'Sauber drunter geblieben – genau so gewinnt man einen Bettel.';}
   if(!good)return `Als Gegenspieler willst du den Bettel-Spieler zum Stechen zwingen – ${nm(b)} war dafür besser.`;
   return 'Gut – so wird es für den Bettel-Spieler eng.';
-}
-function explainCard(s,c,b,good){
-  if(s.g.type==='ramsch'||s.g.type==='bettel')return explainSpecial(s,c,b,good);
-  const g=s.g,pos=s.tc.length,P=x=>PTS[x&7],T=x=>g.trump[x]===1,nm=cardName,my=s.team[0];
-  if(pos===0){
-    const opp=my===0;
-    if(!good){
-      if(opp&&g.type==='sau'&&!s.gesucht&&g.eff[b]===g.suit&&g.eff[c]!==g.suit)return `Als Gegenspieler im Sauspiel sucht man die gerufene Sau: Spiel die Ruffarbe an (${nm(b)}). Dann muss der Partner die Sau zugeben und alle wissen, wer zusammenspielt.`;
-      if(opp&&T(c)&&!T(b))return `Als Gegenspieler spielt man keinen Trumpf an – das zieht dir und deinem Mitspieler die Trümpfe und hilft dem Spieler. Besser: ${nm(b)}.`;
-      if(!opp&&T(b)&&!T(c))return `Als ${s.decl===0?'Spieler':'Partner des Spielers'} solltest du zuerst Trumpf ziehen, damit die Gegner deine Farbkarten später nicht stechen können. Besser: ${nm(b)}.`;
-      if((c&7)===7&&!T(c)){const e=g.eff[c];let run=0;for(let x=0;x<32;x++)if(s.played[x]&&g.eff[x]===e)run++;
-        const fr=[1,2,3].filter(p=>s.voids[p*5+e]&&knownAlly(s,0,p)!==true).map(p=>NAMES[p]);
-        return `Die ${nm(c)} kommt hier wahrscheinlich nicht durch: ${fr.length?fr.join(' und ')+' '+(fr.length>1?'haben':'hat')+' in '+SUITS[e]+' schon nicht bedient und '+(fr.length>1?'können':'kann')+' stechen':run?SUITS[e]+' ist schon '+(run>=4?'zweimal':'einmal')+' gelaufen – die Chance, dass jemand frei ist, steigt':'jemand kann frei sein'}. Besser: ${nm(b)}.`;}
-      if(T(c)&&T(b)&&g.pow[c]>g.pow[b])return `Mit ${nm(c)} verbrauchst du einen zu hohen Trumpf. ${nm(b)} erfüllt den Zweck und spart deine Stecher.`;
-      if(T(c)&&T(b))return `${nm(b)} ist hier stärker: Mit dem hohen Trumpf holst du den Stich sicher und ziehst den Gegnern Trümpfe.`;
-      if(P(c)>=10&&!T(c))return `Mit ${nm(c)} lädst du ${P(c)} Augen in einen Stich, den du wahrscheinlich nicht bekommst. Besser: ${nm(b)}.`;
-      return `${nm(b)} wäre als Ausspiel stärker gewesen.`;
-    }
-    if(opp&&g.type==='sau'&&!s.gesucht&&g.eff[c]===g.suit)return 'Richtig: Ruffarbe angespielt – so wird die Sau gesucht und das Spiel offengelegt.';
-    if(!opp&&T(c))return 'Gut: Trumpf gezogen – so verlieren die Gegner ihre Stecher.';
-    if((c&7)===7)return `Die ${nm(c)} kommt durch – ${P(c)} Augen plus die Zugaben.`;
-    return `Kluges Ausspiel – besser als z. B. ${nm(b)}.`;
-  }
-  const led=g.eff[s.tc[0]],wi=winIdx(g,s.tc),wc=s.tc[wi],wp=s.tp[wi];
-  const ka=knownAlly(s,0,wp),ally=ka===true;let pt=0;for(const x of s.tc)pt+=P(x);
-  const bc=beats(g,c,wc,led),bb=beats(g,b,wc,led);
-  if(!good){
-    if(ally&&!bc&&!bb&&P(b)>P(c))return `${NAMES[wp]} hat den Stich sicher – hier schmiert man: ${nm(b)} bringt deiner Partei ${P(b)} statt ${P(c)} Augen.`;
-    if(ally&&bc&&!bb)return `Du hast den Stich deines Partners ${NAMES[wp]} unnötig übernommen${T(c)?' und dabei einen Trumpf verbraucht':''}. Besser: ${nm(b)}.`;
-    if(!ally&&bb&&!bc)return `Der Stich (${pt} Augen) geht so an ${ka===false?'die Gegner':NAMES[wp]}. Mit ${nm(b)} hättest du ihn übernehmen können.`;
-    if(bc&&bb&&T(c)&&T(b)&&g.pow[c]>g.pow[b])return `Zu hoch gestochen: ${nm(b)} hätte gereicht. Den ${nm(c)} brauchst du später noch.`;
-    if(bc&&bb&&g.pow[c]<g.pow[b])return `${nm(c)} war zu niedrig – hinter dir kann noch überstochen werden. ${nm(b)} hätte den Stich gesichert.`;
-    if(!bc&&!bb&&P(c)>P(b))return `Der Stich ist verloren – wirf die Karte mit den wenigsten Augen ab (${nm(b)}), statt ${P(c)} Augen zu verschenken.`;
-    if(!bc&&!bb&&T(c)&&!T(b))return `Du hast einen Trumpf abgeworfen, obwohl der Stich verloren war. ${nm(b)} wäre billiger gewesen.`;
-    if(bc&&!bb&&!ally)return `Den Stich zu holen lohnt sich hier nicht – ${nm(b)} spart dir eine wichtige Karte für später.`;
-    if(!bc&&!bb&&!T(b)&&s.hands[0].filter(x=>!T(x)&&g.eff[x]===g.eff[b]).length===1)return `Mit ${nm(b)} wirst du in ${SUITS[g.eff[b]]} frei – kommt die Farbe noch einmal, kannst du stechen. ${nm(c)} behältst du besser.`;
-    if(!bc&&!bb)return `${nm(b)} abzuwerfen ist besser – so behältst du die wichtigeren Karten (oder machst dich in einer Farbe frei).`;
-    return `${nm(b)} war hier der bessere Zug.`;
-  }
-  if(ally&&!bc&&P(c)>=10)return `Schön geschmiert – ${P(c)} Augen für deinen Partner ${NAMES[wp]}.`;
-  if(bc&&!ally)return `Stich mit der passenden Karte geholt (${pt+P(c)} Augen im Stich).`;
-  if(!bc&&P(c)<=2)return `Gut abgeworfen – nichts verschenkt, besser als ${nm(b)}.`;
-  return `Genau die richtige Karte – besser als ${nm(b)}.`;
 }
 function equivCards(s,c){
   const g=s.g,me=s.hands[0],grp=x=>g.trump[x]?4:g.eff[x];
@@ -4129,7 +4108,7 @@ function concreteWhy(s,c,b){
 }
 function provenTake(s,card,p){const g=s.g,tc=s.tc.concat([card]),tp=s.tp.concat([0]);const wi=winIdx(g,tc);if(tp[wi]!==p)return false;
   const led=g.eff[tc[0]],w=tc[wi],me=s.hands[0];const out=deck(s.variant).filter(y=>!s.played[y]&&!me.includes(y)&&!tc.includes(y)&&beats(g,y,w,led));
-  for(let i=s.tc.length+1;i<4;i++){const q=(s.leader+i)%4;if(q===p)continue;if(out.some(y=>g.eff[y]===led?!s.voids[q*5+led]:(g.trump[y]===1&&!s.voids[q*5+4])))return false;}
+  const F=CFs(s);for(let i=s.tc.length+1;i<4;i++){const q=(s.leader+i)%4;if(q===p)continue;if(threatsOf(s,F,q,tc).length)return false;}
   return true;}
 function provenLose(s,card){const g=s.g,tc=s.tc.concat([card]),tp=s.tp.concat([0]);const wi=winIdx(g,tc),wp=tp[wi];if(wp===0||knownAlly(s,0,wp)!==false)return false;
   if(allyCanTake(s,card))return false;for(let i=s.tc.length+1;i<4;i++){const q=(s.leader+i)%4;if(knownAlly(s,0,q)!==false)return false;}return true;}
@@ -4145,31 +4124,30 @@ function cardGrade(s,c,res){
   const zOf=(A,B)=>{const a=per(A),b=per(B),n=Math.min(a.length,b.length);if(n<4)return 9;let m=0;const d=[];for(let i=0;i<n;i++){d.push(a[i]-b[i]);m+=a[i]-b[i];}m/=n;let v=0;for(const x of d)v+=(x-m)*(x-m);v/=Math.max(1,n-1);const se=Math.sqrt(v/n);return se<1e-9?(m>1e-9?9:0):m/se;};
   const zl=best===ch?0:zOf(best,ch),zg=others.length?zOf(ch,others[0]):0;
   let grade=null;
-  if(loss>=12*k&&zl>=2)grade='fehler';else if(loss>=5*k&&zl>=1.3)grade='ungenau';else if(gap>=8*k&&zg>=2)grade='stark';else if(gap>=3*k&&zg>=1.3)grade='gut';
+  if(loss>=12*k&&zl>=2)grade='fehler';else if(loss>=5*k&&zl>=2)grade='ungenau';else if(gap>=8*k&&zg>=2)grade='stark';else if(gap>=3*k&&zg>=1.3)grade='gut';
   const border=(loss>=4*k&&zl>=.7&&zl<3.5)||(gap>=2.5*k&&zg>=.7&&zg<3.5);
   return {res,grade,border,loss,gap,zl,zg,best,ch,others,k,W,bt};}
 async function analyzeCard(ctx,s,c,res){
-  if(!res)res=await mcEvalBest(s,0,40,4242+s.done*31+s.tc.length);if(ctx.dead)throw 'abort';
+  if(!res)res=await mcEvalBest(s,0,40,4242+s.done*31+s.tc.length,null,null,true);if(ctx.dead)throw 'abort';
   let G=cardGrade(s,c,res);
   // Grenzfall: Unterschied knapp an der Schwelle oder statistisch unsicher → zweite, unabhängige Stichprobe dazunehmen
   {const n0=Math.min(...G.res.map(r=>r.n||0));
    // Grenzfall ODER Note auf dünner Basis (schnell gespielt → nur 24 Stichproben): nur die zwei besten und die gespielte Karte nachrechnen
    if(G.grade||G.border){const cs=[...new Set([G.res[0].c,G.res[1].c,c])];
-     const more=await evalCards(s,0,cs,Math.max(60,Math.min(160,n0)),7919+s.done*131+s.tc.length*17+c);if(ctx.dead)throw 'abort';
+     const more=await evalCards(s,0,cs,Math.max(60,Math.min(160,n0)),7919+s.done*131+s.tc.length*17+c,null,true);if(ctx.dead)throw 'abort';
      const G2=cardGrade(s,c,more.concat(G.res.filter(r=>!cs.includes(r.c)))),Gm=cardGrade(s,c,mergeRes(G.res,more));
      const O=['fehler','ungenau',null,'gut','stark'],ix=x=>O.indexOf(x),ga=ix(G.grade),gb=ix(G2.grade),gm=ix(Gm.grade),sg=x=>Math.sign(x-2);
      Gm.grade=(sg(ga)===sg(gb)&&sg(gm)===sg(ga)&&sg(gm)!==0)?O[2+sg(gm)*Math.min(Math.abs(gm-2),Math.abs(ga-2),Math.abs(gb-2))]:null;G=Gm;
-     if(G.best.c!==cs[0]&&!cs.includes(G.best.c)&&(G.grade==='fehler'||G.grade==='ungenau')){const m2=await evalCards(s,0,[G.best.c,c],Math.max(60,Math.min(160,n0)),9241+s.done*131+c);if(ctx.dead)throw 'abort';const keep=G.grade;G=cardGrade(s,c,mergeRes(G.res,m2));if(G.grade&&ix(G.grade)<2&&ix(keep)<2)G.grade=O[Math.max(ix(G.grade),ix(keep))];}}}
+     if(G.grade==='ungenau'&&Math.min(G.best.n||0,G.ch.n||0)<60)G.grade=null;
+     if(G.best.c!==cs[0]&&!cs.includes(G.best.c)&&(G.grade==='fehler'||G.grade==='ungenau')){const m2=await evalCards(s,0,[G.best.c,c],Math.max(60,Math.min(160,n0)),9241+s.done*131+c,null,true);if(ctx.dead)throw 'abort';const keep=G.grade;G=cardGrade(s,c,mergeRes(G.res,m2));if(G.grade&&ix(G.grade)<2&&ix(keep)<2)G.grade=O[Math.max(ix(G.grade),ix(keep))];}}}
   res=G.res;const {k,W,bt,best,ch,others,loss,gap}=G;
   let grade=G.grade;
   let ex={text:'',facts:[],rule:''};
   let eqx=s.g.type!=='ramsch'&&s.g.type!=='bettel'&&grade!=='fehler'?equivBetter(s,c,ch):null;
   if(eqx){const re=res.find(r=>r.c===eqx.cmp);if(!re||augScore(s,re)<augScore(s,best)-1.5||augScore(s,re)-augScore(s,ch)<2.5)eqx=null;}
   if(eqx){grade='ungenau';ex=eqx;}
-  else if(grade)ex=explainV2(s,c,res,grade==='gut'||grade==='stark');
-  else{grade='ok';ex=explainV2(s,c,res,ch===best);}
-  if(s.variant==='short'&&ex.rule===RULES.davon)ex.rule='Davonlaufen geht im kurzen Blatt schon mit der Sau und zwei weiteren Karten – es lohnt aber selten: Die Gegner sind dann oft frei und stechen.';
-  if(s.variant==='short'&&[RULES.aceEarly,RULES.aceFirst,RULES.oppAce].includes(ex.rule))ex.rule='Im kurzen Blatt hat jede Farbe nur 4 Karten (beim Wenz 5): Eine Sau wird viel öfter gestochen als im langen – früh lohnt sie nur, wenn nichts dafür spricht, dass einer frei ist.';
+  else if(grade)ex=explainV2(s,c,res,grade==='gut'||grade==='stark',grade);
+  else{grade='ok';ex=explainV2(s,c,res,ch===best,'ok');}
   let rows=res.slice(0,4);if(!rows.includes(ch))rows.push(ch);
   const mon=r=>s.g.type==='ramsch'||bt?r.u:r.u-0.08*r.pts;
   const bars=rows.map(r=>({c:r.c,lab:cardName(r.c),w:r.win,v:`${s.g.type==='ramsch'?'Ø '+Math.round(-r.pts)+' Aug. bei dir':bt?'Gewinn':'Ø '+Math.round(r.pts)+' Aug.'} · ${pct(r.win)}<small style="display:block;opacity:.6;font-size:10.5px">Ø ${ct(mon(r))}</small>`,ch:r.c===c,best:r===best}));
@@ -4178,15 +4156,462 @@ async function analyzeCard(ctx,s,c,res){
   if(eqx&&eqx.dPts<3){const a=[0,1,2,3].filter(p=>knownAlly(s,0,p)===true).reduce((x,p)=>x+s.pts[p],0)+sitInfo(s).pt;if(![31,61,91].some(t=>a<t&&a+eqx.dPts+3>=t))grade='ok';}
   ex.res=res;
   buildCardDetail(ev,s,c,ex,grade==='gut'||grade==='stark'||(grade==='ok'&&ch===best));
-  if(grade==='ok'){const alt=others[0];ev.head=cardName(c)+(ch===best&&alt&&alt.tWin-ch.tWin>=.4?' – richtig verzichtet':' – solide');if(ch===best&&!(alt&&alt.tWin-ch.tWin>=.4)&&(!ev.short||/^(Deine Partei|Deine Seite|Ihr |Die Gegner haben \d)/.test(ev.short)))ev.short='Passt – eine klar bessere Karte gibt es hier nicht.';if(ch!==best){const old=ev.short;ev.short=loss>=5*k?`Nicht eindeutig: ${cardName(best.c)} war im Schnitt etwas besser, aber je nach Kartenverteilung auch schlechter – beides spielbar.`:loss<1.5?[`Kein Unterschied zu ${cardName(best.c)} – beide Karten sind gleich gut.`,`Kein Unterschied: ${cardName(best.c)} wäre genauso gut gewesen.`,`Gleich gut wie ${cardName(best.c)} – kein Unterschied.`][(s.done+s.tc.length)%3]+(Math.abs((ch.tLoss||0)-(best.tLoss||0))>=5?' Die Augen, die hier mehr oder weniger wandern, gleichen sich in den restlichen Stichen aus.':''):`Fast gleich gut: ${cardName(best.c)} bringt im Schnitt nur ${Math.max(2,Math.round(loss))} Augen mehr.`;ev.chips=[];
+  if(grade==='ok'){const alt=others[0];ev.head=cardName(c)+(ch===best&&alt&&alt.tWin-ch.tWin>=.4&&PTS[c&7]<=4?' – richtig verzichtet':' – solide');if(ch===best&&!(alt&&alt.tWin-ch.tWin>=.4)&&(!ev.short||/^(Deine Partei|Deine Seite|Ihr |Die Gegner haben \d|\S+ ist hier die stärkste Karte – knapp|Den Unterschied merkst du erst)/.test(ev.short)))ev.short='Passt – eine klar bessere Karte gibt es hier nicht.';if(ch!==best){const old=ev.short;ev.short=loss>=5*k?`Nicht eindeutig: ${cardName(best.c)} war im Schnitt etwas besser, aber je nach Kartenverteilung auch schlechter – beides spielbar.`:loss<1.5?[`Kein Unterschied zu ${cardName(best.c)} – beide Karten sind gleich gut.`,`Kein Unterschied: ${cardName(best.c)} wäre genauso gut gewesen.`,`Gleich gut wie ${cardName(best.c)} – kein Unterschied.`][(s.done+s.tc.length)%3]+(Math.abs((ch.tLoss||0)-(best.tLoss||0))>=5?' Die Augen, die hier mehr oder weniger wandern, gleichen sich in den restlichen Stichen aus.':''):`Fast gleich gut: ${cardName(best.c)} bringt im Schnitt nur ${Math.max(2,Math.round(loss))} Augen mehr.`;ev.chips=[];
     // Bericht widerspruchsfrei: erst das Urteil, dann der kleine Vorteil als solcher benannt
-    if(ev.full&&ev.full[0]){const it=ev.full[0].items.filter(x=>x!==old);ev.full[0].items=[ev.short].concat(old?[`Kleiner Vorteil für ${cardName(best.c)}: ${old.replace(/^(\S+) wäre besser gewesen: /,'')}`]:[]).concat(it.map(x=>x.replace(/trotzdem ist (\S+) besser/,'etwas besser ist $1')));}
+    if(ev.full&&ev.full[0]){const tiny=loss<1.5;const it=ev.full[0].items.filter(x=>x!==old&&!/^\S+ wäre besser gewesen/.test(x)&&!(tiny&&/holt ihr in den restlichen Stichen|Den Unterschied (merkst|zeigt)/.test(x)));ev.full[0].items=[ev.short].concat(old&&!tiny&&!/^Der Unterschied zeigt sich erst/.test(old)?[`Kleiner Vorteil für ${cardName(best.c)}: ${old.replace(/^(\S+) wäre besser gewesen: /,'')}`]:[]).concat(it.map(x=>x.replace(/trotzdem ist (\S+) besser/,'etwas besser ist $1')));}
     ev.head=cardName(c)+' – solide';}}
   ev.cmp=ex.cmp;
   try{praxisPost(ev,s,c,res);}catch(e){}
+  // Merkspruch nur, wenn er zu 100 % passt (sonst weglassen); kurzes Blatt: eigene Fassung
+  try{const cmpC=ev.cmp!==undefined?ev.cmp:ev.best,gr=ev.grade,r0=ev.rule||'';const key=Object.keys(RULES).find(k=>RULES[k]===r0);
+    if(key){const bad=gr==='fehler'||gr==='ungenau';const ks=[key,motif(s,bad&&cmpC!==undefined?cmpC:c).k,'pullHigh','lastGrab','lastTake','lastMin','ruff','take'];
+      const hit=ks.find(k=>RULES[k]&&ruleFits(k,s,c,cmpC,gr));ev.rule=hit?RULES[hit]:'';
+      if(hit&&s.variant==='short'){if(hit==='davon')ev.rule='Davonlaufen geht im kurzen Blatt schon mit der Sau und zwei weiteren Karten – es lohnt aber selten: Die Gegner sind dann oft frei und stechen.';
+        else if(['aceEarly','aceFirst','oppAce'].includes(hit))ev.rule=`Im kurzen Blatt hat jede Farbe nur ${s.g.type==='wenz'||s.g.type==='geier'?5:4} Karten: Eine Sau wird viel öfter gestochen als im langen – früh lohnt sie nur, wenn nichts dafür spricht, dass einer frei ist.`;
+        else if(hit==='search')ev.rule+=' Im kurzen Blatt ist oft einer frei.';}}}catch(e){}
+  if(ev.grade==='ok'&&/^Normalerweise spielen Gegenspieler|\(Hier Ausnahme/.test(ev.rule||''))ev.rule='';
+  if(/\(Hier Ausnahme/.test(ev.rule||'')&&!(ev.full||[]).some(x=>x.items.some(i=>/Ausnahme/.test(i))))ev.rule=ev.rule.replace(/ \(Hier Ausnahme, siehe oben\.\)/,'');
+  if(ev.short)ev.short=clampTxt(ev.short,200,2);if(ev.live)ev.live=clampTxt(ev.live,190,2);budgetFull(ev,450);
   return ev;
 }
 // ---------- Analyst: Motive, beste Antworten, Ausnahmen
+// knowFacts(st, viewer): SICHERES Wissen des Spielers `viewer` (nur öffentliche Info + eigenes Blatt + Regeln).
+// Nutzt nur: st.g, st.variant, st.decl, st.hist (tc,tp), st.tc/st.tp (laufender Stich), st.hands[viewer],
+// st.hands[q].length (Kartenanzahl ist öffentlich). Verborgene Felder (st.partner, st.davonP, st.team, fremde Hände) werden NICHT gelesen.
+// Methode: alle Karten, die viewer nicht sieht, werden nach Regel-Kategorie (eff-Farbe 0..3, Trumpf 4; im Sauspiel
+// Rufsau separat) gruppiert; pro Gruppe ist die Menge möglicher Halter bekannt (Farbe nicht bedient => frei).
+// Dazu Regeln: Rufsau muss beim ersten Anspielen der Ruffarbe fallen (sonst Davonlaufen => Ausspieler hat sie und hatte
+// >=4 (lang) / >=3 (kurz) Ruffarben-Karten); Spieler des Sauspiels hält mind. 1 Ruffarben-Karte (ohne Sau), bis er eine spielt.
+// Eine exakte DP über alle zulässigen Verteilungen (Anzahlen je Gruppe) liefert min/max je Spieler und Kategorie
+// sowie Karten, die in JEDER zulässigen Verteilung bei einem Spieler liegen.
+(function(root){
+const cS=c=>c>>3,cR=c=>c&7,PTSK=[0,0,0,2,3,4,10,11];
+const SN=['Eichel','Gras','Herz','Schellen'],RN=['7','8','9','Unter','Ober','König','10','Sau'];
+function deckOf(v){const d=[];for(let c=0;c<32;c++){if(v==='short'&&cR(c)<2)continue;d.push(c);}return d;}
+
+function knowFacts(st,viewer){
+  const g=st.g,V=viewer,n4=[0,1,2,3],oth=n4.filter(q=>q!==V);
+  const tricks=(st.hist||[]).map(H=>({tc:H.tc||H.cards,tp:H.tp||H.pl||H.players,done:true})).filter(t=>t.tc&&t.tc.length);
+  if(st.tc&&st.tc.length)tricks.push({tc:st.tc,tp:st.tp,done:false});
+  const seen=new Uint8Array(32),by=new Int8Array(32).fill(-1);
+  const voidF=n4.map(()=>[0,0,0,0,0]),voidAt=n4.map(()=>[-1,-1,-1,-1,-1]);
+  tricks.forEach((t,ti)=>{const led=g.eff[t.tc[0]];t.tc.forEach((c,i)=>{seen[c]=1;by[c]=t.tp[i];
+    if(i>0&&g.eff[c]!==led&&!voidF[t.tp[i]][led]){voidF[t.tp[i]][led]=1;voidAt[t.tp[i]][led]=ti;}});});
+  const myH=st.hands[V];const mine=new Uint8Array(32);for(const c of myH)mine[c]=1;
+  const deck=deckOf(st.variant);const unseen=deck.filter(c=>!seen[c]&&!mine[c]);
+  const nC=n4.map(q=>st.hands[q].length);
+  const total=e=>deck.filter(c=>e===4?g.trump[c]:(!g.trump[c]&&cS(c)===e)).length;
+  // ---- Sauspiel-Regeln
+  const isSau=g.type==='sau',ace=isSau?g.suit*8+7:-1,rs=isSau?g.suit:-1;
+  let aceCand=null,davon=null,declNeed=false,rufTrick=-1;
+  if(isSau&&!seen[ace]&&!mine[ace]){
+    let cand=oth.filter(q=>q!==st.decl&&!voidF[q][rs]);
+    rufTrick=tricks.findIndex(t=>g.eff[t.tc[0]]===rs);
+    if(rufTrick>=0){const t=tricks[rufTrick],L=t.tp[0];
+      // wer in diesem Stich schon (ohne Sau) gespielt hat, hat sie nicht – außer der Ausspieler (Davonlaufen)
+      cand=cand.filter(q=>q===L||!t.tp.includes(q));
+      if(t.done)cand=cand.filter(q=>q===L);}
+    aceCand=cand;
+  }
+  if(isSau&&V!==st.decl&&st.decl>=0){ // Spieler hatte mind. 1 Ruffarben-Karte (nicht die Sau); solange er keine gespielt hat, hat er noch eine
+    const played=deck.some(c=>seen[c]&&by[c]===st.decl&&!g.trump[c]&&cS(c)===rs);declNeed=!played;}
+  if(isSau&&rufTrick<0)rufTrick=tricks.findIndex(t=>g.eff[t.tc[0]]===rs);
+  const davL=isSau&&rufTrick>=0&&tricks[rufTrick].tc[0]!==ace?tricks[rufTrick].tp[0]:-1;
+  // ---- Szenarien (Halter der Rufsau fixiert)
+  const scen=aceCand?aceCand.map(a=>({a})):[{a:-1}];
+  const res=[];
+  for(const S of scen){
+    // Ebenen = Kategorien 0..4; Gruppen je Ebene
+    const layers=[];
+    for(let e=0;e<5;e++){
+      const cards=unseen.filter(c=>g.eff[c]===e&&c!==ace);
+      const gr=[{cards,mask:oth.map(q=>!voidF[q][e]),key:'e'+e}];
+      if(e===rs&&S.a>=0)gr.push({cards:[ace],mask:oth.map(q=>q===S.a),key:'ace'});
+      const lb=[];
+      if(e===rs&&declNeed)lb.push({pi:oth.indexOf(st.decl),gi:[0],min:1});
+      if(e===rs&&davL>=0&&(S.a===davL||(tricks[rufTrick].done&&!tricks[rufTrick].tc.includes(ace)))){ // Davonlaufen (auch wenn die Sau inzwischen gefallen ist)
+        const Sa=davL;
+        const K=st.nPer<=6?3:4;let pl=0;for(let ti=rufTrick;ti<tricks.length;ti++)tricks[ti].tc.forEach((c,i)=>{if(tricks[ti].tp[i]===Sa&&g.eff[c]===rs)pl++;});
+        lb.push({pi:oth.indexOf(Sa),gi:gr.map((_,i)=>i),min:K-pl});}
+      layers.push({e,gr,lb});
+    }
+    const r=solve(layers,oth.map(q=>nC[q]));if(r)res.push({S,r,layers});
+  }
+  if(!res.length)return {error:'inkonsistent'};
+  // ---- zusammenführen
+  const P={};for(const q of oth)P[q]={n:nC[q],min:[9,9,9,9,9],max:[0,0,0,0,0],void:[0,0,0,0,0],voidByPlay:voidF[q].slice(),certain:[],exact:[null,null,null,null,null]};
+  const holderSets={};// card -> Set of players possible
+  for(const {S,r,layers} of res){
+    for(let e=0;e<5;e++)oth.forEach((q,pi)=>{P[q].min[e]=Math.min(P[q].min[e],r.sumMin[e][pi]);P[q].max[e]=Math.max(P[q].max[e],r.sumMax[e][pi]);});
+    layers.forEach((L,li)=>L.gr.forEach((G,gi)=>{const T=r.take[li][gi];
+      for(const c of G.cards){const s=holderSets[c]||(holderSets[c]=new Set());oth.forEach((q,pi)=>{if(T[pi].max>0)s.add(q);});}}));
+  }
+  const holder={},possible={};for(const c of unseen){possible[c]=holderSets[c]?[...holderSets[c]].sort():[];const s=holderSets[c];holder[c]=s&&s.size===1?[...s][0]:-1;if(holder[c]>=0)P[holder[c]].certain.push(c);}
+  for(const q of oth)for(let e=0;e<5;e++){P[q].void[e]=P[q].max[e]===0?1:0;
+    const cc=P[q].certain.filter(c=>g.eff[c]===e);if(P[q].max[e]===cc.length&&P[q].min[e]===cc.length)P[q].exact[e]=cc;}
+  for(const q of oth)P[q].handKnown=P[q].certain.length===nC[q];
+  // ---- global
+  const out=e=>unseen.filter(c=>g.eff[c]===e);
+  const trumpsOut=out(4);
+  const higherUnseen=c=>unseen.filter(x=>g.eff[x]===g.eff[c]&&g.pow[x]>g.pow[c]);
+  const myCards={};
+  for(const c of myH){const e=g.eff[c],hu=higherUnseen(c);
+    const ruffers=g.trump[c]?[]:oth.filter(q=>P[q].min[e]===0&&P[q].max[4]>0);
+    myCards[c]={top:hu.length===0,higherOut:hu,ruffers,
+      sure:hu.length===0&&ruffers.length===0, // gewinnt sicher, wenn jetzt ausgespielt
+      suitOut:out(e).length};}
+  return {viewer:V,players:P,unseen,holder,possible,trumpTotal:total(4),trumpsOut,trumpsOutN:trumpsOut.length,noTrumpOut:trumpsOut.length===0,
+    suitOut:[0,1,2,3].map(out),aceHolder:isSau?(mine[ace]?V:(seen[ace]?-2:(holder[ace]!==undefined?holder[ace]:-1))):-1,
+    aceCand:aceCand,davonKnown:!!(aceCand&&aceCand.length===1&&rufTrick>=0&&tricks[rufTrick].done),myCards,voidAt};
+}
+// DP über Ebenen; Zustand = Restkapazitäten der 3 Mitspieler (dritte implizit). Liefert je Ebene/Spieler min/max Summen und je Gruppe min/max.
+function splits(sz,mask,cap){const o=[];for(let a=0;a<=(mask[0]?Math.min(sz,cap[0]):0);a++)for(let b=0;b<=(mask[1]?Math.min(sz-a,cap[1]):0);b++){const c=sz-a-b;if(c<0)continue;if(c>0&&!mask[2])continue;if(c>cap[2])continue;o.push([a,b,c]);}return o;}
+function layerOpts(L,cap){ // Kombinationen aller Gruppen der Ebene
+  let opts=[{t:[],s:[0,0,0]}];
+  for(const G of L.gr){const no=[];for(const o of opts){const rem=[cap[0]-o.s[0],cap[1]-o.s[1],cap[2]-o.s[2]];
+    for(const sp of splits(G.cards.length,G.mask,rem))no.push({t:o.t.concat([sp]),s:[o.s[0]+sp[0],o.s[1]+sp[1],o.s[2]+sp[2]]});}opts=no;}
+  return opts.filter(o=>L.lb.every(b=>b.pi<0||b.gi.reduce((a,gi)=>a+o.t[gi][b.pi],0)>=b.min));
+}
+function solve(layers,cap0){
+  const memo=new Map();
+  const feas=(li,cap)=>{if(li===layers.length)return cap[0]===0&&cap[1]===0&&cap[2]===0;
+    const k=li+':'+cap.join(',');if(memo.has(k))return memo.get(k);
+    let ok=false;for(const o of layerOpts(layers[li],cap)){if(feas(li+1,[cap[0]-o.s[0],cap[1]-o.s[1],cap[2]-o.s[2]])){ok=true;break;}}
+    memo.set(k,ok);return ok;};
+  if(!feas(0,cap0))return null;
+  const sumMin=layers.map(()=>[99,99,99]),sumMax=layers.map(()=>[0,0,0]);
+  const take=layers.map(L=>L.gr.map(()=>[0,1,2].map(()=>({min:99,max:0}))));
+  let front=new Map([[cap0.join(','),cap0]]);
+  for(let li=0;li<layers.length;li++){const nf=new Map();
+    for(const cap of front.values())for(const o of layerOpts(layers[li],cap)){const nc=[cap[0]-o.s[0],cap[1]-o.s[1],cap[2]-o.s[2]];
+      if(!feas(li+1,nc))continue;nf.set(nc.join(','),nc);
+      for(let pi=0;pi<3;pi++){sumMin[li][pi]=Math.min(sumMin[li][pi],o.s[pi]);sumMax[li][pi]=Math.max(sumMax[li][pi],o.s[pi]);
+        o.t.forEach((sp,gi)=>{const T=take[li][gi][pi];T.min=Math.min(T.min,sp[pi]);T.max=Math.max(T.max,sp[pi]);});}}
+    front=nf;}
+  for(let li=0;li<layers.length;li++)if(!layers[li].gr.length)for(let pi=0;pi<3;pi++){sumMin[li][pi]=0;sumMax[li][pi]=0;}
+  return {sumMin,sumMax,take};
+}
+// Kann Spieler p (nach mir) den Stich tc (+meine Karte) sicher NICHT mehr übernehmen?  Liefert Karten, mit denen er es könnte.
+function threatsOf(st,F,p,tcAll){const g=st.g,led=g.eff[tcAll[0]];let bi=0,bs=-2;
+  const sc=x=>g.trump[x]?1000+g.pow[x]:(g.eff[x]===led?g.pow[x]:-1);for(const x of tcAll)if(sc(x)>bs)bs=sc(x);
+  const P=F.players[p];const canVoid=P.min[led]===0;
+  return F.unseen.filter(y=>F.possible[y].includes(p)&&sc(y)>bs&&(g.eff[y]===led||canVoid));}
+// Kurze deutsche Sätze aus den sicheren Fakten (nur was gilt; Auswahl je Situation macht der Aufrufer)
+function factLines(st,F,NAMES,opt){opt=opt||{};const g=st.g,V=F.viewer,out=[];const SNx=e=>e===4?'Trumpf':SN[e];
+  const nm=c=>typeof cardName==='function'?cardName(c):SN[cS(c)]+'-'+RN[cR(c)];
+  const rk=c=>({0:'7',1:'8',2:'9',3:'Unter',4:'Ober',5:'König',6:'Zehner',7:'Sau'})[cR(c)];
+  const ord=a=>a.slice().sort((x,y)=>g.pow[x]-g.pow[y]);
+  const isW=g.type==='wenz'||g.type==='farbwenz',isG=g.type==='geier'||g.type==='farbgeier';
+  const mine=st.hands[V],myT=mine.filter(c=>g.trump[c]).length;
+  if(F.trumpTotal){const pl=F.trumpTotal-F.trumpsOutN-myT;
+    const what=g.type==='wenz'?'nur die 4 Unter':g.type==='geier'?'nur die 4 Ober':F.trumpTotal+' Trümpfe';
+    if(F.trumpsOutN===0)out.push({k:'noTrump',t:`Kein Trumpf mehr draußen (${what}: ${pl} gefallen, ${myT} bei dir) – deine Farbkarten kann keiner mehr stechen.`});
+    else{const loc=F.trumpsOut.every(c=>F.holder[c]>=0)&&new Set(F.trumpsOut.map(c=>F.holder[c])).size===1?F.holder[F.trumpsOut[0]]:-1;
+      out.push({k:'trumpCount',t:`Noch ${F.trumpsOutN} ${F.trumpsOutN===1?'Trumpf':'Trümpfe'} draußen (${ord(F.trumpsOut).reverse().map(nm).join(', ')})${loc>=0?` – ${F.trumpsOutN===1?'':'alle '}bei ${NAMES[loc]}`:''}.`});}}
+  for(const q of [0,1,2,3]){if(q===V)continue;const P=F.players[q];
+    for(let e=0;e<5;e++){const outE=e===4?F.trumpsOut:F.suitOut[e];if(!outE.length)continue;
+      if(P.exact[e]&&P.exact[e].length&&P.exact[e].length===outE.length){const oth=[0,1,2,3].filter(x=>x!==q&&x!==V);
+        const vb=oth.filter(x=>F.players[x].voidByPlay[e]);
+        const fr=e===4?'trumpffrei':SN[e]+'-frei';const why=vb.length===2?`${NAMES[vb[0]]} und ${NAMES[vb[1]]} sind ${fr}`:vb.length===1?`${NAMES[vb[0]]} ist ${fr}${F.players[oth.find(x=>x!==vb[0])].max[e]===0?', '+NAMES[oth.find(x=>x!==vb[0])]+' hat sicher keine':''}`:'nach Abzählen';
+        out.push({k:'exact',p:q,e,t:`${why==='nach Abzählen'?'Nach Abzählen':why+' –'} ${why==='nach Abzählen'?'':'also '}hat ${NAMES[q]} ${outE.length===1?(e===4?'den letzten Trumpf':'die letzte '+SN[e]+'-Karte'):(e===4?'die restlichen Trümpfe':'die restlichen '+SN[e])}: ${ord(outE).map(e===4?nm:rk).join(', ')}.`});}
+      else if(P.void[e]&&!P.voidByPlay[e]){const hs=[...new Set(outE.map(c=>F.holder[c]))];
+        out.push({k:'voidCount',p:q,e,t:`${NAMES[q]} ist sicher ${e===4?'trumpffrei':SN[e]+'-frei'} – ${hs.every(h=>h>=0)?`die restlichen ${e===4?'Trümpfe':SN[e]} ${hs.length>1?'haben':'hat'} ${hs.map(h=>NAMES[h]).join(' und ')}`:`das geht aus den Karten der anderen hervor`}.`});}
+      else if(P.min[e]>=1&&!P.void[e]&&opt.min)out.push({k:'min',p:q,e,t:`${NAMES[q]} hat sicher noch ${e===4?(P.min[e]===1?'einen Trumpf':P.min[e]+' Trümpfe'):(P.min[e]===1?'eine':P.min[e])+' '+SN[e]+'-Karte'+(P.min[e]>1?'n':'')+(st.decl===q&&e===g.suit&&g.type==='sau'?' (als Spieler muss '+NAMES[q]+' eine Ruffarben-Karte haben und hat noch keine gezeigt)':'')} – muss also bedienen.`});}}
+  for(const q of [0,1,2,3]){if(q===V)continue;const P=F.players[q];const cov=new Set(out.filter(l=>l.k==='exact'&&l.p===q).map(l=>l.e));
+    const cc=P.certain.filter(c=>!cov.has(g.eff[c]));if(cc.length)out.push({k:'cards',p:q,t:P.handKnown?`${NAMES[q]}s Karten sind komplett bekannt: ${ord(P.certain).reverse().map(nm).join(', ')}.`:`Sicher bei ${NAMES[q]}: ${ord(cc).reverse().map(nm).join(', ')}.`});}
+  for(const c of mine){const M=F.myCards[c];if(!M.top||M.suitOut===0&&!g.trump[c])continue;
+    if(mine.some(y=>y!==c&&g.eff[y]===g.eff[c]&&g.pow[y]>g.pow[c]))continue; // nur deine höchste Karte der Farbe bzw. dein höchster Trumpf
+    if(!g.trump[c]&&M.sure)out.push({k:'sure',c,t:`${nm(c)} ist die höchste ${SN[cS(c)]}-Karte, und keiner kann stechen – sicherer Stich, wenn du sie ausspielst.`});
+    else if(!g.trump[c]&&cR(c)<7)out.push({k:'top',c,t:`${nm(c)} ist jetzt die höchste ${SN[cS(c)]}-Karte im Spiel${M.ruffers.length?` – stechen kann aber noch ${M.ruffers.map(q=>NAMES[q]).join(' oder ')}`:''}.`});
+    else if(g.trump[c]&&F.trumpsOutN)out.push({k:'topTrump',c,t:`${nm(c)} ist der höchste Trumpf im Spiel – sticht sicher.`});}
+  if(g.type==='sau'&&F.aceHolder>=0&&F.aceHolder!==V){const q=F.aceHolder;
+    out.push({k:'ace',p:q,t:F.davonKnown?`${NAMES[q]} ist davongelaufen: ${SN[g.suit]} angespielt, die Sau fiel nicht – ${NAMES[q]} hat sie (und hatte mindestens ${st.nPer<=6?3:4} ${SN[g.suit]}).`:`Die ${SN[g.suit]}-Sau hat sicher ${NAMES[q]} – ${NAMES[q]} spielt mit ${st.decl===V?'dir':NAMES[st.decl]}.`});}
+  return out;}
+const api={factLines,threatsOf,knowFacts,certFacts:knowFacts,deckOf};
+// Browser: NICHT knowFacts exportieren – der Analyzer hat schon eine Funktion knowFacts(s,c,b)!
+Object.assign(root,{certFacts:knowFacts,threatsOf,factLines});
+})(typeof window!=='undefined'?window:globalThis);
+
+// inferFacts(st, viewer, ctx) – was der Spieler `viewer` über die anderen WISSEN bzw. mit gemessener
+// Verlässlichkeit ≥ 85 % SCHLIESSEN kann. Nur öffentliche Information + eigene Hand des Betrachters.
+//
+// st   : Engine-Zustand (newState/play; st.hist, st.voids, st.played, st.by, st.passInfo, st.kontraBy)
+// ctx  : {names:[..], female:p=>bool, bids:[{p,cur,ch:{type,suit}|null}] (Reihenfolge der Ansage), klopf:[0/1 x4], minRel:.85}
+// Rückgabe: [{p, kind, certain, rel, k, text}]  – k = Stich (1-basiert) bzw. 0 = Ansage; rel = gemessene Trefferquote (1 = Regel/Zählen)
+//
+// Abhängigkeiten (globale Engine-Funktionen): deck, cardName, SUITS, RNAME, PTS, knownAlly, legal-freie Logik.
+(function(root){
+const cS=c=>c>>3,cR=c=>c&7;
+// Gemessene Trefferquoten (KI Stufe 4, Selbstspiel, siehe report.md). Schlüssel: variant|type|muster
+// Nur Werte ≥ 0,85 mit n ≥ 30 sind eingetragen; alles andere wird NICHT ausgegeben.
+const REL={ // gemessen an 397 langen + 499 kurzen Selbstspielen (KI Stufe 4), Trefferquote je Ereignis, n ≥ 30
+  'long|*|pass0_O<=2':.99,'short|*|pass0_O<=2':.99,             // n=318 / 456
+  'long|*|pass0_noSolo':.93,                                     // keine Farbe mit ≥6 Trümpfen; kurz (≥5) nur 86 % -> nicht ausgeben
+  'long|*|passSau_O<=2':.99,'short|*|passSau_O<=2':.99,          // n=435 / 374
+  'long|sau|decl_tr>=4':.89,                                     // kurz nur 73 % -> nicht ausgeben
+  'long|sau|decl_O>=1':.96,'short|sau|decl_O>=1':.99,
+  'long|solo|decl_tr>=6':.97,'short|solo|decl_tr>=5':.99,         // n=42 / 108
+  'long|solo|decl_O>=2':.95,'short|solo|decl_O>=2':.95,
+  'long|wenz|decl_U>=2':.99,'short|wenz|decl_U>=2':.99,           // in allen Testspielen erfüllt, aber keine Regel
+  'long|geier|decl_O>=2':.99,'short|geier|decl_O>=2':.99,
+  'long|sau|oberZugegeben_<=1T':.92,'long|solo|oberZugegeben_<=1T':.92,'short|sau|oberZugegeben_<=1T':.89,'short|solo|oberZugegeben_<=1T':.96,
+  'long|sau|lowDiscard_<=1':.88,'long|solo|lowDiscard_<=1':.87,'short|sau|lowDiscard_<=1':.96,'short|solo|lowDiscard_<=1':.96,'short|wenz|lowDiscard_<=1':.90,'short|geier|lowDiscard_<=1':.91,
+  'long|sau|noRuffLast':.85,'long|wenz|noRuffLast':.97,'long|geier|noRuffLast':.97,'short|wenz|noRuffLast':.94,'short|geier|noRuffLast':.98,
+  'long|sau|cheapWinFollow':.96,'short|sau|cheapWinFollow':.96,'short|solo|cheapWinFollow':.95,
+  'long|sau|cheapTrumpOpp':.88,'long|solo|cheapTrumpOpp':.92,'short|sau|cheapTrumpOpp':.95,'short|solo|cheapTrumpOpp':.96,'short|wenz|cheapTrumpOpp':.99,
+  'long|sau|voidHasTrump':.95,'long|solo|voidHasTrump':.94,'short|sau|voidHasTrump':.94,'short|solo|voidHasTrump':.94,
+  // bewusst NICHT enthalten (gemessen < 85 %): Schmieren -> Partner (40–89 %, je nach Fall), nicht geschmiert -> Gegner (80–84 %),
+  // früh Trumpf -> Partner (35–83 %), Farbe statt Ruffarbe -> kein Partner (55–88 %), Kontrageber hat den höchsten fehlenden Trumpf (73–75 %),
+  // geklopft -> spielt selbst (46–50 %), Sau 1. Lauf -> alle dahinter bedienen (3–62 %).
+};
+// Beziehung zweier Spieler aus Sicht v: true = sicher gleiche Partei, false = sicher Gegner, null = offen
+function relKnown(st,v,a,b){if(a===b)return true;const ka=knownAlly(st,v,a),kb=knownAlly(st,v,b);
+  if(a===v)return kb;if(b===v)return ka;if(ka!==null&&kb!==null)return ka===kb;
+  // Gegner-Sicht im Sauspiel vor dem Aufdecken: die beiden anderen Nicht-Spieler sind SICHER verschiedene Parteien
+  if(st.g.type==='sau'&&ka===null&&kb===null&&v!==st.decl&&a!==st.decl&&b!==st.decl)return false;
+  return null;}
+function rel(st,key){const v=st.variant==='short'?'short':'long',t=st.g.type;return REL[v+'|'+t+'|'+key]??REL[v+'|*|'+key]??0;}
+
+function inferFacts(st,viewer,ctx){
+  ctx=ctx||{};const g=st.g,v=viewer,N=ctx.names||['Du','Marie','Sepp','Maxl'],minRel=ctx.minRel??.85;
+  const fem=ctx.female||(()=>false),er=p=>fem(p)?'sie':'er',erster=p=>fem(p)?'Erste':'Erster';
+  const out=[];const add=(p,kind,r,k,text,claim)=>{if(r<minRel)return;const C=kind.startsWith('C');
+    out.push({p,kind,certain:C,rel:C?1:r,k,text:C?text:text.replace(/\.$/,'')+` (Rückschluss, ca. ${Math.min(99,Math.round(r*100))} %).`,claim});};
+  const grp=c=>g.trump[c]?4:g.eff[c];
+  const gName=e=>e===4?'Trumpf':SUITS[e];
+  const me=st.hands[v];const others=[0,1,2,3].filter(p=>p!==v);
+  const H=st.hist||[];
+  // ---- Stich-Index, in dem p zuerst nicht bedient hat
+  const voidAt={};H.forEach((T,k)=>{const led=grp(T.tc[0]);T.tp.forEach((q,i)=>{if(i&&grp(T.tc[i])!==led&&voidAt[q+':'+led]===undefined)voidAt[q+':'+led]=k+1;});});
+  {const led=st.tc.length?grp(st.tc[0]):-1;st.tp.forEach((q,i)=>{if(i&&grp(st.tc[i])!==led&&voidAt[q+':'+led]===undefined)voidAt[q+':'+led]=H.length+1;});}
+  const isVoid=(p,e)=>!!st.voids[p*5+e]||st.hands[p].length===0;
+  const groups=g.type==='sau'?[4,0,1,3]:[4,0,1,2,3].filter(e=>e===4||!(g.type==='solo'&&e===g.suit));
+  const unseen=e=>deck(st.variant).filter(c=>grp(c)===e&&!st.played[c]&&!me.includes(c));
+  const lst=a=>a.length<=1?a.join(''):a.slice(0,-1).join(', ')+' und '+a[a.length-1];
+  const rk=c=>g.trump[c]?cardName(c):RNAME[cR(c)];
+
+  // ===== C1: Fehlfarben (sicher: nicht bedient)
+  for(const p of others)for(const e of groups){if(!st.voids[p*5+e])continue;const k=voidAt[p+':'+e];
+    add(p,'C_void',1,k||0,`${N[p]} hat${k?` in Stich ${k}`:''} ${e===4?'Trumpf':SUITS[e]} nicht bedient – ${er(p)} hat ${e===4?'keinen Trumpf':'kein '+SUITS[e]} mehr.`,{t:'max',p,e,n:0});}
+
+  // ===== C2: Wo liegen die restlichen Karten einer Farbe (Zählen + Fehlfarben)
+  const aceOpen=g.type==='sau'&&st.ace>=0&&!st.played[st.ace]&&!me.includes(st.ace);
+  for(const e of groups){const U=unseen(e);const cand=others.filter(p=>!isVoid(p,e));
+    if(!U.length){if(me.some(c=>grp(c)===e))add(-1,'C_allMine',1,H.length,e===4?'Alle übrigen Trümpfe hast du – kein anderer hat mehr Trumpf, deine Farbkarten kann niemand stechen.':`Alle übrigen ${SUITS[e]} hast du – kein anderer hat mehr ${SUITS[e]}.`,{t:'noneOut',e});
+      else if(deck(st.variant).some(c=>grp(c)===e&&st.played[c])&&e!==4)add(-1,'C_gone',1,H.length,`${SUITS[e]} ist komplett gespielt.`,{t:'noneOut',e});
+      else if(e===4)add(-1,'C_noTrump',1,H.length,`Kein anderer Spieler hat noch Trumpf – deine Farbkarten kann niemand mehr stechen.`,{t:'noneOut',e:4});
+      continue;}
+    if(cand.length===1){const p=cand[0];const vs=others.filter(q=>q!==p);
+      add(p,'C_holdsAll',1,H.length,`${lst(vs.map(q=>N[q]))} ${vs.length>1?'sind':'ist'} in ${gName(e)} frei – also hat ${N[p]} ${U.length===1?'die letzte '+(e===4?'Trumpfkarte':SUITS[e]+'-Karte')+': '+cardName(U[0]):'alle übrigen '+(e===4?'Trümpfe':SUITS[e])+': '+lst(U.map(rk))}.`,{t:'holds',p,cards:U});}
+    else if(e===4){add(-1,'C_trumpCount',1,H.length,`Noch ${U.length} ${U.length===1?'Trumpf':'Trümpfe'} bei den anderen (${lst(U.map(cardName))})${cand.length<3?` – nur noch bei ${lst(cand.map(q=>N[q]))}`:''}.`,{t:'outCount',e:4,n:U.length});}
+  }
+
+  // ===== C3: Rufsau-Regeln (Sauspiel)
+  if(g.type==='sau'){const d=st.decl,su=g.suit;
+    const known=st.acePlayedBy>=0?st.acePlayedBy:(st.davonBy>=0?st.davonBy:-1);
+    if(known>=0&&known!==v){const k=H.findIndex(T=>T.tc.includes(st.ace)||(st.davonBy>=0&&T.tp[0]===st.davonBy&&grp(T.tc[0])===su));
+      add(known,'C_partner',1,k+1,st.acePlayedBy>=0?`${N[known]} hat in Stich ${k+1} die ${SUITS[su]}-Sau gespielt – ${er(known)} spielt mit ${d===v?'dir':N[d]}.`
+        :`${N[known]} ist in Stich ${k+1} mit ${SUITS[su]} davongelaufen – ${er(known)} hat die ${SUITS[su]}-Sau, spielt mit ${d===v?'dir':N[d]} und hatte mindestens ${st.nPer<=6?3:4} ${SUITS[su]}.`,{t:'partner',p:known});}
+    if(known<0&&v!==st.partner&&v!==d){const two=others.filter(p=>p!==d);
+      add(-1,'C_oneOfTwo',1,H.length,`Die ${SUITS[su]}-Sau hat ${N[two[0]]} oder ${N[two[1]]}: Einer von beiden spielt mit ${N[d]}, der andere mit dir.`,{t:'oneOf',a:two[0],b:two[1]});}
+    if(d!==v){const dPlayed=H.some(T=>T.tc.some((c,i)=>T.tp[i]===d&&!g.trump[c]&&g.eff[c]===su))||st.tc.some((c,i)=>st.tp[i]===d&&!g.trump[c]&&g.eff[c]===su);
+      if(!dPlayed&&!st.voids[d*5+su]){const U=unseen(su).filter(c=>c!==st.ace);
+        add(d,'C_callerHas',1,0,U.length===1?`${N[d]} hat auf die ${SUITS[su]}-Sau gerufen und noch keine ${SUITS[su]} gespielt – ${er(d)} hat die ${cardName(U[0])} (die einzige, die noch fehlt).`
+          :`${N[d]} hat auf die ${SUITS[su]}-Sau gerufen und noch keine ${SUITS[su]} gespielt – ${er(d)} hat noch mindestens eine ${SUITS[su]} (ohne die Sau).`,U.length===1?{t:'holds',p:d,cards:U}:{t:'min',p:d,e:su,n:1});}}
+  }
+
+  // ===== P1: Ansage (gemessen; Aussagen über das AUSGETEILTE Blatt, auf jetzt umgerechnet)
+  // ctx.bids optional – sonst aus st.passInfo (Wert = Priorität, bei der „weiter“ gesagt wurde: 0 = vor jeder Ansage, 1 = nach Sauspiel)
+  const bids=ctx.bids||(st.passInfo?[0,1,2,3].filter(p=>st.passInfo[p]>=0).map(p=>({p,cur:st.passInfo[p],ch:null})):[]);const L=st.variant!=='short';
+  const playedBy=(p,f)=>deck(st.variant).filter(c=>st.by[c]===p&&f(c));
+  const isO=c=>cR(c)===4,isOU=c=>cR(c)===3||cR(c)===4;
+  for(const b of bids){const p=b.p;if(p===v)continue;
+    if(!b.ch&&b.cur===0){const ob=playedBy(p,isO).length;
+      add(p,'P_pass0',rel(st,'pass0_O<=2'),0,`${N[p]} hat als ${erster(p)} „weiter“ gesagt – ${er(p)} hatte höchstens 2 Ober`+(ob>=2?` und hat beide schon gespielt: kein Ober mehr.`:ob===1?`; einen hat ${er(p)} gespielt, also höchstens noch einen.`:'.'),{t:'origMax',p,f:'O',n:2});
+      add(p,'P_pass0solo',rel(st,'pass0_noSolo'),0,`${N[p]} hat als ${erster(p)} „weiter“ gesagt – ein Solo-Blatt (${L?6:5} Trümpfe in einer Farbe) hatte ${er(p)} nicht.`,{t:'origNoSolo',p,n:L?6:5});}
+    else if(!b.ch&&b.cur===1&&g.type==='sau'&&knownAlly(st,v,p)===false){const ob=playedBy(p,isO).length;
+      add(p,'P_passSau',rel(st,'passSau_O<=2'),0,`${N[p]} hat nach dem Sauspiel „weiter“ gesagt – ${er(p)} hatte höchstens 2 Ober`+(ob>=2?`, beide sind gespielt.`:'.'),{t:'origMax',p,f:'O',n:2});}
+  }
+  if(st.decl>=0&&st.decl!==v){const d=st.decl,t=g.type;
+    if(t==='sau'){add(d,'P_declSau',rel(st,'decl_O>=1'),0,`${N[d]} spielt ein Sauspiel – fast immer mit mindestens einem Ober.`,{t:'origMin',p:d,f:'O',n:1});
+      add(d,'P_declSau4',rel(st,'decl_tr>=4'),0,`${N[d]} spielt ein Sauspiel – meist mit mindestens 4 Trümpfen.`,{t:'origMin',p:d,f:'T',n:4});}
+    if(t==='solo'){const n=L?6:5,pl=playedBy(d,c=>g.trump[c]).length;
+      add(d,'P_declSolo',rel(st,L?'decl_tr>=6':'decl_tr>=5'),0,`${N[d]} spielt ${SUITS[g.suit]}-Solo – mit mindestens ${n} Trümpfen`+(pl?`; ${pl} davon sind gefallen, ${n-pl>0?'mindestens '+(n-pl)+' hat '+er(d)+' noch':''}`:'')+'.',{t:'origMin',p:d,f:'T',n});
+      add(d,'P_declSoloO',rel(st,'decl_O>=2'),0,`${N[d]} spielt ${SUITS[g.suit]}-Solo – mit mindestens 2 Obern.`,{t:'origMin',p:d,f:'O',n:2});}
+    if(t==='wenz')add(d,'P_declWenz',rel(st,'decl_U>=2'),0,`${N[d]} spielt Wenz – mit mindestens 2 Untern.`,{t:'origMin',p:d,f:'U',n:2});
+    if(t==='geier')add(d,'P_declGeier',rel(st,'decl_O>=2'),0,`${N[d]} spielt Geier – mit mindestens 2 Obern.`,{t:'origMin',p:d,f:'O',n:2});
+  }
+  // ===== P2: Spielweise (gemessen) – Aussage gilt für den Zeitpunkt nach dem Stich, wird auf jetzt fortgeschrieben
+  const after=(p,k,f)=>{let n=0;for(let j=k+1;j<H.length;j++)H[j].tp.forEach((q,i)=>{if(q===p&&f(H[j].tc[i]))n++;});st.tp.forEach((q,i)=>{if(q===p&&f(st.tc[i]))n++;});return n;};
+  H.forEach((T,k)=>{const led=grp(T.tc[0]);
+    for(let i=1;i<4;i++){const p=T.tp[i],x=T.tc[i];if(p===v)continue;
+      const pre=T.tc.slice(0,i),wi=winIdx(g,pre),wc=pre[wi],wp=T.tp[wi];const beat=beats(g,x,wc,g.eff[T.tc[0]]);
+      if(led===4&&g.trump[x]&&cR(x)===4&&!beat&&g.type!=='wenz'&&g.type!=='geier'&&!st.voids[p*5+4]){
+        const rest=1-after(p,k,c=>g.trump[c]);
+        if(rest===1)add(p,'P_oberZu',rel(st,'oberZugegeben_<=1T'),k+1,`${N[p]} hat in Stich ${k+1} den ${cardName(x)} nur zugegeben statt zu stechen – `+(rest?`${er(p)} hat höchstens noch einen Trumpf.`:`seitdem hat ${er(p)} einen Trumpf gespielt, ${er(p)} hat also wohl keinen mehr.`),{t:'max',p,e:4,n:rest});}
+      if(led!==4&&grp(x)!==led&&!g.trump[x]&&PTS[cR(x)]<10){const e=g.eff[x];if(st.voids[p*5+e])continue;
+        const rest=1-after(p,k,c=>!g.trump[c]&&g.eff[c]===e);
+        if(rest===1)add(p,'P_lowDisc',rel(st,'lowDiscard_<=1'),k+1,`${N[p]} hat in Stich ${k+1} ${cardName(x)} abgeworfen – `+(rest?`${er(p)} hat höchstens noch eine ${SUITS[e]}.`:`${er(p)} hat wohl kein ${SUITS[e]} mehr.`),{t:'max',p,e,n:rest});}
+      if(i===3&&led!==4&&grp(x)!==led&&!g.trump[x]){
+        let pt=0;for(let j=0;j<3;j++)pt+=PTS[cR(T.tc[j])];
+        // nur wenn die Parteien zu diesem Zeitpunkt ÖFFENTLICH waren (sonst weiß p selbst nicht, ob wp sein Partner ist)
+        const pub=g.type!=='sau'||(()=>{const a=H.findIndex(T2=>T2.tc.includes(st.ace)||(st.davonBy>=0&&T2.tp[0]===st.davonBy&&!g.trump[T2.tc[0]]&&g.eff[T2.tc[0]]===g.suit));return a>=0&&a<k;})()||p===st.partner&&false;
+        if(pt>=10&&pub&&relKnown(st,v,p,wp)===false&&!st.voids[p*5+4]){const lo=g.trump[wc]?g.pow[wc]:-1;
+          add(p,'P_noRuffLast',rel(st,'noRuffLast'),k+1,`${N[p]} war in Stich ${k+1} frei, saß hinten und hat ${pt} Augen nicht gestochen – ${er(p)} hat keinen Trumpf${lo>=0?' über dem '+cardName(wc):''}.`,{t:'noTrumpAbove',p,lo});}}
+      // hinten billig übernommen (bedient): keine kleinere Karte, die auch gereicht hätte
+      if(i===3&&beat&&grp(x)===led&&PTS[cR(x)]<10){const lo=grp(wc)===led?g.pow[wc]:-1;
+        const mid=deck(st.variant).filter(y=>grp(y)===led&&g.pow[y]>lo&&g.pow[y]<g.pow[x]&&PTS[cR(y)]<=PTS[cR(x)]&&!me.includes(y)&&!(st.played[y]&&st.by[y]!==p));
+        if(mid.length)add(p,'P_cheapWin',rel(st,'cheapWinFollow'),k+1,`${N[p]} hat in Stich ${k+1} hinten mit ${cardName(x)} übernommen – ${lst(mid.map(cardName))} hatte ${er(p)} nicht, sonst hätte ${er(p)} billiger gestochen.`,{t:'none',p,cards:mid.filter(y=>!st.played[y])});}
+      // Trumpf (Unter/Ober) nur zugegeben, Stich ging sicher an die Gegenpartei: kein kleinerer Trumpf mehr
+      if(led===4&&g.trump[x]&&(cR(x)===3||cR(x)===4)&&!beat&&relKnown(st,v,p,H[k].w)===false){
+        const low=deck(st.variant).filter(y=>g.trump[y]&&g.pow[y]<g.pow[x]&&PTS[cR(y)]<=PTS[cR(x)]&&!me.includes(y)&&!(st.played[y]&&st.by[y]!==p)&&!(st.played[y]&&H.findIndex(T2=>T2.tc.includes(y))<=k));
+        if(low.length)add(p,'P_cheapTrump',rel(st,'cheapTrumpOpp'),k+1,`${N[p]} hat in Stich ${k+1} den ${cardName(x)} in einen Gegnerstich gegeben – einen kleineren Trumpf (${lst(low.map(cardName))}) hatte ${er(p)} nicht mehr.`,{t:'none',p,cards:low.filter(y=>!st.played[y])});}
+    }});
+  // ===== P3: frei in einer Farbe, aber noch nicht trumpffrei -> hat noch Trumpf (nur früh im Spiel gemessen ≥ 85 %)
+  if(g.type==='sau'||g.type==='solo')for(const p of others){const n=st.hands[p].length;if(n<(L?5:4)||st.voids[p*5+4])continue;
+    const es=[0,1,2,3].filter(e=>!(g.type==='sau'&&e===2)&&!(g.type==='solo'&&e===g.suit)&&st.voids[p*5+e]);if(!es.length)continue;
+    if(unseen(4).length)add(p,'P_voidHasTrump',rel(st,'voidHasTrump'),H.length,`${N[p]} ist in ${lst(es.map(e=>SUITS[e]))} frei und hat noch Trumpf – ${es.length>1?'diese Farben':'diese Farbe'} kann ${er(p)} stechen.`,{t:'min',p,e:4,n:1});}
+  // Fakten zusammenfassen: pro Spieler+Art nur der jüngste
+  const seen=new Set(),res=[];for(let j=out.length-1;j>=0;j--){const f=out[j];const key=f.p+'|'+f.kind+'|'+(f.claim&&f.claim.e!==undefined?f.claim.e:'')+'|'+(f.kind==='C_holdsAll'?f.text:'');if(seen.has(key))continue;seen.add(key);res.unshift(f);}
+  return res;
+}
+Object.assign(root,{inferFacts,relKnown,INFER_REL:REL});
+})(typeof window!=='undefined'?window:globalThis);
+
+// ===== Analysemodus: sicheres Wissen (certFacts) – zwischengespeichert, mit Notfall-Ersatz aus den Fehlfarben
+function CFs(s){const k=s.hist.length+':'+s.tc.length+':'+s.hands[0].length+':'+s.done;
+  if(s._cfk===k&&s._cf)return s._cf;let F=null;try{F=certFacts(s,0);}catch(e){F=null;}
+  if(!F||F.error)F=cfFallback(s);s._cf=F;s._cfk=k;return F;}
+function cfFallback(s){const g=s.g,me=s.hands[0],grp=c=>g.trump[c]?4:g.eff[c];
+  const unseen=deck(s.variant).filter(c=>!s.played[c]&&!me.includes(c)&&!s.tc.includes(c));
+  const possible={},holder={};for(const c of unseen){possible[c]=[1,2,3].filter(p=>s.hands[p].length&&!s.voids[p*5+grp(c)]);holder[c]=possible[c].length===1?possible[c][0]:-1;}
+  const players={};for(const p of [1,2,3]){const mx=[0,1,2,3,4].map(e=>unseen.filter(c=>grp(c)===e&&possible[c].includes(p)).length);
+    players[p]={n:s.hands[p].length,min:[0,0,0,0,0],max:mx,void:mx.map(x=>x?0:1),voidByPlay:[0,1,2,3,4].map(e=>s.voids[p*5+e]?1:0),certain:[],exact:[null,null,null,null,null],handKnown:false};}
+  const out=e=>unseen.filter(c=>grp(c)===e),trumpsOut=out(4),myCards={};
+  for(const c of me){const e=grp(c),hu=unseen.filter(x=>grp(x)===e&&g.pow[x]>g.pow[c]);const ruffers=g.trump[c]?[]:[1,2,3].filter(p=>players[p].max[4]>0);
+    myCards[c]={top:!hu.length,higherOut:hu,ruffers,sure:!hu.length&&!ruffers.length,suitOut:out(e).length};}
+  return {viewer:0,players,unseen,holder,possible,trumpTotal:deck(s.variant).filter(c=>g.trump[c]).length,trumpsOut,trumpsOutN:trumpsOut.length,noTrumpOut:!trumpsOut.length,
+    suitOut:[0,1,2,3].map(out),aceHolder:-1,aceCand:null,davonKnown:false,myCards,voidAt:{},fallback:true};}
+// sicher frei (gespielt ODER abgezählt)
+function cfVoid(s,p,e){const F=CFs(s);return p>0&&F.players[p]?!!F.players[p].void[e]:!!s.voids[p*5+e];}
+// Sichere Sätze, die zu diesem Zug gehören (Farbe von c/b, angespielte Farbe, Trumpf) – höchstens n
+function sureFacts(s,c,b,n,skip){const g=s.g;if(g.type==='ramsch'||g.type==='bettel')return [];const F=CFs(s);if(F.fallback)return [];
+  const grp=x=>g.trump[x]?4:g.eff[x],es=new Set([grp(c)]);if(b!==undefined)es.add(grp(b));if(s.tc.length)es.add(grp(s.tc[0]));
+  const trumpRel=es.has(4)||[c,b].some(x=>x!==undefined&&!g.trump[x]);
+  const after=sitInfo(s).after;let L;try{L=factLines(s,F,NAMES);}catch(e){return [];}
+  const rank={noTrump:1,sure:2,exact:3,topTrump:4,voidCount:5,trumpCount:6,ace:7,top:8,cards:9};
+  const pick=L.filter(l=>{switch(l.k){
+    case 'noTrump':return trumpRel;
+    case 'trumpCount':return es.has(4)&&/ – alle bei /.test(l.t)||es.has(4)&&F.trumpsOutN<=2;
+    case 'exact':case 'voidCount':return es.has(l.e)&&(l.e===4||l.p===undefined||after.includes(l.p)||!s.tc.length);
+    case 'sure':case 'topTrump':return !s.tc.length&&(l.c===c||l.c===b);
+    case 'top':return !s.tc.length&&(l.c===c||l.c===b)&&!/stechen kann aber noch \S+ oder \S+ oder/.test(l.t);
+    case 'ace':return s.acePlayedBy<0;
+    case 'cards':return after.includes(l.p)&&/komplett bekannt/.test(l.t);}return false;})
+   .sort((x,y)=>rank[x.k]-rank[y.k]);
+  const hasEx4=pick.some(l=>l.k==='exact'&&l.e===4||l.k==='noTrump');const pk=pick.filter(l=>!(hasEx4&&l.k==='trumpCount')).map(l=>l.t);
+  const sk=(skip||'').replace(/<[^>]+>/g,'');const dupT=/den letzten Trumpf|übrigen Trümpfe|keiner mehr Trumpf/.test(sk);
+  const dupS=/kann keiner stechen/.test(sk);
+  return [...new Set(pk)].filter(t=>!(dupS&&/sicherer Stich, wenn du sie ausspielst/.test(t))&&!sk.includes(t.slice(0,40))&&!(dupT&&/^(Kein Trumpf mehr draußen|Noch \d+ Trümpfe? draußen|.* hat \S+ (den letzten Trumpf|die restlichen Trümpfe))/.test(t))).slice(0,n||2);}
+// Beweis, dass die ausgespielte Karte c den Stich sicher holt (sonst '')
+function leadProof(s,c){const g=s.g;if(s.tc.length||g.type==='ramsch'||g.type==='bettel')return '';const F=CFs(s),M=F.myCards[c];if(!M||!M.sure)return '';const nm=cardName;
+  if(g.trump[c])return F.trumpsOutN?`${nm(c)} ist der höchste Trumpf im Spiel – der Stich ist dir sicher.`:`Außer dir hat keiner mehr Trumpf – ${nm(c)} holt den Stich sicher.`;
+  if(F.noTrumpOut)return `Außer dir hat keiner mehr Trumpf – ${nm(c)} kann keiner stechen.`;
+  const e=g.eff[c],tp=[1,2,3].filter(p=>F.players[p].max[4]>0),nn=tp.map(p=>NAMES[p]).join(' und ');
+  return `${nm(c)} ist die höchste ${SUITS[e]}-Karte, und ${nn} ${tp.length>1?'haben':'hat'} sicher noch ${SUITS[e]} – ${tp.length>1?'sie müssen':'muss'} bedienen, keiner kann stechen.`.replace(/ – muss bedienen/,` – ${typeof isFemale==='function'&&tp.length===1&&isFemale(tp[0])?'sie':'er'} muss bedienen`);}
+// Gruppe e (0–3 Farbe, 4 Trumpf): hat nur noch EIN Spieler Karten davon?
+function groupOne(s,e){const F=CFs(s),g=s.g,un=(e===4?F.trumpsOut:F.suitOut[e]);if(!un.length)return null;
+  const H=[1,2,3].filter(p=>F.players[p].max[e]>0);if(H.length!==1)return null;const p=H[0],o=[1,2,3].filter(q=>q!==p).map(q=>NAMES[q]);
+  const cs=un.slice().sort((a,b)=>g.pow[b]-g.pow[a]),sh=x=>e===4?cardName(x):cardName(x).split('-')[1];
+  const what=e===4?(cs.length===1?`den letzten Trumpf (${sh(cs[0])})`:`alle ${cs.length} übrigen Trümpfe: ${cs.map(sh).join(', ')}`):(cs.length===1?`die letzte ${SUITS[e]}-Karte (${sh(cs[0])})`:`alle ${cs.length} übrigen ${SUITS[e]}: ${cs.map(sh).join(', ')}`);
+  return {p,cards:cs,txt:`${o.join(' und ')} ${o.length>1?'sind':'ist'} ${e===4?'trumpffrei':'in '+SUITS[e]+' frei'} – ${NAMES[p]} hat ${what}.`};}
+// Text auf höchstens n Sätze und max Zeichen kürzen (an Satz- bzw. Gedankenstrich-Grenzen)
+function clampTxt(t,max,n){t=String(t||'').replace(/\s+/g,' ').trim();if(!t)return t;const plain=t.replace(/<[^>]+>/g,'');
+  if(/<[^>]+>/.test(t)&&plain.length<=max)return t;t=plain;
+  let S=spl(t);if(n)S=S.slice(0,n);let o='';for(const x of S){const y=o?o+' '+x:x;if(y.length<=max)o=y;else break;}
+  if(o)return o;const s=S[0]||t;const C=s.split(' – ');o=C[0];for(let i=1;i<C.length;i++){const y=o+' – '+C[i];if(y.length<=max-1)o=y;else break;}
+  o=o.replace(/[.;:,]$/,'');if(o.length+1<=max)return o+'.';return o.slice(0,o.lastIndexOf(' ',max-2))+' …';}
+// Merkspruch nur, wenn er zu 100 % zur Lage passt. K = Karte, von der der Spruch spricht (bei Fehler: die bessere b, sonst c)
+function ruleFits(key,s,c,b,grade){
+  const g=s.g,T=x=>g.trump[x]===1,P=x=>PTS[x&7],I=sitInfo(s),me=s.hands[0],L=legal(s,0),F=CFs(s);
+  const bad=grade==='fehler'||grade==='ungenau',good=grade==='gut'||grade==='stark';
+  if(b===undefined||b===c){if(!(grade==='ok'&&(key==='search'||key==='oppTrump')))return false;}
+  if(!bad&&!good){ // „solide“: nur, wenn der Spruch genau den gespielten Zug beschreibt
+    if(key==='search')return g.type==='sau'&&I.pos===0&&I.my===0&&!s.gesucht&&s.acePlayedBy<0&&!T(c)&&g.eff[c]===g.suit;
+    if(key==='oppTrump')return I.pos===0&&I.my===0&&!T(c)&&b!==undefined&&T(b);
+    return false;}
+  const K=bad?b:c,O=bad?c:b,opp=p=>knownAlly(s,0,p)!==true,V=(p,e)=>cfVoid(s,p,e),hasT=p=>F.players[p]?F.players[p].max[4]>0:!s.voids[p*5+4];
+  const outT=F.trumpsOut;const oppT=outT.length>0&&[1,2,3].some(p=>opp(p)&&hasT(p));
+  const runs=e=>s.hist.filter(H=>g.eff[H.tc[0]]===e&&!T(H.tc[0])).length;
+  const bw=x=>I.pos>0&&beats(g,x,I.wc,I.led),canBeat=L.some(bw),allyW=I.pos>0&&(I.wp===0||knownAlly(s,0,I.wp)===true);
+  const void0=I.pos>0&&I.led!==4&&!me.some(x=>!T(x)&&g.eff[x]===I.led);const minPts=xs=>Math.min(...xs.map(P));
+  switch(key){
+   case 'search':return g.type==='sau'&&I.pos===0&&I.my===0&&!s.gesucht&&s.acePlayedBy<0&&!T(K)&&g.eff[K]===g.suit;
+   case 'oppTrump':return I.pos===0&&I.my===0&&bad&&T(c)&&!T(b)&&me.filter(T).length<4;
+   case 'oppAce':return I.pos===0&&!T(K)&&(K&7)===7&&runs(g.eff[K])===0&&!(bad&&T(c))&&![1,2,3].some(p=>opp(p)&&V(p,g.eff[K])&&hasT(p));
+   case 'kurzLang':return I.pos===0&&I.my===0&&g.type!=='sau'&&(s.decl+4)%4===1&&!T(K)&&!T(O)&&g.eff[K]!==g.eff[O]&&me.filter(x=>!T(x)&&g.eff[x]===g.eff[K]).length>=3;
+   case 'langKurz':return I.pos===0&&I.my===0&&g.type!=='sau'&&(s.decl+4)%4===3&&!T(K)&&!T(O)&&g.eff[K]!==g.eff[O]&&me.filter(x=>!T(x)&&g.eff[x]===g.eff[K]).length<=2;
+   case 'deadSuit':return (g.type==='wenz'||g.type==='geier')&&I.pos===0&&I.my===0&&bad&&!T(c)&&s.played[g.eff[c]*8+7]&&s.played[g.eff[c]*8+6]&&g.eff[K]!==g.eff[c];
+   case 'pull':return I.pos===0&&I.my===1&&oppT&&T(K)&&!T(O);
+   case 'pullHigh':return I.pos===0&&I.my===1&&T(K)&&T(O)&&g.pow[K]>g.pow[O]&&outT.some(y=>g.pow[y]>g.pow[O])&&!outT.some(y=>g.pow[y]>g.pow[K]);
+   case 'aceLead':return I.pos===0&&I.my===1&&!T(K)&&(K&7)===7&&outT.filter(y=>[1,2,3].some(p=>opp(p)&&hasT(p))).length<=2;
+   case 'aceEarly':return I.pos===0&&I.my===1&&!T(K)&&(K&7)===7&&runs(g.eff[K])===0&&T(O)&&oppT;
+   case 'davon':return g.type==='sau'&&I.pos===0&&s.partner===0&&!s.gesucht&&!T(K)&&g.eff[K]===g.suit&&K!==s.ace;
+   case 'showAce':return g.type==='sau'&&I.pos===0&&s.partner===0&&!s.gesucht&&(K===s.ace||O===s.ace)&&me.some(T);
+   case 'schmier':return I.pos>0&&allyW&&I.wp!==0&&!bw(K)&&P(K)>=10&&trickSafe(s,K)&&P(O)<P(K);
+   case 'feedAlly':return I.pos>0&&!allyW&&!bw(K)&&P(K)>=3&&allyCanTake(s,K)&&P(O)<P(K);
+   case 'schmierRisk':return I.pos>0&&allyW&&!bw(K)&&P(K)>=10&&!trickSafe(s,K)&&good;
+   case 'overPartner':return I.pos>0&&allyW&&I.wp!==0&&bad&&bw(c)&&!bw(b);
+   case 'dump':return I.pos>0&&!canBeat&&!allyW&&P(K)<=2&&P(O)>P(K);
+   case 'giveAway':return I.pos>0&&!bw(K)&&!bw(O)&&!allyW&&P(K)===minPts(L.filter(x=>!bw(x)))&&P(O)>P(K);
+   case 'trumpUnder':return void0&&T(K)&&!bw(K)&&!T(O)&&P(O)>P(K);
+   case 'trumpFollow':return I.pos>0&&I.led===4&&T(K)&&T(O)&&!bw(K)&&!bw(O)&&g.pow[K]<g.pow[O];
+   case 'allyGive':return I.pos>0&&allyW&&!bw(K)&&!trickSafe(s,O)&&P(O)>=10&&P(K)<10;
+   case 'duck':return I.pos>0&&canBeat&&!bw(K)&&bw(O)&&P(K)<=4&&(I.pt<=6||!trickSafe(s,O));
+   case 'secondTake':return I.pos===1&&bw(K)!==bw(O)&&!(T(K)&&T(O));
+   case 'safeTake':return I.pos>0&&bw(K)&&bw(O)&&I.after.every(p=>knownAlly(s,0,p)===true)&&g.pow[K]<g.pow[O];
+   case 'lastTake':return I.pos===3&&bw(K)&&bw(O)&&P(K)>P(O);
+   case 'lastMin':return I.pos===3&&bw(K)&&bw(O)&&g.pow[K]<g.pow[O]&&P(K)<=P(O);
+   case 'lastGrab':return I.pos===3&&!allyW&&bw(K)&&!bw(O)&&I.pt+P(K)>=10;
+   case 'unterRuff':return I.pos>0&&I.pos<3&&(g.type==='sau'||g.type==='solo')&&void0&&(K&7)===3&&T(O)&&g.pow[O]<g.pow[K]&&trickThreats(s,O).length>0;
+   case 'lowRuff':return I.pos>0&&I.pos<3&&void0&&T(K)&&T(O)&&g.pow[K]<g.pow[O]&&bw(K)&&good;
+   case 'rufSpatz':return g.type==='sau'&&s.decl===0&&!s.gesucht&&!T(K)&&g.eff[K]===g.suit&&I.pos>0&&I.led!==g.suit;
+   case 'take':return I.pos>0&&bw(K)&&bw(O)&&g.pow[K]<g.pow[O]&&!trickThreats(s,K).length;
+   case 'aceFirst':return I.pos>0&&!T(K)&&(K&7)===7&&I.led===g.eff[K]&&runs(I.led)===0;
+   case 'ruff':return void0&&T(K)&&bw(K)&&(!bw(O)&&I.pt>=10||T(O)&&bw(O)&&g.pow[K]<g.pow[O]&&!trickThreats(s,K).length);
+   case 'trumpLeadSafe':return I.pos===0&&I.my===0&&T(K)&&T(O)&&g.pow[K]>g.pow[O]&&(O&7)===7&&!outT.some(y=>g.pow[y]>g.pow[K]);
+   case 'sideLead':return g.type==='sau'&&I.pos===0&&I.my===1&&!T(K)&&[1,2,3].some(p=>knownAlly(s,0,p)===true&&V(p,g.eff[K])&&hasT(p));
+   case 'selfSearch':return g.type==='sau'&&s.decl===0&&I.pos===0&&!s.gesucht&&bad&&!T(c)&&g.eff[c]===g.suit;
+   case 'pullDone':return I.pos===0&&I.my===1&&!oppT&&bad&&T(c)&&!T(b);
+   case 'spatzNow':return I.pos===0&&s.decl===0&&g.type!=='sau'&&!oppT&&!T(K)&&(K&7)!==7&&P(K)<=4&&(T(O)||P(O)>=10);
+   case 'wenzAce':return (g.type==='wenz'||g.type==='geier')&&I.pos===0&&I.my===0&&!T(K)&&(K&7)===7;
+   case 'oppSuit':return I.pos===0&&I.my===0&&!T(K)&&T(O)&&bad;
+  }
+  return false;}
+// Gelesene Schlüsse (≥ 85 % gemessen, als Rückschluss gekennzeichnet) – nur, was nicht ohnehin sicher feststeht
+function inferLines(s){const g=s.g;if(g.type==='ramsch'||g.type==='bettel')return [];let L=[];
+  try{L=inferFacts(s,0,{names:NAMES,female:p=>typeof isFemale==='function'&&isFemale(p)});}catch(e){return [];}
+  const F=CFs(s),grp=c=>g.trump[c]?4:g.eff[c];
+  return L.filter(f=>{if(f.certain)return false;const c=f.claim||{},P=F.players[c.p];if(!P)return true;
+    switch(c.t){case 'min':return P.max[c.e]>0&&P.min[c.e]<c.n;
+      case 'max':return P.max[c.e]>c.n;
+      case 'none':return (c.cards||[]).some(y=>(F.possible[y]||[]).includes(c.p));
+      case 'noTrumpAbove':return F.trumpsOut.some(y=>g.pow[y]>c.lo&&(F.possible[y]||[]).includes(c.p));
+      case 'origMin':{const kind=y=>c.f==='O'?(y&7)===4:c.f==='U'?(y&7)===3:g.trump[y];let n=0;for(let y=0;y<32;y++)if(s.by[y]===c.p&&kind(y))n++;return n<c.n;}}
+    return true;});}
+// Rückschlüsse, die zu DIESEM Zug gehören: Spieler nach dir bzw. der Spieler, Gruppe = Farbe von c/b, angespielte Farbe oder Trumpf
+function readLines(s,c,b,n){const g=s.g,grp=x=>g.trump[x]?4:g.eff[x],es=new Set([grp(c)]);if(b!==undefined)es.add(grp(b));if(s.tc.length)es.add(grp(s.tc[0]));
+  const I=sitInfo(s),who=new Set(I.after.concat(s.decl>0?[s.decl]:[]));let L=[];try{L=inferLines(s);}catch(e){return [];}
+  const ok=f=>{const cl=f.claim||{};if(!who.has(f.p))return false;
+    if(cl.e!==undefined)return es.has(cl.e);if(cl.cards&&cl.cards.length)return cl.cards.some(y=>es.has(grp(y)));
+    if(cl.t==='noTrumpAbove'||cl.t==='origMin'||cl.t==='origMax')return es.has(4)&&s.done<=4;return false;};
+  return L.filter(ok).sort((x,y)=>y.k-x.k).slice(0,n||1).map(f=>f.text);}
+
+// Längenbudget „Ausführlich“ (alle Abschnitte zusammen, ohne Merke): die Kurzfassung bleibt immer, danach in Reihenfolge, solange Platz ist
+function budgetFull(ev,max){if(!ev||!ev.full)return;const len=x=>String(x).replace(/<[^>]+>/g,'').length;let tot=0;
+  for(const sec of ev.full)sec.items=sec.items.filter((x,i)=>{const l=len(x);if(sec===ev.full[0]&&i===0){tot+=l;return true;}if(tot+l>max)return false;tot+=l;return true;});
+  ev.full=ev.full.filter(x=>x.items&&x.items.length);}
+
 // ---------- übersichtliche Darstellung: kompakt + ausführlich
 const spl=t=>(t||'').split(/(?<=[.!?])(?<!\bca\.)(?<!\bbzw\.)(?<!\bz\. B\.)(?<!\bd\. h\.)\s+(?=[A-ZÄÖÜ„0-9])/).filter(Boolean);
 const vb=(p,du,er)=>p===0?du:er;
@@ -4194,10 +4619,10 @@ function posLines(s){
   const g=s.g,I=sitInfo(s),L=[];
   const posTxt=['Du spielst aus','Du sitzt an 2. Stelle','Du sitzt an 3. Stelle','Du sitzt hinten (siehst alle Karten)'][I.pos];
   L.push(I.pos?`${posTxt}. ${NAMES[s.leader]} ${vb(s.leader,'hast','hat')} ${cardName(s.tc[0])} angespielt, vorne ${relLab(s,I.wp)} mit ${cardName(I.wc)} (${I.pt} Augen).`:posTxt+'.');
-  if(I.after.length)L.push('Nach dir: '+I.after.map(p=>{const st=[];if(I.led>=0&&s.voids[p*5+I.led])st.push(I.led===4?'trumpffrei':'frei in '+SUITS[I.led]);else if(s.voids[p*5+4])st.push('trumpffrei');return relLab(s,p)+(st.length?' – '+st.join(', '):'');}).join('; ')+'.');
+  if(I.after.length)L.push('Nach dir: '+I.after.map(p=>{const st=[];if(I.led>=0&&cfVoid(s,p,I.led))st.push(I.led===4?'trumpffrei':'frei in '+SUITS[I.led]);else if(cfVoid(s,p,4))st.push('trumpffrei');return relLab(s,p)+(st.length?' – '+st.join(', '):'');}).join('; ')+'.');
   if(g.type!=='sau'&&g.type!=='ramsch'&&s.decl!==0){const rel=((s.decl-(I.pos?s.leader:0))+4)%4;
     if(I.pos===0&&rel!==2)L.push(rel===1?'Spieler direkt hinter dir (kurzer Weg).':'Spieler ganz hinten (langer Weg).');}
-  if(g.type==='sau'&&s.acePlayedBy<0&&s.partner!==0)L.push(s.decl===0?'Rufsau noch nicht gefallen – dein Partner ist noch unbekannt.':`Rufsau noch nicht gefallen – Partner von ${NAMES[s.decl]} unbekannt.`);
+  if(g.type==='sau'&&s.acePlayedBy<0&&s.davonBy<0&&s.partner!==0){const two=[1,2,3].filter(p=>p!==s.decl);L.push(s.decl===0?'Rufsau noch nicht gefallen – dein Partner ist noch unbekannt.':`Rufsau noch nicht gefallen: ${NAMES[two[0]]} oder ${NAMES[two[1]]} hat sie – einer spielt mit ${NAMES[s.decl]}, der andere mit dir.`);}
   return L;
 }
 function histLines(s,focus,lim,forceT){lim=lim||3;
@@ -4222,7 +4647,8 @@ function histLines(s,focus,lim,forceT){lim=lim||3;
 function voidSrc(s){const m={},g=s.g;for(const H of (R?R.hist:[])){if(!H.cards.length)continue;const led=g.eff[H.cards[0]];
   H.cards.forEach((x,k)=>{if(k>0&&g.eff[x]!==led){const key=H.pl[k]+':'+led;if(!(key in m))m[key]=H.n;}});}return m;}
 // offenes Wissen: Wer nach mir kann den Stich (mit 'card' von mir) noch übernehmen – und womit?
-function trickThreats(s,card){
+function trickThreats(s,card){if(typeof certFacts==='function'){const F=CFs(s),tcAll=s.tc.concat([card]),af=[];for(let i=s.tc.length+1;i<4;i++)af.push((s.leader+i)%4);
+    return af.filter(p=>knownAlly(s,0,p)!==true).map(p=>({p,ys:threatsOf(s,F,p,tcAll)})).filter(x=>x.ys.length);}
   const g=s.g,tc=s.tc.concat([card]),led=g.eff[tc[0]],w=tc[winIdx(g,tc)],me=s.hands[0];
   const after=[];for(let i=s.tc.length+1;i<4;i++)after.push((s.leader+i)%4);
   const out=deck(s.variant).filter(y=>!s.played[y]&&!me.includes(y)&&!tc.includes(y)&&beats(g,y,w,led));
@@ -4234,32 +4660,18 @@ function trickSafe(s,card){const g=s.g,tc=s.tc.concat([card]),tp=s.tp.concat([0]
   if(!(wp===0||knownAlly(s,0,wp)===true))return false;return !trickThreats(s,card).length;}
 function allyCanTake(s,card){const g=s.g,tc=s.tc.concat([card]),led=g.eff[tc[0]],w=tc[winIdx(g,tc)],me=s.hands[0];
   const out=deck(s.variant).filter(y=>!s.played[y]&&!me.includes(y)&&!tc.includes(y)&&beats(g,y,w,led));
-  for(let i=s.tc.length+1;i<4;i++){const p=(s.leader+i)%4;if(knownAlly(s,0,p)!==true)continue;
-    if(out.some(y=>g.eff[y]===led?!s.voids[p*5+led]:(g.trump[y]===1&&!s.voids[p*5+4])))return true;}
+  const F=CFs(s);for(let i=s.tc.length+1;i<4;i++){const p=(s.leader+i)%4;if(knownAlly(s,0,p)!==true)continue;
+    if(threatsOf(s,F,p,tc).length)return true;}
   return false;}
 const dein=c=>((c&7)===7||(c&7)<=2)?'deine':'dein';
 const aug=n=>n===1?'1 Auge':n+' Augen';
 // Gelesene Signale als kurze Sätze (nur was wirklich etwas verrät)
 function signalLines(s,max){
-  const g=s.g,out=[],er=p=>typeof isFemale==='function'&&isFemale(p)?'sie':'er',nm=cardName,me=s.hands[0];
-  const nm0=p=>p===0?'dir':NAMES[p];
-  if(g.type==='sau'&&s.davonBy>0&&s.acePlayedBy<0)out.push({k:99,t:`${NAMES[s.davonBy]} hat ${SUITS[g.suit]} angespielt, ohne dass die Sau fiel – ${er(s.davonBy)} ist davongelaufen, hat also die ${SUITS[g.suit]}-Sau und spielt mit ${s.decl===0?'dir':NAMES[s.decl]}.`});
-  const sig=readSignals(s,0);const grp=c=>g.trump[c]?4:g.eff[c];
-  const open=(gr,lo,hi,pts)=>deck(s.variant).some(y=>grp(y)===gr&&g.pow[y]>lo&&g.pow[y]<hi&&PTS[y&7]<=pts&&!me.includes(y)&&!s.hist.slice(0).some(H=>H.tc.includes(y)));
-  const smearTo={};
-  for(const x of sig){
-    if(x.t==='cheap'&&x.grp===4&&(x.x&7)>=3&&open(4,-1,x.pow,x.pts))out.push({k:x.k,t:`${NAMES[x.p]} hat ${nm(x.x)} nur zugegeben statt eines kleineren Trumpfs – ${er(x.p)} hat wohl keinen billigeren Trumpf mehr${(x.x&7)===4?', vermutlich kaum noch Trumpf':''}.`});
-    else if(x.t==='cheapWin'&&open(x.grp,x.lo,x.pow,x.pts))out.push({k:x.k,t:`${NAMES[x.p]} hat unnötig hoch mit ${nm(x.x)} gestochen – ${er(x.p)} hatte wohl keine kleinere Karte, die gereicht hätte.`});
-    else if(x.t==='smear2'&&knownAlly(s,0,x.p)===null){smearTo[x.p]=x.w;out.push({k:x.k,t:`${NAMES[x.p]} hat ${nm0(x.w)} ${nm(x.x)} (${PTS[x.x&7]} Augen) geschmiert – ${er(x.p)} spielt vermutlich mit ${x.w===0?'dir':NAMES[x.w]}.`});}
-    else if(x.t==='noRuff2'&&!s.voids[x.p*5+4]&&knownAlly(s,0,x.p)===false)out.push({k:x.k,t:`${NAMES[x.p]} war frei, hat aber nicht gestochen, obwohl ${x.w===0?'du':NAMES[x.w]} viele Augen ${x.w===0?'geholt hast':'geholt hat'} – ${er(x.p)} hat wohl keinen Trumpf mehr${g.type==='sau'&&knownAlly(s,0,x.p)===null?' oder spielt mit '+(x.w===0?'dir':NAMES[x.w]):''}.`});
-    else if(x.t==='trumpLead'&&knownAlly(s,0,x.p)===null)out.push({k:x.k,t:`${NAMES[x.p]} hat früh Trumpf gespielt – so zeigt sich meist der Partner von ${s.decl===0?'dir':NAMES[s.decl]}.`});
-    else if(false)out.push({k:x.k,t:`${NAMES[x.p]} hat nicht gesucht, sondern ${nm(x.x)} gespielt – ${er(x.p)} ist in ${SUITS[g.suit]} wohl frei.`});
-    else if(x.t==='noSmear'&&smearTo[x.p]!==undefined&&smearTo[x.p]!==x.w&&knownAlly(s,0,x.p)===null)out.push({k:x.k+.5,t:`${NAMES[x.p]} hat zuerst ${nm0(smearTo[x.p])} geschmiert, ${x.w===0?'dir':NAMES[x.w]} aber nichts – das spricht dafür, dass ${er(x.p)} mit ${smearTo[x.p]===0?'dir':NAMES[smearTo[x.p]]} spielt.`});
-  }
-  // widersprüchliche Schmier-Schlüsse (derselbe Spieler schmiert zwei verschiedenen) nicht als Wissen ausgeben
-  const sm={};for(const x of sig)if(x.t==='smear2'&&knownAlly(s,0,x.p)===null){(sm[x.p]=sm[x.p]||new Set()).add(x.w);}
-  let o2=out;for(const p in sm)if(sm[p].size>1){o2=o2.filter(x=>!(x.t.startsWith(NAMES[p]+' hat ')&&/geschmiert/.test(x.t)));o2.push({k:5,t:`${NAMES[p]} hat schon verschiedenen Spielern geschmiert – daraus lässt sich ${er(+p)==='sie'?'ihr':'sein'} Partner noch nicht ablesen.`});}
-  return o2.sort((a,b)=>b.k-a.k).slice(0,max||3).map(x=>x.t);
+  const g=s.g,out=[],er=p=>typeof isFemale==='function'&&isFemale(p)?'sie':'er';
+  if(g.type==='sau'&&s.davonBy>0&&s.acePlayedBy<0)out.push({k:99,t:`${NAMES[s.davonBy]} hat ${SUITS[g.suit]} angespielt, ohne dass die Sau fiel – ${er(s.davonBy)} ist davongelaufen, hat also die ${SUITS[g.suit]}-Sau (und hatte mindestens ${s.nPer<=6?3:4} ${SUITS[g.suit]}) und spielt mit ${s.decl===0?'dir':NAMES[s.decl]}.`});
+  // Schmieren, früher Trumpf, „nicht gestochen“ usw. verraten laut Messung (< 85 %) zu wenig – nur gemessene Rückschlüsse ≥ 85 %, gekennzeichnet
+  for(const f of inferLines(s))out.push({k:f.k,t:f.text});
+  return out.sort((a,b)=>b.k-a.k).slice(0,max||3).map(x=>x.t);
 }
 // Warum ist die Chance höher? Was passiert in den Kartenverteilungen mit der einen bzw. anderen Karte
 function mechLines(s,c,b,res){
@@ -4271,7 +4683,7 @@ function mechLines(s,c,b,res){
   if(s.tc.length<4&&rc.tWin-rb.tWin>=.2&&!(s.g.pow[c]<s.g.pow[b]&&s.g.trump[c]===s.g.trump[b])){const I=sitInfo(s);
     const hiT=s.g.trump[c]&&s.g.pow[c]>=200;
     if(I.pos===0&&!hiT)return out;
-    out.push(I.pos===0?`${nm(c)} holt den Stich zwar öfter – trotzdem ist ${nm(b)} besser: ${nm(c)} hebst du für einen Stich mit Augen auf.`:`${nm(c)} holt den Stich zwar öfter – trotzdem ist ${nm(b)} besser: ${hiT?`für ${aug(I.pt)} gibst du keinen hohen Trumpf her, den brauchst du später noch`:I.pt<=4?`für ${aug(I.pt)} lohnt die stärkere Karte nicht`:'du behältst die stärkere Karte für später'}.`);return out;}
+    out.push(I.pos===0?`${nm(c)} holt den Stich zwar öfter – trotzdem ist ${nm(b)} besser: ${nm(c)} hebst du für einen Stich mit Augen auf.`:`${nm(c)} holt den Stich zwar öfter – trotzdem ist ${nm(b)} besser: ${hiT?(PTS[b&7]>=10?`die ${aug(I.pt+PTS[b&7])} gehen zwar an die Gegner, aber ${nm(c)} brauchst du für einen größeren Stich`:`für ${aug(I.pt+PTS[b&7])} gibst du keinen hohen Trumpf her, den brauchst du später noch`):I.pt<=4?`für ${aug(I.pt)} lohnt die stärkere Karte nicht`:'du behältst die stärkere Karte für später'}.`);return out;}
   if(s.tc.length<4&&Math.abs(rb.tWin-rc.tWin)>=.2){
     const tc=top(rc),tb=top(rb);
     const sure=p=>s.g.type!=='sau'||knownAlly(s,0,p)===false||p===s.decl;const isSearch=s.g.type==='sau'&&s.tc.length===0&&!s.gesucht&&!s.g.trump[c]&&s.g.eff[c]===s.g.suit&&s.team[0]===0;
@@ -4280,7 +4692,7 @@ function mechLines(s,c,b,res){
     if(tb&&tb.w!==0&&knownAlly(s,0,tb.w)===true&&tb.f>=.3)out.push(`Mit ${nm(b)} übernimmt ${oft(tb.f)==='sicher'?(provenTake(s,b,tb.w)?'':'fast immer '):oft(tb.f)+' '}dein Partner ${NAMES[tb.w]}${sitAfter(tb.w)?' hinter dir':''}.`);
     else if(rb.tWin>=.75)out.push(`Mit ${nm(b)} bleibt der Stich ${oft(rb.tWin)==='sicher'&&!trickSafe(s,b)?'fast immer':oft(rb.tWin)} bei euch.`);
   }else if(Math.abs(rb.tWin-rc.tWin)<.1){const P=x=>PTS[x&7];const dT=rb.tWin>.8&&rc.tWin>.8?P(b)-P(c):rb.tWin<.2&&rc.tWin<.2?P(c)-P(b):0;const dL=Math.round(rb.pts-rc.pts-dT);
-    if(dL>=6)out.push(`Den Unterschied merkst du erst später: Mit ${nm(b)} holt ihr in den restlichen Stichen im Schnitt ${aug(dL)} mehr.`);}
+    if(dL>=10)out.push(`Den Unterschied merkst du erst später: Mit ${nm(b)} holt ihr in den restlichen Stichen im Schnitt ${aug(dL)} mehr.`);}
   return out.slice(0,2);
 }
 
@@ -4303,7 +4715,7 @@ function reasonChain(s,c,b,good){
   const g=s.g,I=sitInfo(s),nm=cardName,T=x=>g.trump[x]===1,P=x=>PTS[x&7],out=[],m=voidSrc(s);
   if(g.type==='ramsch'||g.type==='bettel')return out;
   const sn=e=>e===4?'Trumpf':SUITS[e];
-  const freiTxt=(p,e)=>{const n=m[p+':'+e];return `${NAMES[p]} hat ${n?`in Stich ${n} `:''}auf ${sn(e)} nicht bedient – ${NAMES[p]} ist dort frei`;};
+  const freiTxt=(p,e)=>{const n=m[p+':'+e];return n?`${NAMES[p]} hat in Stich ${n} auf ${sn(e)} nicht bedient – ${NAMES[p]} ist dort frei`:`${NAMES[p]} ist in ${sn(e)} sicher frei (abgezählt)`;};
   const isEn=p=>knownAlly(s,0,p)===false,isAl=p=>knownAlly(s,0,p)===true;
   const outTr=deck(s.variant).filter(x=>T(x)&&!s.played[x]&&!I.me.includes(x)&&!s.tc.includes(x)).sort((a,b2)=>g.pow[b2]-g.pow[a]);
   const higher=x=>outTr.filter(y=>g.pow[y]>g.pow[x]);
@@ -4311,10 +4723,11 @@ function reasonChain(s,c,b,good){
   const sind=a=>a.length===1?'ist':'sind';
   const names=a=>a.map(p=>NAMES[p]).join(' und ');
   const runsOf=e=>{let k=0;for(const H of (R?R.hist:[]))if(H.w>=0&&g.eff[H.cards[0]]===e)k++;return k;};
+  const CF=CFs(s),CP=p=>CF.players[p],trTxt=p=>CP(p).min[4]>=1?'und hat sicher noch Trumpf':`und kann noch Trumpf haben (${CF.trumpsOutN} ${CF.trumpsOutN===1?'ist':'sind'} noch draußen)`;
   if(I.pos>0){
     const led=I.led,ledN=sn(led),bc=beats(g,c,I.wc,I.led),bb=beats(g,b,I.wc,I.led);
     const enAfter=I.after.filter(p=>!isAl(p)),alAfter=I.after.filter(isAl);
-    const enVoid=enAfter.filter(p=>led!==4&&s.voids[p*5+led]&&!s.voids[p*5+4]);
+    const enVoid=enAfter.filter(p=>led!==4&&CP(p).void[led]&&CP(p).max[4]>0);
     const thB=trickThreats(s,b),thC=trickThreats(s,c),safeB=trickSafe(s,b),safeC=trickSafe(s,c);
     const thCards=th=>[...new Set(th.flatMap(x=>x.ys))].sort((a,b2)=>g.pow[b2]-g.pow[a]);
     const thTxt=th=>`${names(th.map(x=>x.p))} ${th.length>1?'könnten':'könnte'} noch mit ${list(thCards(th))} übernehmen`;
@@ -4324,8 +4737,8 @@ function reasonChain(s,c,b,good){
     const mates=alAfter.length>1?'deine Mitspieler':'dein Partner';
     // 0) Farbsau beim ersten Lauf
     if(!T(b)&&(b&7)===7&&I.led===g.eff[b]&&bb&&!bc&&runsOf(I.led)===0&&enAfter.length){
-      const vd=enAfter.filter(p=>s.voids[p*5+I.led]);
-      out.push(`${SUITS[I.led]} läuft zum ersten Mal${vd.length?` – aber ${freiTxt(vd[0],I.led)}`:` – ${names(enAfter)} ${enAfter.length>1?'müssen':'muss'} sehr wahrscheinlich noch bedienen`}.`);
+      const vd=enAfter.filter(p=>CP(p).void[I.led]&&CP(p).max[4]>0);
+      out.push(`${SUITS[I.led]} läuft zum ersten Mal${vd.length?` – aber ${freiTxt(vd[0],I.led)}`:(enAfter.every(p=>CP(p).min[I.led]>=1)?` – ${names(enAfter)} ${enAfter.length>1?'müssen':'muss'} sicher bedienen`:` – noch keiner ist dort als frei bekannt`)}.`);
       out.push(safeB?`Deine ${nm(b)} holt den Stich sicher (${I.pt+11} Augen).`:`Jetzt kommt deine ${nm(b)} am ehesten durch (${I.pt+11} Augen); bei späteren Runden wird sie leichter gestochen.`);
       return out;
     }
@@ -4377,7 +4790,7 @@ function reasonChain(s,c,b,good){
         let why='';
         if(!enAfter.length)why=I.after.length?`nach dir kommt nur noch ${mates}`:`du bist als Letzter dran`;
         else if(!hiOut.length)why=`höher als ${nm(I.wc)} ist keine Karte mehr draußen`;
-        else why=enAfter.map(p=>`${NAMES[p]} ${s.voids[p*5+4]?'ist trumpffrei':'kann nichts Höheres mehr haben'}`).join(', ');
+        else why=enAfter.map(p=>`${NAMES[p]} ${CP(p).max[4]===0?'ist trumpffrei':'kann nichts Höheres mehr haben'}`).join(', ');
         out.push(`${NAMES[I.wp]} (Partner) liegt mit ${nm(I.wc)} vorne – ${why}.`);
         out.push(`Der Stich gehört also deiner Partei: Gib Augen dazu – ${nm(b)} bringt ${P(b)}${P(c)?' statt '+P(c):''}.`);
       }else{
@@ -4404,14 +4817,14 @@ function reasonChain(s,c,b,good){
     // 6) Zu niedrig – kann überstochen werden
     if(bb&&(!bc||g.pow[c]<g.pow[b])&&enAfter.length&&(!bc||!safeC)){
       out.push(`Hinter dir ${enAfter.length>1?'kommen':'kommt'} noch ${names(enAfter)}${vx.length?` – ${NAMES[vx[0]]} ist frei in ${ledN}${m[vx[0]+':'+led]?` (seit Stich ${m[vx[0]+':'+led]})`:''}`:''}.`);
-      if(!bc)out.push(`Mit ${nm(c)} holst du den Stich gar nicht – ${nm(b)} ${safeB?'holt ihn sicher':'holt ihn'}${I.pt?` (${aug(I.pt)} im Stich)`:''}.`);
+      if(!bc){const kb=thCards(thB);out.push(`Mit ${nm(c)} holst du den Stich gar nicht – ${nm(b)} ${safeB||!kb.length?'holt ihn sicher':`kann ihn holen; drüber ${kb.length===1?'kommt nur noch '+nm(kb[0]):'kommen nur noch '+list(kb)}`}${I.pt?` (${aug(I.pt)} im Stich)`:''}.`);}
       else{const kb=thCards(thB),kc=thCards(thC);
         out.push(`${nm(c)} kann noch überstochen werden (${thTxt(thC)}) – ${safeB?`${nm(b)} hält den Stich sicher`:kb.length<kc.length?`über ${nm(b)} ${kb.length===1?`ist nur noch ${nm(kb[0])}`:`sind nur noch ${kb.length} statt ${kc.length} Karten`} draußen`:P(b)<P(c)?`mit ${nm(b)} riskierst du nur ${aug(P(b))} statt ${P(c)}`:`${nm(b)} hat die besseren Chancen`}.`);}
       return out;
     }
     // 6b) Hinten sitzen und mitnehmen
     if(bb&&!bc&&!enAfter.length&&!wAl){
-      out.push(`Nach dir ${I.after.length?(alAfter.length>1?'kommen':'kommt')+' nur noch '+mates:'kommt keiner mehr'} – du siehst den ganzen Stich.`);
+      out.push(I.after.length?`Nach dir ${alAfter.length>1?'kommen':'kommt'} nur noch ${mates}.`:'Nach dir kommt keiner mehr – du siehst den ganzen Stich.');
       out.push(`Mit ${nm(b)} holst du ihn sicher (${aug(I.pt+P(b))} für deine Partei${limTxt(s,I.pt+P(b),true)}); mit ${nm(c)} gehen ${aug(I.pt+P(c))} an ${NAMES[I.wp]}.`);
       return out;
     }
@@ -4458,28 +4871,28 @@ function reasonChain(s,c,b,good){
     if(!over.length&&mid.length){const gone=deck(s.variant).filter(y=>!T(y)&&g.eff[y]===sb&&s.played[y]&&g.pow[y]>g.pow[b]);
       out.push(`${gone.length?gone.map(nm).join(' und ')+' '+(gone.length>1?'sind':'ist')+' schon gefallen – ':''}${nm(b)} ist jetzt die höchste ${SUITS[sb]}-Karte im Spiel.`);
       out.push(`Mit ${nm(c)} kommt ${mid.length>1?'noch '+mid.map(nm).join(' oder '):nm(mid[0])} drüber – deshalb die höhere Karte.`);return out;}}
-  const mv=outTr.length?mates.filter(p=>!T(b)&&s.voids[p*5+sb]&&!s.voids[p*5+4]):[];
-  if(mv.length){const p=mv[0];const ord=q=>(q-s.leader+4)%4;const foes=opps.filter(o=>!s.voids[o*5+4]);const fa=foes.filter(o=>ord(o)>ord(p)),faf=fa.filter(o=>s.voids[o*5+sb]);const nl=a=>a.map(x=>NAMES[x]).join(' und ');
-    out.push(`${freiTxt(p,sb)} und hat wohl noch Trumpf.`);
+  const mv=mates.filter(p=>!T(b)&&CP(p).void[sb]&&CP(p).max[4]>0);
+  if(mv.length){const p=mv[0];const ord=q=>(q-s.leader+4)%4;const foes=opps.filter(o=>CP(o).max[4]>0);const fa=foes.filter(o=>ord(o)>ord(p)),faf=fa.filter(o=>CP(o).void[sb]);const nl=a=>a.map(x=>NAMES[x]).join(' und ');
+    out.push(`${CP(p).voidByPlay[sb]?freiTxt(p,sb):NAMES[p]+' ist in '+SUITS[sb]+' sicher frei'} ${trTxt(p)}.`);
     if(!fa.length)out.push(`${NAMES[p]} sitzt hinter ${foes.length?nl(foes):'den Gegnern'}: Die legen zuerst, ${NAMES[p]} sticht danach – deshalb ${nm(b)}.`);
-    else if(!faf.length)out.push(`${nl(fa)} ${fa.length>1?'sitzen':'sitzt'} zwar hinter ${NAMES[p]}, ${fa.length>1?'sind':'ist'} in ${SUITS[sb]} aber nicht als frei bekannt – ${fa.length>1?'sie müssen':(typeof isFemale==='function'&&isFemale(fa[0])?'sie muss':'er muss')} wohl bedienen, deshalb ${nm(b)}.`);
+    else if(!faf.length)out.push(`${nl(fa)} ${fa.length>1?'sitzen':'sitzt'} zwar hinter ${NAMES[p]}, ${fa.every(o=>CP(o).min[sb]>=1)?`${fa.length>1?'haben':'hat'} aber sicher noch ${SUITS[sb]} und ${fa.length>1?'müssen':'muss'} bedienen`:`${fa.length>1?'sind':'ist'} in ${SUITS[sb]} aber nicht als frei bekannt`}, deshalb ${nm(b)}.`);
     else out.push(`Achtung: ${NAMES[faf[0]]} sitzt hinter ${NAMES[p]} und ist dort auch frei – das lohnt nur, weil ${NAMES[p]} hoch genug stechen kann.`);
     return out;}
   if(g.type==='sau'&&s.partner===0&&!s.gesucht&&c===s.ace&&T(b)){const esc=I.me.filter(x=>!T(x)&&g.eff[x]===g.suit).length-1;
     out.push(`Als Partner zeigst du dich mit Trumpf: ${NAMES[s.decl]} weiß dann, dass du mitspielst, und du ziehst den Gegnern Trümpfe.`);
     {const tot=deck(s.variant).filter(x=>!T(x)&&g.eff[x]===g.suit).length;if(esc+2===tot){out.push(`Die letzte ${SUITS[g.suit]}-Karte muss ${NAMES[s.decl]} haben, sonst hätte ${typeof isFemale==='function'&&isFemale(s.decl)?'sie':'er'} nicht rufen dürfen – beide Gegner sind in ${SUITS[g.suit]} frei und würden deine Sau stechen.`);return out;}}
     out.push(`Deine ${nm(c)} läuft dir nicht weg – suchen die Gegner ${SUITS[g.suit]}, musst du sie zugeben${esc>=1?`; mit ${esc===1?'einer weiteren Karte':esc+' weiteren Karten'} in der Farbe hat sie bis dahin Begleitschutz`:''}.`);return out;}
-  {const oppNoT=s.decl===0&&g.type!=='sau'&&(!outTr.length||[1,2,3].every(p=>s.voids[p*5+4]));
+  {const oppNoT=s.decl===0&&g.type!=='sau'&&(!outTr.length||[1,2,3].every(p=>CP(p).max[4]===0));
    if(oppNoT&&T(c)&&!T(b)){out.push('Die Gegner haben keinen Trumpf mehr – jeder weitere Trumpf holt nur noch ihre Abwürfe.');
      out.push((b&7)===7?`${nm(b)} kann jetzt keiner mehr stechen – die Augen holst du sofort.`:`Jetzt ist der Moment für ${nm(b)}: Wer von den Gegnern noch ${SUITS[g.eff[b]]} hat, muss bedienen und kann nichts dazuschmieren. Hebst du den Spatz bis zum Schluss auf, werfen sie dir ihre Säue und Zehner in diesen Stich.`);return out;}
    if(oppNoT&&T(c)&&T(b)&&P(b)>P(c)){out.push('Die Gegner haben keinen Trumpf mehr – jeder deiner Trümpfe holt den Stich sicher.');out.push(`Dann zählt nur, wie viele Augen hineinkommen: ${nm(b)} (${aug(P(b))}) statt ${nm(c)} (${aug(P(c))}).`);return out;}}
-  const ov=outTr.length?opps.filter(p=>!T(c)&&s.voids[p*5+sc]&&!s.voids[p*5+4]):[];
-  if(ov.length){out.push(`${freiTxt(ov[0],sc)} und hat wohl noch Trumpf.`);out.push(`${nm(c)} würde dort wahrscheinlich gestochen${P(c)?` – ${P(c)} Augen für die Gegner`:''}; ${nm(b)} vermeidet das.`);return out;}
-  if(!T(c)&&(c&7)===7&&runs(sc)>=1){out.push(`${SUITS[sc]} ist schon ${runs(sc)===1?'einmal':runs(sc)+'-mal'} gelaufen – die Chance, dass jemand frei ist und sticht, ist jetzt hoch.`);out.push(`Deine ${nm(c)} (11 Augen) ist damit in Gefahr; ${nm(b)} ist sicherer.`);return out;}
-  if(I.my===1&&T(b)&&!T(c)&&outTr.length){const n=outTr.length;out.push(`Es ${n===1?'ist':'sind'} noch ${n} ${n===1?'Trumpf':'Trümpfe'} bei den anderen.`);out.push(`Solange die Gegner Trumpf haben, können sie deine Farbkarten stechen – erst Trumpf ziehen (${nm(b)}), dann ${nm(c)}.`);
+  const ov=opps.filter(p=>!T(c)&&CP(p).void[sc]&&CP(p).max[4]>0);
+  if(ov.length){const sure=ov.every(p=>CP(p).min[4]>=1),k1=ov.map(p=>m[p+':'+sc]).filter(Boolean);out.push(`${names(ov)} ${ov.length>1?'sind':'ist'} in ${SUITS[sc]} frei${k1.length?` (seit Stich ${Math.min(...k1)})`:' (abgezählt)'} und ${ov.length>1?(sure?'haben sicher':'können'):(sure?'hat sicher':'kann')} noch Trumpf${sure?'':' haben'} – ${nm(c)} kann gestochen werden${P(c)?` (${P(c)} Augen für die Gegner)`:''}; ${nm(b)} vermeidet das.`);return out;}
+  if(!T(c)&&(c&7)===7&&runs(sc)>=1&&CF.myCards[c]&&CF.myCards[c].ruffers.some(p=>!isAl(p))){const rf=CF.myCards[c].ruffers.filter(p=>!isAl(p));out.push(`${SUITS[sc]} ist schon ${runs(sc)===1?'einmal':runs(sc)+'-mal'} gelaufen – ${names(rf)} ${rf.length>1?'können':'kann'} dort schon frei sein und noch Trumpf haben.`);out.push(`Deine ${nm(c)} (11 Augen) ist damit in Gefahr; ${nm(b)} ist sicherer.`);return out;}
+  if(I.my===1&&T(b)&&!T(c)&&outTr.length&&[1,2,3].some(p=>!isAl(p)&&CP(p).max[4]>0)){const n=outTr.length,go=groupOne(s,4);out.push(go?go.txt:`Es ${n===1?'ist':'sind'} noch ${n} ${n===1?'Trumpf':'Trümpfe'} bei den anderen.`);out.push(`Solange die Gegner Trumpf haben, können sie deine Farbkarten stechen – erst Trumpf ziehen (${nm(b)}), dann ${nm(c)}.`);
     if(higher(b).length)out.push(`Dass ${nm(b)} dabei auch mal überstochen wird, ist eingeplant: Jeder Trumpfstich kostet die Gegner Trümpfe.`);return out;}
   if(I.my===1&&!T(b)&&(b&7)===7&&runs(sb)===0&&T(c)&&higher(c).length){out.push(`${SUITS[sb]} ist noch nicht gelaufen – deine ${nm(b)} kommt jetzt am ehesten durch.`);out.push(`${nm(c)} dagegen kann noch von ${list(higher(c))} überstochen werden.`);return out;}
-  if(I.my===0&&T(c)&&!T(b)){out.push(`Als Gegenspieler hilfst du mit Trumpf meist dem Spieler: ${NAMES[s.decl]} hat in der Regel die meisten Trümpfe und wird sie dabei bequem los.`);out.push(`Mit ${nm(b)} muss ${NAMES[s.decl]} Farbe bedienen oder einen Trumpf opfern.`);return out;}
+  if(I.my===0&&T(c)&&!T(b)&&I.me.filter(T).length<4){out.push(`Als Gegenspieler hilfst du mit Trumpf meist dem Spieler: ${NAMES[s.decl]} hat in der Regel die meisten Trümpfe und wird sie dabei bequem los.`);out.push(`Mit ${nm(b)} muss ${NAMES[s.decl]} Farbe bedienen oder einen Trumpf opfern.`);return out;}
   if(I.my===0&&g.type!=='sau'&&!T(b)&&g.eff[b]!==g.eff[c]){const rel=(s.decl+4)%4,len=I.me.filter(x=>!T(x)&&g.eff[x]===sb).length;
     if(rel===1&&len>=3){out.push(`${NAMES[s.decl]} sitzt direkt hinter dir (kurzer Weg).`);out.push(`Spiel deine lange Farbe (${len}× ${SUITS[sb]}): ${NAMES[s.decl]} muss bedienen oder stechen, und deine Mitspieler dahinter können überstechen oder schmieren.`);return out;}
     if(rel===3&&len<=2){out.push(`${NAMES[s.decl]} sitzt ganz hinten (langer Weg).`);out.push(`Spiel deine kurze Farbe (${SUITS[sb]}) – so wirst du frei und kannst später stechen, statt dass ${NAMES[s.decl]} am Ende billig übernimmt.`);return out;}}
@@ -4499,10 +4912,9 @@ function outlook(s,c,b,st2){
     else if(s.done>=2&&need>0&&need<=30){const tr=I.pos?I.pt:0;const enough=I.pos&&need<=tr+P(b);
       out.push(`Deine Partei ${hat} ${aug(a)}${tr?` (+${tr} im Stich)`:''} – ${enough?(trickSafe(s,b)?'mit diesem Stich ist das Spiel gewonnen':`holt ihr diesen Stich mit ${nm(b)}, ist das Spiel gewonnen`):`es fehlen noch ${need} zum Sieg`}.`);}
     else if(s.done>=3&&a<F&&!un&&a+o>=60)out.push(`Achtung Schneider: Deiner Partei ${F-a===1?'fehlt':'fehlen'} noch ${aug(F-a)} bis schneiderfrei.`);
-    if(o>=45&&o<121-W&&s.done>=2)out.push(`Die Gegner haben schon ${o} Augen – jeder Stich mit Augen kann entscheiden.`);
   }
   if(!T(b)&&I.me.filter(x=>!T(x)&&g.eff[x]===g.eff[b]).length===1&&(I.pos===0||g.eff[b]!==I.led)&&s.done<s.nPer-1){
-    const hasT=I.me.some(x=>T(x)&&x!==b);out.push(`${nm(b)} ist deine letzte ${SUITS[g.eff[b]]}-Karte: Danach bist du dort frei${hasT?` und kannst die nächste ${SUITS[g.eff[b]]}-Runde stechen`:''}.`);}
+    const hasT=I.me.some(x=>T(x)&&x!==b),F=CFs(s),eB=g.eff[b];if(hasT&&[1,2,3].some(p=>knownAlly(s,0,p)!==true&&F.players[p]&&F.players[p].max[eB]>0))out.push(`${nm(b)} ist deine letzte ${SUITS[g.eff[b]]}-Karte: Danach bist du dort frei${hasT?` und kannst die nächste ${SUITS[g.eff[b]]}-Runde stechen`:''}.`);}
   return out;
 }
 function buildCardDetail(ev,s,c,ex,good){
@@ -4510,10 +4922,10 @@ function buildCardDetail(ev,s,c,ex,good){
   const g=s.g,b=ex.cmp,focus=new Set([g.eff[c],g.eff[b]]);if(s.tc.length)focus.add(g.eff[s.tc[0]]);
   const ps=ex.parts||spl(ex.text);
   ev.head=good?`${cardName(c)} – gut gespielt`:`${cardName(c)} statt ${cardName(b)}`;
-  ev.chips=ex.dPts>=1?[(good?'+':'−')+aug(ex.dPts)]:[];if(ex.dWin>=3)ev.chips.push((good?'+':'−')+ex.dWin+' % Gewinnchance');
+  ev.chips=ex.dPts>=1?[(good?'+':'−')+aug(ex.dPts)]:[];if(ex.dWin>=10)ev.chips.push((good?'+':'−')+ex.dWin+' % Gewinnchance');
   const chain=ex.cmp!==undefined?(good?reasonChain(s,ex.cmp,c,true):reasonChain(s,c,ex.cmp,false)):[];
   const look=ex.cmp!==undefined?(good?outlook(s,ex.cmp,c,{bWin:ex.bW,cWin:ex.cW}):outlook(s,c,ex.cmp,{bWin:ex.bW,cWin:ex.cW})):[];
-  if(look.length&&/gewonnen|schneiderfrei|in allen gerechneten/.test(look[0])&&!/es fehlen noch/.test(look[0])&&chain.length<2)chain.push(look.shift());
+  if(look.length&&/gewonnen|schneiderfrei|in allen gerechneten/.test(look[0])&&!/es fehlen noch|^Achtung Schneider|^Die Gegner haben schon/.test(look[0])&&chain.length<2)chain.push(look.shift());
   ev.short=chain.length?chain.slice(0,2).join(' '):(ps.length>1?ps[1]:ps[0]||'');
   if(ex.eq)ev.short=good?ex.parts[2]:ex.parts[2]+' '+ex.parts[1];
   else if(ex.lead&&/^(selfSearch|showAce|pullDone|spatzNow|lowRuff)$/.test(ex.leadK||''))ev.short=ex.lead;
@@ -4539,14 +4951,20 @@ function buildCardDetail(ev,s,c,ex,good){
     else for(const m of ml.reverse())if(!why.includes(m))why.unshift(m);}catch(e){}
   const ausb=allWhy.filter(x=>/^<b>Ausblick/.test(x)).slice(0,1);
   ev.sections=[{h:'Warum',items:why.slice(0,lvl===2?2:1)}];
-  // ausführlich für die Auswertung nach dem Spiel
   const sim=allWhy.filter(x=>/^<small>Simulation|^Beste Antwort|^Auf .* meist:/.test(x));
-  try{const sl=signalLines(s,1);if(sl.length)ev.sections.push({h:'Gelesen',items:sl});}catch(e){}
-  ev.full=[{h:'Warum',items:[ev.short].filter(Boolean).concat(why).concat(allWhy.filter(x=>/^<b>Ausblick/.test(x)).slice(0,2))}];
-  try{const sl=signalLines(s,4);if(sl.length)ev.full.push({h:'Gelesen aus dem Spiel',items:sl});}catch(e){}
-  try{const lg=posLines(s);if(lg&&lg.length)ev.full.push({h:'Lage',items:lg.slice(0,4)});}catch(e){}
-  try{const hi=histLines(s,focus,6,true);if(hi&&hi.length)ev.full.push({h:'Bisher',items:hi});}catch(e){}
-  if(sim.length)ev.full.push({h:'Simulation',items:sim});
+  if(ev.short)ev.short=clampTxt(ev.short,200,2);
+  // Sicher gewusst: nur Fakten zur Farbe dieses Zugs / zum Trumpf (aus Bedienpflicht + Abzählen)
+  const sure=(()=>{try{return sureFacts(s,c,b,2,[ev.short].concat(why).join(' '));}catch(e){return [];}})();
+  // Gelesen: höchstens ein gemessener Rückschluss (≥ 85 %) über einen Spieler, der nach dir kommt bzw. den Spieler – jeder nur einmal pro Spiel
+  const rd=(()=>{try{const sh=R?(R.shownSig||(R.shownSig=new Set())):new Set();return readLines(s,c,b,3).filter(t=>!sh.has(t)).slice(0,1);}catch(e){return [];}})();
+  if(sure.length)ev.sections.push({h:'Sicher gewusst',items:sure.slice(0,1)});
+  if(rd.length)ev.sections.push({h:'Gelesen',items:rd});
+  ev.full=[{h:'Warum',items:[ev.short].filter(Boolean).concat(why.slice(0,2)).concat(ausb)}];
+  if(sure.length)ev.full.push({h:'Sicher gewusst',items:sure});
+  if(rd.length){ev.full.push({h:'Gelesen',items:rd});if(R&&R.shownSig)R.shownSig.add(rd[0]);}
+  try{let hi=histLines(s,focus,2,false);if(R&&s.done>0)hi=hi.slice(1);hi=hi.slice(0,2);if(hi.length)ev.full.push({h:'Bisher',items:hi});}catch(e){}
+  if(sim.length)ev.full.push({h:'Simulation',items:sim.slice(0,1)});
+  budgetFull(ev,450);
   ev.text=ev.short;
 }
 function genericDetail(ev,lage){
@@ -4570,11 +4988,12 @@ function shortLine(t,max,keep){t=(t||'').replace(/\s+/g,' ').trim();
   let s=S[i];if(s.length<=max)return cap(s);
   const C=s.split(' – ');let j=keep?C.findIndex(x=>x.includes(keep)):-1;if(j<0)j=0;
   if(j>0&&C[j-1].length+C[j].length+3<=max)s=C[j-1]+' – '+C[j];else s=C[j];
+  if(j>0&&/^(er|sie|es|dort|dann|deshalb|also)\b/i.test(s))s=C[j-1]+' – '+C[j];
   s=s.replace(/[.;:,]$/,'');if(s.length<=max)return cap(s+'.');return cap(s.slice(0,s.lastIndexOf(' ',max-2))+' …');}
 const cap=s=>{s=s.replace(/^(Also|Deshalb|Dafür) /,'');return s.charAt(0).toUpperCase()+s.slice(1);};
 // Live-Kern: Ist das Spiel mit dem Zug entschieden, ist das die Nachricht
 function liveBody(ev){const good=ev.grade==='gut'||ev.grade==='stark';
-  if(good&&ev.full&&ev.full[0]){const w=ev.full[0].items.map(x=>String(x).replace(/<[^>]+>/g,'')).find(x=>/^Ausblick: .*(ist das Spiel gewonnen|schneiderfrei)/.test(x));if(w)return w.replace(/^Ausblick: /,'');}
+  if(good&&ev.full&&ev.full[0]){const w=ev.full[0].items.map(x=>String(x).replace(/<[^>]+>/g,'')).find(x=>/^Ausblick: (Mit diesem Stich ist deine Partei schneiderfrei|.*ist das Spiel gewonnen)/.test(x));if(w)return w.replace(/^Ausblick: /,'');}
   return liveLine(ev);}
 // Live: ein kurzer, direkter Satz – Details stehen im Bericht
 function liveLine(ev){
@@ -4656,7 +5075,10 @@ function motif(s,c){
   return {k:'take'};
 }
 const RULES={
-  search:'Als Gegenspieler früh die Rufsau suchen: Der Besitzer muss sie zugeben, ein freier Mitspieler sticht sie – und die Teams sind klar. Im kurzen Blatt ist oft einer frei.',
+  search:'Als Gegenspieler früh die Rufsau suchen: Der Besitzer muss sie zugeben, ein freier Mitspieler sticht sie – und die Teams sind klar.',
+  pullHigh:'Trumpf von oben: Spielst du Trumpf an, dann den, über dem keiner mehr liegt – ein kleinerer wird überstochen und kostet dich den Stich.',
+  lastGrab:'Als Letzter siehst du den ganzen Stich: Liegen Augen drin und du kannst stechen, nimm ihn – er ist dir sicher.',
+  lastMin:'Als Letzter reicht die kleinste Karte, die sticht – hohe Trümpfe hebst du auf.',
   oppTrump:'Gegenspieler spielen normalerweise keinen Trumpf – das hilft der Spielpartei, die meist mehr Trümpfe hat.',
   oppAce:'Eine Farbsau gleich beim ersten Mal spielen – solange die Farbe nicht gelaufen ist, kommt sie am ehesten durch.',
   kurzLang:'Kurzer Weg – lange Farbe: Sitzt der Spieler direkt hinter dir, spiel deine lange Farbe.',
@@ -4680,7 +5102,7 @@ const RULES={
   secondHand:'„Zweiter Mann so klein er kann“: Hinter dir kann noch überstochen werden – große Karten dort oft verschenkt.',
   secondTake:'In zweiter Hand nur stechen, wenn es sich lohnt: genug Augen im Stich oder eine Karte, die kaum noch überstochen werden kann.',
   safeTake:'Nach dir kommt nur noch deine Partei: Nimm den Stich mit der kleinsten Karte, die reicht.',
-  lastTake:'An letzter Stelle kann keiner mehr drüber: Gewinnst du den Stich sowieso, leg die Karte mit den meisten Augen hinein, die du später nicht mehr brauchst – sonst die kleinste, die sticht.',
+  lastTake:'An letzter Stelle kann keiner mehr drüber: Von den Karten, die stechen, nimm die mit den meisten Augen.',
   unterRuff:'„Mit am Unter gehst ned unter“: Beim Einstechen in eine Farbe ist ein Unter meist hoch genug, dass keiner mehr drüberkommt – und er kostet keine Augen wie Trumpf-Sau oder -Zehner.',
   lowRuff:'Niedrig einstechen ist mutig: Es geht gut, solange hinter dir keiner frei ist und drüberstechen kann – sonst gilt „mit am Unter gehst ned unter“.',
   rufSpatz:'Als Spieler den Ruffarben-Spatz abwerfen statt einstechen: Wird die Ruffarbe später gesucht, bist du frei und stichst selbst – sonst sticht ein freier Gegner die Rufsau billig.',
@@ -4703,7 +5125,7 @@ function topWinner(r){let k='',n=0,tot=0;for(const key in r.wins){tot+=r.wins[ke
 function relLab(s,p){const k=knownAlly(s,0,p);return p===0?'du':NAMES[p]+(k===true?' (Partner)':k===false?' (Gegner)':'');}
 function sitFacts(s,c,b,focus){
   const g=s.g,F=[],me=s.hands[0],all=deck(s.variant),isT=x=>g.trump[x]===1,I=sitInfo(s);
-  const voidTxt=(p,e)=>s.voids[p*5+e];
+  const voidTxt=(p,e)=>cfVoid(s,p,e);
   if(focus==='trick'&&I.pos){
     F.push(`Im Stich: ${I.pt} Augen, vorne ${relLab(s,I.wp)} mit ${cardName(I.wc)}.`);
     const af=I.after.map(p=>{const st=[];if(I.led>=0&&voidTxt(p,I.led))st.push(I.led===4?'trumpffrei':`frei in ${SUITS[I.led]}`);else if(voidTxt(p,4))st.push('trumpffrei');return relLab(s,p)+(st.length?` – ${st.join(', ')}`:'');});
@@ -4730,25 +5152,25 @@ function exceptionWhy(s,c,b,mc,mb){
   const g=s.g,me=s.hands[0],isT=x=>g.trump[x]===1,nT=me.filter(isT).length;
   const opps=[1,2,3].filter(p=>knownAlly(s,0,p)===false),mates=[1,2,3].filter(p=>knownAlly(s,0,p)===true);
   if(mc.k==='search'){const oth=[1,2,3].filter(p=>p!==s.decl&&knownAlly(s,0,p)!==false);
-    const tf=oth.filter(p=>s.voids[p*5+4]);if(tf.length)return `${NAMES[tf[0]]} ist trumpffrei – nicht suchen, wenn dein Mitspieler keinen Trumpf hat: Er kann die Rufsau nicht stechen.`;}
+    const tf=oth.filter(p=>cfVoid(s,p,4));if(tf.length)return `${NAMES[tf[0]]} ist trumpffrei – nicht suchen, wenn dein Mitspieler keinen Trumpf hat: Er kann die Rufsau nicht stechen.`;}
   if(mb.k==='oppTrump'&&nT>=4)return `Du bist mit ${nT} Trümpfen ungewöhnlich trumpfstark. Mit Trumpf ziehst du dem Spieler die Stecher, danach laufen deine Farben.`;
-  if(mb.k==='oppTrump'&&s.davon&&s.partner>=0&&knownAlly(s,0,s.partner)===false)return `${NAMES[s.partner]} ist davongelaufen und hat wohl eine Farbe frei – ein Trumpf nimmt ihm die Stecher dafür.`;
+  if(mb.k==='oppTrump'&&s.davon&&s.partner>=0&&knownAlly(s,0,s.partner)===false)return `${NAMES[s.partner]} ist davongelaufen, hatte also mindestens ${s.nPer<=6?3:4} ${SUITS[s.g.suit]} (Regel) – für die anderen Farben bleibt wenig; ein Trumpf nimmt ${typeof isFemale==='function'&&isFemale(s.partner)?'ihr':'ihm'} mögliche Stecher.`;
   if(mb.k==='oppTrump'&&R&&R.kontra>=0&&knownAlly(s,0,R.kontra)!==false&&R.kontra!==s.decl)return 'Nach dem Kontra deiner Seite darf auch der Gegenspieler Trumpf bringen – die Trümpfe sitzen bei euch.';
-  if(mb.k==='deadSuit'){const e=g.eff[b];const mv=[1,2,3].filter(p=>p>s.decl&&knownAlly(s,0,p)===true&&s.voids[p*5+e]&&!s.voids[p*5+4]);if(mv.length)return `${NAMES[mv[0]]} sitzt hinter ${NAMES[s.decl]} und ist in ${SUITS[e]} frei – dann lohnt das Nachspielen: Der Spieler muss vorlegen, ${NAMES[mv[0]]} sticht danach.`;}
+  if(mb.k==='deadSuit'){const e=g.eff[b];const mv=[1,2,3].filter(p=>p>s.decl&&knownAlly(s,0,p)===true&&cfVoid(s,p,e)&&!cfVoid(s,p,4));if(mv.length)return `${NAMES[mv[0]]} sitzt hinter ${NAMES[s.decl]} und ist in ${SUITS[e]} frei – dann lohnt das Nachspielen: Der Spieler muss vorlegen, ${NAMES[mv[0]]} sticht danach.`;}
   if(mc.k==='davon'&&isT(b)&&s.voids[s.decl*5+g.suit])return `${NAMES[s.decl]} hat die Ruffarbe schon abgeworfen und ist dort frei – Davonlaufen kostet nur Augen. Besser Trumpf.`;
   if(mc.k==='davon'&&isT(b)&&nT>=3&&me.some(x=>isT(x)&&(x&7)===4))return `Mit ${nT} Trümpfen samt Ober bist du trumpfstark – dann Trumpf statt Davonlaufen, sonst schenkst du den Gegnern einen Stich.`;
-  if(s.tc.length===0&&!isT(b)&&knownAlly(s,0,s.decl)===false&&s.voids[s.decl*5+g.eff[b]]&&!s.voids[s.decl*5+4]&&g.eff[c]!==g.eff[b]){const e=g.eff[b];const behind=[1,2,3].filter(p=>p>s.decl&&knownAlly(s,0,p)===false&&s.voids[p*5+e]);if(!behind.length)return `${NAMES[s.decl]} ist in ${SUITS[e]} frei – spielst du die Farbe nach, muss ${typeof isFemale==='function'&&isFemale(s.decl)?'sie':'er'} jedes Mal einen Trumpf opfern.`;}
+  if(s.tc.length===0&&!isT(b)&&knownAlly(s,0,s.decl)===false&&cfVoid(s,s.decl,g.eff[b])&&!cfVoid(s,s.decl,4)&&g.eff[c]!==g.eff[b]){const e=g.eff[b];const behind=[1,2,3].filter(p=>p>s.decl&&knownAlly(s,0,p)===false&&cfVoid(s,p,e));if(!behind.length)return `${NAMES[s.decl]} ist in ${SUITS[e]} frei – spielst du die Farbe nach, muss ${typeof isFemale==='function'&&isFemale(s.decl)?'sie':'er'} jedes Mal einen Trumpf opfern.`;}
   if(s.tc.length&&isT(b)&&PTS[b&7]>=10&&(mb.k==='schmierRisk'||mb.k==='feedAlly'))return `${cardName(b)} lieber jetzt in einen wahrscheinlichen Partnerstich schmieren – als Schmiertrumpf zieht ihn dir sonst später der Gegner ab.`;
   if(mc.k==='rufSpatz'&&isT(b)){const pt=sitInfo(s).pt;if(pt>=15)return `Im Stich liegen schon ${pt} Augen – die holst du dir lieber mit Trumpf, statt den Ruffarben-Spatz abzuwerfen.`;}
   if(mc.k==='pull'&&R&&R.kontra>=0&&!s.g.trump[b])return 'Nach einem Kontra lohnt sich oft ein anderer Plan als stures Trumpfziehen – die Gegenseite hat offenbar Trumpf.';
   if(!isT(b)){const e=g.eff[b];
-    const mv=mates.filter(p=>s.voids[p*5+e]&&!s.voids[p*5+4]);if(mv.length&&s.tc.length===0)return `${NAMES[mv[0]]} ist in ${SUITS[e]} frei und hat wohl noch Trumpf – spielst du die Farbe, kann dein Partner stechen.`;
-    if(isT(c)===false&&g.eff[c]!==e){const oc=opps.filter(p=>s.voids[p*5+g.eff[c]]&&!s.voids[p*5+4]);if(oc.length)return `${NAMES[oc[0]]} (Gegner) ist in ${SUITS[g.eff[c]]} frei und könnte stechen.`;}
+    const CF=CFs(s);const mv=mates.filter(p=>CF.players[p].void[e]&&CF.players[p].max[4]>0);if(mv.length&&s.tc.length===0)return `${NAMES[mv[0]]} ist in ${SUITS[e]} frei und ${CF.players[mv[0]].min[4]>=1?'hat sicher noch':'hat vielleicht noch'} Trumpf – spielst du die Farbe, kann dein Partner stechen.`;
+    if(isT(c)===false&&g.eff[c]!==e){const CF2=CFs(s);const oc=opps.filter(p=>CF2.players[p].void[g.eff[c]]&&CF2.players[p].max[4]>0);if(oc.length)return `${NAMES[oc[0]]} (Gegner) ist in ${SUITS[g.eff[c]]} frei und könnte stechen.`;}
   }
   if((mc.k==='kurzLang'||mc.k==='langKurz')&&g.eff[c]!==g.eff[b]&&s.done>0&&!(mb.k==='kurzLang'||mb.k==='langKurz'))return 'Die Weg-Regel passt hier nicht: Der bisherige Verlauf spricht für eine andere Farbe.';
   return '';
 }
-function explainV2(s,c,res,good){
+function explainV2(s,c,res,good,grade){
   const g=s.g,nm=cardName,ch=res.find(r=>r.c===c),b=good?res.find(r=>r.c!==c):res[0];
   if(g.type==='ramsch'||g.type==='bettel'){return {text:explainSpecial(s,c,b.c,good)+` (Ø ${Math.round(Math.abs(b.pts-ch.pts))} Augen Unterschied)`,facts:sitFacts(s,c,b.c,s.tc.length?'trick':'suit'),rule:ruleOf(s,c)};}
   const I=sitInfo(s),mc=motif(s,c),mb=motif(s,b.c),std=heur(s,0);
@@ -4773,20 +5195,22 @@ function explainV2(s,c,res,good){
     else if(mc.k==='pullDone'&&!g.trump[b.c])contrast=(b.c&7)===7?`Die Gegner sind schon trumpffrei – ${nm(c)} holt nur ihre Abwürfe. ${nm(b.c)} kann jetzt keiner mehr stechen.`:`Die Gegner sind schon trumpffrei – ${nm(c)} holt nur ihre Abwürfe. Spielst du ${nm(b.c)} jetzt, müssen sie die Farbe noch bedienen; ganz am Schluss würden sie dir ihre Säue und Zehner in diesen Stich werfen.`;
     else if(mb.k==='search'&&mc.k!=='search'){const tot=deck(s.variant).filter(x=>!g.trump[x]&&g.eff[x]===g.suit).length,mine=I.me.filter(x=>!g.trump[x]&&g.eff[x]===g.suit).length,rest=tot-mine-1;
       const pc=searchChance(s,0,250);contrast=`Such die Rufsau mit ${nm(b.c)}: Wer die ${SUITS[g.suit]}-Sau hat, muss sie zugeben. Außer ihr und deinen ${mine===1?'einer Karte':mine+' Karten'} gibt es noch ${rest} ${SUITS[g.suit]}-Karte${rest===1?'':'n'}${pc!=null?` – nach deinen Karten ist dein Mitspieler zu ${pct(pc)} frei und kann die Sau stechen`:''}. Dazu werden die Teams früh klar.`;}
-    else if(mc.k==='oppTrump'&&!g.trump[b.c])contrast=`Als Gegenspieler hilft ein Trumpf-Anspiel meist der Spielpartei: Sie hat die Mehrzahl der Trümpfe und wird sie so los, ohne selbst ziehen zu müssen.`;
-    else if(mb.k==='pull'&&!g.trump[c])contrast=`Als Spielpartei erst Trumpf ziehen: Solange die Gegner Trumpf haben, stechen sie deine Farbkarten.`;
+    else if(mc.k==='oppTrump'&&!g.trump[b.c]&&I.me.filter(x=>g.trump[x]).length<4)contrast=`Als Gegenspieler hilft ein Trumpf-Anspiel meist der Spielpartei: Sie hat die Mehrzahl der Trümpfe und wird sie so los, ohne selbst ziehen zu müssen.`;
+    else if(mb.k==='pull'&&!g.trump[c]&&ruleFits('pull',s,c,b.c,'fehler'))contrast=`Als Spielpartei erst Trumpf ziehen: Solange die Gegner Trumpf haben, stechen sie deine Farbkarten.`;
     else if((mb.k==='schmier'||mb.k==='schmierRisk')&&mc.k!=='schmier'&&mc.k!=='schmierRisk')contrast=beats(g,c,I.wc,I.led)?`Dein Partner liegt schon vorne – statt mit ${nm(c)} zu übernehmen, gib ihm mit ${nm(b.c)} ${Pb} Augen dazu.`:`${mb.k==='schmier'?'Der Stich ist für deinen Partner sicher':'Dein Partner liegt vorne'} – mit ${nm(b.c)} schmierst du ${Pb} Augen dazu statt ${Pc}.`;
     else if(mc.k==='schmierRisk'&&mb.k!=='schmier'&&mb.k!=='schmierRisk')contrast=`Schmieren lohnt nur, wenn der Stich sicher ist – hier kann hinter dir noch überstochen werden.`;
     else if(mb.k==='ruff'&&!beats(g,c,I.wc,I.led))contrast=`Du bist in ${I.led===4?'Trumpf':SUITS[I.led]} frei – mit ${nm(b.c)} stichst du ein, statt ${Pc?Pc+' Augen herzuschenken':'den Stich herzugeben'}.`;
     else if(I.pos===1&&!beats(g,b.c,I.wc,I.led)&&beats(g,c,I.wc,I.led)&&!trickSafe(s,c))contrast=`Zweiter Mann so klein er kann: Hinter dir sitzt noch jemand, der überstechen kann.`;
-    else if(mb.k==='kurzLang'||mb.k==='langKurz')contrast=RULES[mb.k];
-    else if(mc.k==='deadSuit'&&mb.k!=='deadSuit')contrast=RULES.deadSuit;
-    else if(g.trump[c]&&g.trump[b.c]&&I.pos===0&&I.my===0)contrast=RULES.trumpLeadSafe;
+    else if((mb.k==='kurzLang'||mb.k==='langKurz')&&ruleFits(mb.k,s,c,b.c,'fehler'))contrast=RULES[mb.k];
+    else if(mc.k==='deadSuit'&&mb.k!=='deadSuit'&&ruleFits('deadSuit',s,c,b.c,'fehler'))contrast=RULES.deadSuit;
+    else if(g.trump[c]&&g.trump[b.c]&&I.pos===0&&I.my===0&&ruleFits('trumpLeadSafe',s,c,b.c,'fehler'))contrast=RULES.trumpLeadSafe;
     if(contrast)parts.push(contrast);
     if(trickMatters){focus='trick';
       const w=topWinner(ch),a1=ans(ch);
       const pre='Bei bestem Gegenspiel';
-      if(ch.tWin>b.tWin+.15&&!contrast){const val=g.trump[c]?g.pow[c]>=200:Pc>=10;
+      const pfC=I.pos===0&&!g.trump[c]&&CFs(s).noTrumpOut?leadProof(s,c):'';
+      if(pfC&&!contrast)parts.push(`${pfC} Der Stich ist dir auch später sicher – spiel zuerst ${nm(b.c)}.`);
+      else if(ch.tWin>b.tWin+.15&&!contrast){const val=g.trump[c]?g.pow[c]>=200:Pc>=10;
         parts.push(`Mit ${nm(c)} holst du den Stich zwar öfter (${pct(ch.tWin)} statt ${pct(b.tWin)}), aber er bringt ${net(ch)>=0?'nur Ø '+aug(Math.round(net(ch))):'trotzdem kaum etwas'}. ${val?`Dafür ist ${nm(c)} zu wertvoll – ${g.trump[c]?'der hohe Trumpf fehlt dir später, wenn es um eine Sau oder Schmiere geht':'die Karte fehlt dir später für einen größeren Stich'}.`:`Mit ${nm(b.c)} stehst du in den restlichen Stichen besser da.`}`);}
       else if(ch.tWin<.2&&b.tWin<.2)parts.push(`${pre} geht der Stich so oder so an die Gegner – mit ${nm(c)} wandern Ø ${Math.round(ch.tLoss)} Augen hinüber, mit ${nm(b.c)} ${b.tLoss<ch.tLoss?'nur ':''}Ø ${Math.round(b.tLoss)}${b.tLoss>ch.tLoss+3?' – das holt deine Partei später wieder herein':''}.`);
       else if(ch.tWin>.8&&b.tWin>.8){const d=Math.round(net(b)-net(ch));parts.push(`${pre} holt deine Partei den Stich mit beiden Karten – ${d>=1?`mit ${nm(b.c)} aber Ø ${aug(d)} mehr`:`der Unterschied entsteht erst in den späteren Stichen`}.`);}
@@ -4794,7 +5218,7 @@ function explainV2(s,c,res,good){
     }else if(!contrast){
       focus=(g.trump[c]||g.trump[b.c])?'trump':'suit';
       if(g.trump[c]&&g.trump[b.c]&&g.pow[c]>g.pow[b.c])parts.push(`Im Stich macht es kaum einen Unterschied – aber ${nm(c)} ist dein höherer Trumpf. Den brauchst du später, um eine Sau oder Schmiere der Gegner zu stechen.`);
-      else if(Pc>=10&&!g.trump[c])parts.push(`Mit ${nm(c)} bringst du ${Pc} Augen in Gefahr, die deiner Partei später fehlen.`);
+      else if(Pc>=10&&!g.trump[c]&&!(I.pos===0&&leadProof(s,c)))parts.push(`Mit ${nm(c)} bringst du ${Pc} Augen in Gefahr, die deiner Partei später fehlen.`);
       else if(!g.trump[b.c]&&I.me.filter(x=>!g.trump[x]&&g.eff[x]===g.eff[b.c]).length===1)parts.push(`Mit ${nm(b.c)} wirst du in ${SUITS[g.eff[b.c]]} frei – kommt die Farbe wieder, kannst du stechen oder schmieren.`);
       else parts.push(`Der Unterschied zeigt sich erst in den späteren Stichen – ${nm(b.c)} lässt dir die besseren Karten für später.`);
     }
@@ -4805,10 +5229,12 @@ function explainV2(s,c,res,good){
   }
   // gute Züge
   const a1=ans(ch);
-  parts.push(`${nm(c)} ist hier die stärkste Karte – ${dPts>=1?`im Schnitt ${aug(dPts)} mehr als ${nm(b.c)}`:dWin>=3?`bessere Gewinnchance als ${nm(b.c)}`:`knapp vor ${nm(b.c)}`}.`);
+  {const pf=I.pos===0?leadProof(s,c):'',eq=(()=>{try{return equivCards(s,c).includes(b.c);}catch(e){return false;}})(),dP=Math.round(ch.pts-b.pts),dWs=Math.round((ch.win-b.win)*100);
+   const t=pf?pf:eq?`${nm(c)} und ${nm(b.c)} sind gleichwertig – zwischen ihnen liegt keine Karte mehr, die ein anderer haben kann.`:dP>=1?`${nm(c)} ist hier die stärkste Karte – im Schnitt ${aug(dP)} mehr als ${nm(b.c)}.`:dWs>=3?`${nm(c)} ist hier die stärkste Karte – ${dWs} % mehr Gewinnchance als ${nm(b.c)}.`:dP<=-1?`${nm(c)} bringt zwar ${aug(-dP)} weniger als ${nm(b.c)}, aber bessere Aussichten auf Sieg oder Schneider.`:'';
+   if(t)parts.push(t);}
   if(a1)parts.push(`Auch bei der besten Antwort – ${a1.replace(/ \((in [^)]*)\)$/,', $1')} – ${ch.tWin>=.5?`holt deine Partei den Stich in ${pct(ch.tWin)} der Fälle`:`verliert deine Partei nur Ø ${Math.round(ch.tLoss)} Augen`}.`);
   if(mc.k==='lowRuff'&&g.trump[b.c]&&g.pow[b.c]>=Math.min(...[0,1,2,3].map(x=>g.pow[x*8+3]))){const t=trickThreats(s,c);parts.push(t.length?`Mutig: niedrig eingestochen. ${t.map(o=>NAMES[o.p]).join(' oder ')} könnte zwar noch drüberstechen, ${ch.tWin>=.6?`doch bei bestem Spiel hält dein Stich ${ch.tWin>=.95?'trotzdem':'zu '+pct(ch.tWin)} – und deine hohen Trümpfe bleiben für später`:`aber das Risiko lohnt: ${nm(b.c)} bleibt dir für einen wichtigeren Stich`}.`:'Mutig und richtig: niedrig eingestochen – hinter dir kann laut Spielverlauf keiner mehr drüberstechen, und deine hohen Trümpfe bleiben für später.');}
-  if(c!==std&&good){const why=exceptionWhy(s,std,c,motif(s,std),mc);if(why)parts.push(`Stark erkannt: Nach Faustregel läge ${nm(std)} nahe, aber ${(NAMES.some(n=>why.startsWith(n+' '))||SUITS.some(n=>why.startsWith(n))?why:why.charAt(0).toLowerCase()+why.slice(1))}`);}
+  if(c!==std&&good&&(grade==='gut'||grade==='stark')){const why=exceptionWhy(s,std,c,motif(s,std),mc);if(why)parts.push(`Stark erkannt: Nach Faustregel läge ${nm(std)} nahe, aber ${(NAMES.slice(1).some(n=>why.startsWith(n+' '))||SUITS.some(n=>why.startsWith(n))?why:why.charAt(0).toLowerCase()+why.slice(1))}`);}
   return {text:parts.join(' '),parts,cmp:b.c,dPts,dWin,bW:ch.win,cW:b.win,reply:ans(ch),close:false,facts:sitFacts(s,c,b.c,I.pos?(trickMatters?'trick':'suit'):'lead').slice(0,2),rule:['giveAway','dump','giveOther'].includes(mc.k)&&PTS[b.c&7]===PTS[c&7]?'':/^(kurz|lang)/.test(mc.k)&&g.eff[c]===g.eff[b.c]||mc.k==='selfSearch'||mc.k==='pullDone'||mc.k==='deadSuit'?'':RULES[mc.k]||''};
 }
 function knowFacts(s,c,b){
@@ -4831,7 +5257,8 @@ function knowFacts(s,c,b){
     F.push(`${SUITS[e]}: ${cs.length} Karten, ${run} gelaufen, ${mine} bei dir, ${cs.length-run-mine} bei den anderen${hi.length?` (höchste davon: ${nm(hi[0])})`:''}.`);}
   const vo=[];for(let p=1;p<4;p++){const fs=[];for(let e=0;e<5;e++)if(s.voids[p*5+e])fs.push(e===4?'Trumpf':SUITS[e]);if(fs.length)vo.push(`${NAMES[p]} ist frei in ${fs.join(' und ')}`);}
   if(vo.length)F.push(vo.join(', ')+' – hat dort nicht bedient.');
-  if(g.type==='sau'&&s.partner!==0){F.push(s.acePlayedBy>=0?`${NAMES[s.acePlayedBy]} hat die ${SUITS[g.suit]}-Sau gespielt – damit ist klar: ${NAMES[s.decl]} und ${NAMES[s.acePlayedBy]} spielen zusammen.`:`Die ${SUITS[g.suit]}-Sau ist noch nicht gefallen – ${s.decl===0?'du weißt noch nicht, wer dein Partner ist':'wer mit '+NAMES[s.decl]+' spielt, ist noch offen'}.`);}
+  const CF=CFs(s);for(const l of factLines(s,CF,NAMES))if(['exact','voidCount','cards','sure','ace'].includes(l.k))F.push(l.t);
+  if(g.type==='sau'&&s.partner!==0){if(!(s.acePlayedBy<0&&CF.aceHolder>0))F.push(s.acePlayedBy>=0?`${NAMES[s.acePlayedBy]} hat die ${SUITS[g.suit]}-Sau gespielt – damit ist klar: ${NAMES[s.decl]} und ${NAMES[s.acePlayedBy]} spielen zusammen.`:`Die ${SUITS[g.suit]}-Sau ist noch nicht gefallen – ${s.decl===0?'du weißt noch nicht, wer dein Partner ist':'wer mit '+NAMES[s.decl]+' spielt, ist noch offen'}.`);}
   if(g.type==='sau'&&s.partner===0&&s.acePlayedBy<0)F.push(`Nur du weißt, dass du mit ${NAMES[s.decl]} spielst – für die anderen bist du noch unerkannt.`);
   if(g.type==='ramsch')F.push('Augen bisher: '+[0,1,2,3].map(p=>`${NAMES[p]} ${s.pts[p]}`).join(', ')+'.');
   else{let a=0,o=0,un=0;for(let p=0;p<4;p++){const k=knownAlly(s,0,p);if(k===true)a+=s.pts[p];else if(k===false)o+=s.pts[p];else un+=s.pts[p];}
@@ -4869,8 +5296,11 @@ async function feedback(ctx,ev,canUndo){
   if(cfg.mode!=='live')return 'ok';
   if(ev.grade!=='ok')sfx(ev.grade==='stark'?'star':ev.grade==='gut'?'good':'bad');
   if(ev.grade==='fehler'||(ev.grade==='ungenau'&&canUndo)){const v=await showSheet(ctx,ev,canUndo);if(v==='undo'){R.evals.pop();}return v;}
-  const pre=ev.ti===undefined,lab=pre?ev.phase:GT[ev.grade],room=118-lab.length;
-  const body=shortLine(liveBody(ev).replace(/^(Gute|Starke) Ansage: |^(Berechtigt|Klar richtig) geklopft: |^Kein (Kontra|Re) – |^Nicht geklopft – /,''),room,ev.chosen!==undefined&&(ev.grade==='gut'||ev.grade==='stark'||ev.grade==='ok')?cardName(ev.chosen):'');
+  if(ev.short)ev.short=clampTxt(ev.short,200,2);
+  const pre=ev.ti===undefined,lab=pre?ev.phase:GT[ev.grade],room=105-lab.length;
+  if(pre&&ev.grade==='ok')return 'ok';
+  let body=shortLine(liveBody(ev).replace(/^(Gute|Starke) Ansage: |^(Berechtigt|Klar richtig) geklopft: |^Kein (Kontra|Re) – |^Nicht geklopft – /,''),room,ev.chosen!==undefined&&(ev.grade==='gut'||ev.grade==='stark'||ev.grade==='ok')?cardName(ev.chosen):'');
+  {const S1=spl(body);if(S1.length>1){const kk=ev.chosen!==undefined?cardName(ev.chosen):'';body=shortLine(S1.find(x=>kk&&x.includes(kk))||S1[0],room);}}
   if(ev.grade==='ok'&&!pre){tip(`${GI.ok} ${GT.ok}`+(body.length<=70&&!/^(Kein Unterschied|Gleich gut wie|Passt – )/.test(body)?' – '+body:''),'o',3000);return 'ok';}
   tip(`${GI[ev.grade]} ${lab} – ${body}`,ev.grade==='stark'?'s':ev.grade==='ungenau'?'w':ev.grade==='ok'?'o':'g',ev.grade==='ungenau'?6500:5000);return 'ok';
 }
@@ -4878,13 +5308,13 @@ async function feedback(ctx,ev,canUndo){
 // ---------- round flow
 async function userTurn(ctx){
   const L=legal(st,0);let P=null,res=null;
-  if(cfg.mode!=='off'&&L.length>1){const s0=clone(st);const late=st.hands[0].length<=3;P=preStart('card',ctrl=>mcEvalBest(s0,0,late?200:Math.max(50,Math.min(150,Math.round(600/L.length))),4242+st.done*31+st.tc.length,null,ctrl),late?80:24);}
+  if(cfg.mode!=='off'&&L.length>1){const s0=clone(st);const late=st.hands[0].length<=3;P=preStart('card',ctrl=>mcEvalBest(s0,0,late?200:Math.max(50,Math.min(150,Math.round(600/L.length))),4242+st.done*31+st.tc.length,null,ctrl,true),late?80:24);}
   while(true){
     renderSeats(0);sfx('turn');
     const c=await pickCard(ctx,L);
     if(cfg.mode!=='off'&&L.length>1){
       renderHand(null);
-      if(!res){if(!P){const s0=clone(st);P=preStart('card',ctrl=>mcEvalBest(s0,0,Math.max(50,Math.min(150,Math.round(600/L.length))),4242+st.done*31+st.tc.length,null,ctrl),24);}res=await preGet(P,'Analysiere …');}if(ctx.dead)throw 'abort';
+      if(!res){if(!P){const s0=clone(st);P=preStart('card',ctrl=>mcEvalBest(s0,0,Math.max(50,Math.min(150,Math.round(600/L.length))),4242+st.done*31+st.tc.length,null,ctrl,true),24);}res=await preGet(P,'Analysiere …');}if(ctx.dead)throw 'abort';
       const ev=await analyzeCard(ctx,clone(st),c,res);
       if(ev.grade){const v=await feedback(ctx,ev,cfg.mode==='live'&&(ev.grade==='fehler'||ev.grade==='ungenau'));if(v==='undo')continue;}
     }
@@ -5117,8 +5547,9 @@ function revueData(){
         if(c===st.ace&&g.type==='sau')lines.push(`${Nc(p)} ${verb(p,'musst','muss')} die Rufsau zugeben – damit ist klar: ${N(p)} ${verb(p,'spielst','spielt')} mit ${N(st.decl)}.`);
         else if(P>=10&&team(p)===team(H.pl[wi])&&H.w===H.pl[wi])lines.push(`${Nc(p)} ${verb(p,'schmierst','schmiert')} ${nm(c)} (${P} Augen) in den Stich ${p===0?'deines':team(p)===team(0)?'eures':isFemale(p)?'ihres':'seines'} Partners.`);
         else if(P>=10&&team(p)===team(H.pl[wi])&&team(p)!==team(H.w))lines.push(`${Nc(p)} ${verb(p,'schmierst','schmiert')} ${nm(c)} (${P} Augen) – der Stich wird danach aber noch überstochen.`);
-        else if(P>=10&&team(p)!==team(H.w)){const grp=x=>g.trump[x]?4:g.eff[x],hh=H.hands[p]||[],fol=hh.filter(x=>grp(x)===grp(led)),Lg=fol.length?fol:hh,cheap=Lg.filter(x=>PTS[x&7]<P);
-          lines.push(cheap.length?`${Nc(p)} ${verb(p,'gibst','gibt')} ${nm(c)} (${P} Augen) in den gegnerischen Stich – ${verb(p,'du hättest','möglich gewesen wäre')} auch ${nm(cheap.sort((x,y)=>PTS[x&7]-PTS[y&7])[0])}${p===0?' gehabt':''}.`:`${Nc(p)} ${verb(p,'musst','muss')} ${nm(c)} (${P} Augen) abgeben – ${followed?(ledT?'Trumpf':'Farbe')+' bedient, nichts Billigeres':'nichts Billigeres'}.`);}
+        else if(P>=10&&team(p)!==team(H.w)){const grp=x=>g.trump[x]?4:g.eff[x],hh=H.hands[p]||[],fol=hh.filter(x=>grp(x)===grp(led)),Lg=fol.length?fol:hh.filter(x=>!g.trump[x]),cheap=Lg.filter(x=>PTS[x&7]<P);
+          const evp=p===0?R.evals.find(e=>e.ti===i&&e.chosen===c):null;
+          if(evp&&!['fehler','ungenau'].includes(evp.grade))lines.push(`Du gibst ${nm(c)} (${P} Augen) ab.`);else lines.push(cheap.length?`${Nc(p)} ${verb(p,'gibst','gibt')} ${nm(c)} (${P} Augen) in den gegnerischen Stich – ${verb(p,'du hättest','möglich gewesen wäre')} auch ${nm(cheap.sort((x,y)=>PTS[x&7]-PTS[y&7])[0])}${p===0?' gehabt':''}.`:`${Nc(p)} ${verb(p,'musst','muss')} ${nm(c)} (${P} Augen) abgeben – ${followed?(ledT?'Trumpf':'Farbe')+' bedient, nichts Billigeres':'nichts Billigeres'}.`);}
         else if(!followed&&!g.trump[c]&&!ledT)lines.push(`${Nc(p)} ${verb(p,'wirfst','wirft')} ${nm(c)} ab – frei in ${SUITS[su]}${P===0?', ohne Augen':''}.`);
         else if(p===0)lines.push(`Du gibst ${nm(c)} zu.`);}
     }
