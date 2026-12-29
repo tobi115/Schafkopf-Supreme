@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='3.0.1';</script>
+<script>var SK_VERSION='3.0.2';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -5272,9 +5272,7 @@ function reportHTML(){
   h+=`<p class="desc" style="margin:2px 0 8px">✕ Fehler · ! ungenau · • solide · ✓ gut · ★ stark</p>`;
   if(!ev.length)h+=`<p style="font-size:14px">Keine Entscheidungen zu bewerten.</p>`;
   else{const one=(e,k)=>`<div class="ev" id="ev${k}"><div class="gb g-${e.grade}">${GI[e.grade]}</div><div><div class="ph">${e.phase} · ${GT[e.grade]}${e.decisive?' · <span style="color:#d93c3c">spielentscheidend</span>':''}${e.ti!==undefined?` · <a href="#" data-view="${e.ti}" style="color:#1b5a36">Karten ansehen</a>`:e.snap?` · <a href="#" data-snap="${k}" style="color:#1b5a36">Karten ansehen</a>`:''}</div>${compactHTML(e)}<details class="exp evd" ${e.grade==='fehler'||e.grade==='ungenau'?'open':''}><summary>Ausführlich</summary>${detailHTML(e,true,true)}${e.bars?`<div class="sec"><h4>Wahrscheinlichkeiten</h4>${barsHTML(e.bars)}</div>`:''}</details></div></div>`;
-    const main=ev.map((e,k)=>({e,k})).filter(x=>x.e.grade!=='ok'),rest=ev.map((e,k)=>({e,k})).filter(x=>x.e.grade==='ok');
-    h+=main.map(x=>one(x.e,x.k)).join('');
-    if(rest.length)h+=`<details class="exp evd"><summary>${rest.length} solide Entscheidung${rest.length>1?'en':''} – ohne Befund</summary>${rest.map(x=>one(x.e,x.k)).join('')}</details>`;
+    h+=ev.map((e,k)=>({e,k})).map(x=>one(x.e,x.k)).join('');
     {let first=true;h=h.replace(/<div class="bnote"[^>]*>[^<]*<\/div>/g,m=>first?(first=false,m):'');}
   }
   return h;
