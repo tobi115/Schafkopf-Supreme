@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='3.2.1';</script>
+<script>var SK_VERSION='3.2.2';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -4956,10 +4956,10 @@ function ruleFits(key,s,c,b,grade){
    case 'kurzLang':return I.pos===0&&I.my===0&&g.type!=='sau'&&(s.decl+4)%4===1&&!T(K)&&!T(O)&&g.eff[K]!==g.eff[O]&&me.filter(x=>!T(x)&&g.eff[x]===g.eff[K]).length>=3;
    case 'langKurz':return !sh&&I.pos===0&&I.my===0&&g.type!=='sau'&&(s.decl+4)%4===3&&!T(K)&&!T(O)&&g.eff[K]!==g.eff[O]&&me.filter(x=>!T(x)&&g.eff[x]===g.eff[K]).length<=2;
    case 'deadSuit':return (g.type==='wenz'||g.type==='geier')&&I.pos===0&&I.my===0&&bad&&!T(c)&&s.played[g.eff[c]*8+7]&&s.played[g.eff[c]*8+6]&&g.eff[K]!==g.eff[c];
-   case 'pull':return I.pos===0&&I.my===1&&oppT&&T(K)&&!T(O);
+   case 'pull':return I.pos===0&&I.my===1&&oppT&&T(K)&&!T(O)&&(sh?me.filter(T).length>=3:me.filter(T).length>=2&&!((O&7)===7&&runs(g.eff[O])===0));
    case 'pullHigh':return I.pos===0&&I.my===1&&T(K)&&T(O)&&g.pow[K]>g.pow[O]&&outT.some(y=>g.pow[y]>g.pow[O])&&!outT.some(y=>g.pow[y]>g.pow[K]);
    case 'aceLead':return I.pos===0&&I.my===1&&!T(K)&&(K&7)===7&&outT.filter(y=>[1,2,3].some(p=>opp(p)&&hasT(p))).length<=2;
-   case 'aceEarly':return !sh&&I.pos===0&&I.my===1&&!T(K)&&(K&7)===7&&runs(g.eff[K])===0&&T(O)&&(O&7)!==3&&(O&7)!==4&&oppT;
+   case 'aceEarly':return !sh&&I.pos===0&&I.my===1&&!T(K)&&(K&7)===7&&runs(g.eff[K])===0&&T(O)&&(O&7)!==3&&(O&7)!==4&&oppT&&len(g.eff[K])<=2;
    case 'davon':return g.type==='sau'&&I.pos===0&&s.partner===0&&!s.gesucht&&!T(K)&&g.eff[K]===g.suit&&K!==s.ace;
    case 'showAce':return sh&&g.type==='sau'&&I.pos===0&&s.partner===0&&!s.gesucht&&O===s.ace&&T(K);
    case 'schmier':return I.pos>0&&allyW&&I.wp!==0&&!bw(K)&&P(K)>=10&&trickSafe(s,K)&&P(O)<P(K);
@@ -4977,11 +4977,11 @@ function ruleFits(key,s,c,b,grade){
    case 'lastTake':return I.pos===3&&bw(K)&&bw(O)&&P(K)>P(O)&&(!T(K)||T(O)&&(K&7)>=6);
    case 'lastMin':return I.pos===3&&bw(K)&&bw(O)&&g.pow[K]<g.pow[O]&&P(K)<=P(O);
    case 'lastGrab':return I.pos===3&&!allyW&&bw(K)&&!bw(O)&&I.pt+P(K)>=10;
-   case 'unterRuff':return sh&&s.decl===0&&I.pos>0&&I.pos<3&&(g.type==='sau'||g.type==='solo')&&void0&&(K&7)===3&&T(O)&&g.pow[O]<g.pow[K]&&trickThreats(s,O).length>0;
+   case 'unterRuff':return sh&&s.decl===0&&I.pos>0&&I.pos<3&&g.type==='solo'&&s.done<=3&&void0&&(K&7)===3&&T(O)&&g.pow[O]<g.pow[K]&&trickThreats(s,O).length>0;
    case 'lowRuff':return I.pos>0&&I.pos<3&&void0&&T(K)&&T(O)&&g.pow[K]<g.pow[O]&&bw(K)&&good;
    case 'rufSpatz':return false&&g.type==='sau'&&s.decl===0&&!s.gesucht&&!T(K)&&g.eff[K]===g.suit&&I.pos>0&&I.led!==g.suit;
    case 'take':return I.pos>0&&bw(K)&&bw(O)&&g.pow[K]<g.pow[O]&&!trickThreats(s,K).length;
-   case 'aceFirst':return I.pos>0&&!T(K)&&(K&7)===7&&I.led===g.eff[K]&&runs(I.led)===0;
+   case 'aceFirst':return I.pos>0&&!T(K)&&(K&7)===7&&I.led===g.eff[K]&&runs(I.led)===0&&(!sh||I.my===0);
    case 'ruff':return void0&&T(K)&&bw(K)&&(!bw(O)&&I.pt>=10||T(O)&&bw(O)&&g.pow[K]<g.pow[O]&&!trickThreats(s,K).length);
    case 'trumpLeadSafe':return I.pos===0&&I.my===0&&T(K)&&T(O)&&g.pow[K]>g.pow[O]&&(O&7)===7&&!outT.some(y=>g.pow[y]>g.pow[K]);
    case 'sideLead':return g.type==='sau'&&I.pos===0&&I.my===1&&!T(K)&&[1,2,3].some(p=>knownAlly(s,0,p)===true&&V(p,g.eff[K])&&hasT(p))&&![1,2,3].some(p=>opp(p)&&V(p,g.eff[K]));
@@ -5506,15 +5506,15 @@ const RULES={
   pullHigh:'Trumpf von oben: Spielst du Trumpf an, dann den, über dem keiner mehr liegt – ein kleinerer wird überstochen und kostet dich den Stich.',
   lastGrab:'Als Letzter siehst du den ganzen Stich: Liegen Augen drin und du kannst stechen, nimm ihn – er ist dir sicher.',
   lastMin:'Als Letzter reicht die kleinste Karte, die sticht – hohe Trümpfe hebst du auf.',
-  oppTrump:'Gegenspieler spielen normalerweise keinen Trumpf – das hilft der Spielpartei, die meist mehr Trümpfe hat.',
+  oppTrump:'„Spieler spielt Trumpf, Nichtspieler spielt Farbe“: Trumpf vom Gegenspieler hilft der Spielpartei, die meist mehr Trümpfe hat. Ausnahmen: Du bist selbst trumpfstark, oder ein Gegner ist davongelaufen – dann einmal Trumpf.',
   oppAce:'Eine Farbsau beim ersten Lauf ihrer Farbe spielen, am besten aus einer kurzen Farbe: Je weniger Karten der Farbe du selbst hast, desto eher müssen die anderen bedienen.',
   kurzLang:'„Kurzer Weg – lange Farbe“: Sitzt der Spieler direkt hinter dir, spiel deine lange Farbe – die Mitspieler hinter ihm sind dort eher frei und stechen.',
   langKurz:'„Langer Weg – kurze Farbe“: Sitzt der Spieler hinten, spiel deine kurze Farbe und mach dich frei – eine Sau spielst du ihm dort besser nicht hinein.',
   deadSuit:'Beim Wenz und Geier: „Hast du Sau und Zehn gesehen, sollst du von der Farbe gehen“ – sonst wirft der Spieler dort billig seine Spatzen ab.',
-  pull:'Die Spielpartei zieht Trumpf, bis die Gegner frei sind; danach laufen die Farbsäue durch.',
+  pull:'Die Spielpartei zieht Trumpf, bis die Gegner frei sind – „einmal groß, einmal klein“; danach laufen die Farbsäue durch. Das gilt, wenn du selbst noch mehrere Trümpfe hast.',
   aceLead:'Haben die Gegner kaum noch Trumpf, laufen die Farbsäue der Spielpartei durch – jetzt ist ihre Zeit.',
-  aceEarly:'Ausnahme vom Trumpfziehen: Eine Sau beim ersten Lauf ihrer Farbe kommt oft durch – besser jetzt als einen kleinen Trumpf, bevor die Gegner in der Farbe frei werden.',
-  davon:'Davonlaufen (Ruffarbe klein anspielen, ohne die Sau) ist im langen Blatt ab vier Karten der Ruffarbe erlaubt: Dann sind für die drei anderen nur noch zwei Karten übrig, einer ist sicher frei und würde die Sau stechen. Am besten mit der Zehn dabei.',
+  aceEarly:'Ausnahme vom Trumpfziehen: Eine Sau aus kurzer Farbe kommt beim ersten Lauf oft durch (blank etwa 2 von 3 Mal) – besser jetzt als einen kleinen Trumpf, bevor die Gegner dort frei werden.',
+  davon:'Davonlaufen (Ruffarbe klein anspielen, ohne die Sau) ist ab vier Karten der Ruffarbe erlaubt, die Sau mitgezählt: Dann sind für die drei anderen nur noch zwei Karten übrig, einer ist sicher frei und würde die Sau stechen. Ohne die Zehn gut überlegen; mit fünf Karten musst du nicht – suchen kann dann ohnehin keiner.',
   showAce:'Als Partner zeigst du dich mit Trumpf, nicht mit der Rufsau: Die Sau holen die Gegner ohnehin, wenn sie suchen – dann musst du sie zugeben. Nur ohne Trumpf ist die Rufsau ein Weg, dich zu zeigen.',
   schmier:'Liegt der Stich sicher bei deinem Partner, gib ihm Augen mit – am liebsten Sau oder Zehner.',
   feedAlly:'Sitzt dein Partner noch hinter dir und kann den Stich holen, gib Augen mit – holt er ihn, gehören sie euch.',
@@ -5526,13 +5526,13 @@ const RULES={
   allyGive:'Liegt dein Partner vorne, gib eine Karte, die dir später wenig fehlt – Sau oder Zehner nur, wenn der Stich wirklich sicher ist.',
   duck:'Einen billigen Stich nicht mit einem hohen Ober holen: Liegen kaum Augen drin, gib klein ab – der Ober sticht später, wenn es um mehr geht.',
   giveAway:'Kannst du den Stich nicht holen, gib so wenige Augen wie möglich dazu.',
-  secondHand:'„Zweiter Mann so klein er kann“: Hinter dir kann noch überstochen werden – große Karten dort oft verschenkt.',
+  secondHand:'„Die zweite Hand gibt nichts“: Spielt der Gegner einen Schmiertrumpf an und dein Partner sitzt hinten, gib klein zu – hinter dir kann noch überstochen werden.',
   secondTake:'In zweiter Hand nur stechen, wenn es sich lohnt: genug Augen im Stich oder eine Karte, die kaum noch überstochen werden kann.',
   safeTake:'Nach dir kommt nur noch deine Partei: Nimm den Stich mit der kleinsten Karte, die reicht.',
   lastTake:'An letzter Stelle kann keiner mehr drüber: Von den Karten, die stechen, nimm die mit den meisten Augen – eine Farb-Sau oder einen Trumpf mit Augen statt eines kleinen Trumpfs.',
-  unterRuff:'„Mit am Unter gehst ned unter“: Als Spieler stichst du eine Farbe mit einem Unter ein – ein kleinerer Trumpf wird leicht überstochen, der Unter kostet keine Augen wie Trumpf-Sau oder -Zehner.',
+  unterRuff:'„Mit am Unter gehst ned unter“: Zu Beginn eines Solos stichst du eine freie Farbe mit einem Unter ein – ein kleinerer Trumpf wird leicht überstochen, der Unter kostet keine Augen wie Trumpf-Sau oder -Zehner.',
   lowRuff:'Niedrig einstechen ist mutig: Es geht gut, solange hinter dir keiner frei ist und drüberstechen kann – sonst gilt „mit am Unter gehst ned unter“.',
-  rufSpatz:'Als Spieler den Ruffarben-Spatz abwerfen statt einstechen: Wird die Ruffarbe später gesucht, bist du frei und stichst selbst – sonst sticht ein freier Gegner die Rufsau billig.',
+  rufSpatz:'Ist ein Gegner in der Ruffarbe frei, wirf als Spieler deine einzelne Ruffarben-Karte ab statt einzustechen: Wird gesucht, bist du frei und stichst selbst – sonst sticht der freie Gegner die Rufsau billig. Mit zwei Karten der Ruffarbe bringt das wenig.',
   take:'So niedrig wie möglich, so hoch wie nötig stechen.',
   aceFirst:'Eine Farbsau bringt man beim ersten Lauf der Farbe – da muss meist jeder bedienen; später wird sie gestochen.',
   ruff:'Frei in der Farbe? Einstechen, wenn Augen drinliegen. Kann hinter dir noch einer drüber, stich so hoch wie nötig – sonst reicht der kleinste Trumpf.',
@@ -5541,7 +5541,7 @@ const RULES={
   selfSearch:'„Der Dumme sucht selber“: Die Ruffarbe anzuspielen ist Sache der Gegner – als Spieler verschenkst du damit dein Ausspiel, mit dem du Trumpf ziehen solltest.',
   pullDone:'Sind die Gegner trumpffrei, hör mit Trumpf auf: Weitere Trümpfe holen nur noch Abwürfe – jetzt laufen deine Säue, und Spatzen gibst du am besten ab, solange die Gegner noch bedienen müssen.',
   spatzNow:'Trümpfe gezogen – jetzt sofort die Spatzen: Solange die Gegner die Farbe noch bedienen müssen, können sie kaum etwas dazuschmieren. Hebst du den Spatz bis zum Schluss auf, werfen sie dir ihre Säue und Zehner in diesen letzten Stich.',
-  wenzAce:'„Auf an Wenz g’hört a Sau“: Beim Wenz und Geier hat der Spieler nur wenige Trümpfe – eine Sau kommt durch oder kostet ihn einen davon.',
+  wenzAce:'„Auf an Wenz g’hört a Sau“: Gegen Wenz (und genauso Geier) spielen die Gegner ihre Säue – es gibt nur 4 Trümpfe, eine Sau kommt durch oder kostet den Spieler einen davon.',
   oppSuit:'Gegenspieler spielen Farbe – am besten dort, wo ein Mitspieler frei ist oder der Spieler bedienen muss.',
   ruffSave:'Frei in der Farbe und nur Sau oder Zehner zum Abwerfen? Dann einstechen – sonst schenkst du dem Gegner die eigenen Augen.',
   freeSuit:'Musst du einen verlorenen Stich abgeben, nimm den Spatz einer Farbe, von der du nur noch diese Karte hast: Dann bist du dort frei und kannst später stechen oder abwerfen.',
@@ -5549,9 +5549,10 @@ const RULES={
 };
 // Fassung fürs kurze Blatt (24 Karten: je Farbe nur 9, König, Zehn, Sau – beim Wenz/Geier mit Ober 5 Karten)
 const RULES_SHORT={
-  davon:'Davonlaufen geht im kurzen Blatt schon mit der Sau und zwei weiteren Karten der Ruffarbe – dann bleibt für die drei anderen nur eine Karte, zwei sind sicher frei. Es lohnt selten.',
+  davon:'Davonlaufen geht im kurzen Blatt (übliche Regel, so auch in dieser App) schon mit der Sau und zwei weiteren Karten der Ruffarbe – dann bleibt für die drei anderen nur eine Karte, zwei sind sicher frei. Es lohnt selten.',
+  pull:'Im kurzen Blatt gibt es nur 12 Trümpfe und 6 Stiche: Mit drei oder mehr Trümpfen zieht die Spielpartei Trumpf, bis die Gegner frei sind – zähl die gefallenen Trümpfe mit. Danach laufen die Säue.',
+  aceFirst:g=>`Im kurzen Blatt hat jede Farbe nur ${g.type==='wenz'||g.type==='geier'?5:4} Karten: Als Gegenspieler bringst du die Sau beim ersten Lauf – nach einer Runde ist die Farbe ${g.type==='wenz'||g.type==='geier'?'fast ':''}aufgebraucht, dann wird sie gestochen.`,
   oppAce:g=>`Im kurzen Blatt hat jede Farbe nur ${g.type==='wenz'||g.type==='geier'?5:4} Karten: Eine Sau gleich spielen, wenn sie blank ist – schon mit einer zweiten Karte der Farbe ist ${g.type==='wenz'||g.type==='geier'?'oft':'sicher'} einer frei und kann stechen.`,
-  aceFirst:g=>`Im kurzen Blatt hat jede Farbe nur ${g.type==='wenz'||g.type==='geier'?5:4} Karten: Nach einer vollen Runde ist sie ${g.type==='wenz'||g.type==='geier'?'fast ':''}aufgebraucht – die Sau muss beim ersten Lauf kommen.`,
   aceLead:g=>`Haben die Gegner keinen Trumpf mehr, laufen deine Säue durch – zähl mit: Im kurzen Blatt gibt es ${g.type==='wenz'||g.type==='geier'?'nur 4 Trümpfe':'12 Trümpfe (4 Ober, 4 Unter, 4 Herz bzw. die Trumpffarbe)'}.`,
   search:'Als Gegenspieler die Rufsau suchen statt Trumpf zu spielen: Der Besitzer muss die Sau zugeben, ein freier Mitspieler sticht sie – im kurzen Blatt ist oft einer frei.',
   freeSuit:g=>`Musst du einen verlorenen Stich abgeben, nimm den Spatz einer Farbe, von der du nur noch diese Karte hast: Im kurzen Blatt (${g.type==='wenz'||g.type==='geier'?5:4} Karten je Farbe) bist du so schnell frei und kannst später stechen oder abwerfen.`
