@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='3.1.1';</script>
+<script>var SK_VERSION='3.1.2';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -4207,11 +4207,9 @@ async function analyzeCard(ctx,s,c,res){
   try{praxisPost(ev,s,c,res);}catch(e){}
   // Merkspruch nur, wenn er zu 100 % passt (sonst weglassen); kurzes Blatt: eigene Fassung
   try{const cmpC=ev.cmp!==undefined?ev.cmp:ev.best,gr=ev.grade,r0=ev.rule||'';const key=Object.keys(RULES).find(k=>RULES[k]===r0);
-    if(key){const bad=gr==='fehler'||gr==='ungenau';const ks=[key,motif(s,bad&&cmpC!==undefined?cmpC:c).k,'pullHigh','lastGrab','lastTake','lastMin','ruff','take'];
-      const hit=ks.find(k=>RULES[k]&&ruleFits(k,s,c,cmpC,gr));ev.rule=hit?RULES[hit]:'';ev.rk=hit||'';
-      if(hit&&s.variant==='short'){if(hit==='davon')ev.rule='Davonlaufen geht im kurzen Blatt schon mit der Sau und zwei weiteren Karten – es lohnt aber selten: Die Gegner sind dann oft frei und stechen.';
-        else if(['aceEarly','aceFirst','oppAce'].includes(hit))ev.rule=`Im kurzen Blatt hat jede Farbe nur ${s.g.type==='wenz'||s.g.type==='geier'?5:4} Karten: Eine Sau wird viel öfter gestochen als im langen – früh lohnt sie nur, wenn nichts dafür spricht, dass einer frei ist.`;
-        else if(hit==='search')ev.rule+=' Im kurzen Blatt ist oft einer frei.';}}}catch(e){}
+    if(key){const bad=gr==='fehler'||gr==='ungenau';const ks=[key,motif(s,bad&&cmpC!==undefined?cmpC:c).k,'pullHigh','lastGrab','lastTake','lastMin','ruff','take'].concat(RULE_EXTRA);
+      const hit=ks.find(k=>RULES[k]&&ruleFits(k,s,c,cmpC,gr));ev.rule=hit?ruleText(hit,s):'';ev.rk=hit||'';
+      }}catch(e){}
   try{const bad=ev.grade==='fehler'||ev.grade==='ungenau';ev.mk=motif(s,bad&&ev.best!==undefined?ev.best:c).k||'';ev.vr=s.variant==='short'?'short':'long';}catch(e){}
   if(ev.grade==='ok'&&/^Normalerweise spielen Gegenspieler|\(Hier Ausnahme/.test(ev.rule||''))ev.rule='';
   if(/\(Hier Ausnahme/.test(ev.rule||'')&&!(ev.full||[]).some(x=>x.items.some(i=>/Ausnahme/.test(i))))ev.rule=ev.rule.replace(/ \(Hier Ausnahme, siehe oben\.\)/,'');
@@ -4589,47 +4587,51 @@ function ruleFits(key,s,c,b,grade){
   const runs=e=>s.hist.filter(H=>g.eff[H.tc[0]]===e&&!T(H.tc[0])).length;
   const bw=x=>I.pos>0&&beats(g,x,I.wc,I.led),canBeat=L.some(bw),allyW=I.pos>0&&(I.wp===0||knownAlly(s,0,I.wp)===true);
   const void0=I.pos>0&&I.led!==4&&!me.some(x=>!T(x)&&g.eff[x]===I.led);const minPts=xs=>Math.min(...xs.map(P));
+  const sh=s.variant==='short',len=e=>me.filter(x=>!T(x)&&g.eff[x]===e).length;
   switch(key){
-   case 'search':return g.type==='sau'&&I.pos===0&&I.my===0&&!s.gesucht&&s.acePlayedBy<0&&!T(K)&&g.eff[K]===g.suit;
+   case 'search':return g.type==='sau'&&I.pos===0&&I.my===0&&!s.gesucht&&s.acePlayedBy<0&&!T(K)&&g.eff[K]===g.suit&&(good||T(O));
    case 'oppTrump':return I.pos===0&&I.my===0&&bad&&T(c)&&!T(b)&&me.filter(T).length<4;
-   case 'oppAce':return I.pos===0&&!T(K)&&(K&7)===7&&runs(g.eff[K])===0&&!(bad&&T(c))&&![1,2,3].some(p=>opp(p)&&V(p,g.eff[K])&&hasT(p));
+   case 'oppAce':return I.pos===0&&!T(K)&&(K&7)===7&&runs(g.eff[K])===0&&!(bad&&T(c))&&![1,2,3].some(p=>opp(p)&&V(p,g.eff[K])&&hasT(p))&&len(g.eff[K])<=(sh?1:2);
    case 'kurzLang':return I.pos===0&&I.my===0&&g.type!=='sau'&&(s.decl+4)%4===1&&!T(K)&&!T(O)&&g.eff[K]!==g.eff[O]&&me.filter(x=>!T(x)&&g.eff[x]===g.eff[K]).length>=3;
-   case 'langKurz':return I.pos===0&&I.my===0&&g.type!=='sau'&&(s.decl+4)%4===3&&!T(K)&&!T(O)&&g.eff[K]!==g.eff[O]&&me.filter(x=>!T(x)&&g.eff[x]===g.eff[K]).length<=2;
+   case 'langKurz':return !sh&&I.pos===0&&I.my===0&&g.type!=='sau'&&(s.decl+4)%4===3&&!T(K)&&!T(O)&&g.eff[K]!==g.eff[O]&&me.filter(x=>!T(x)&&g.eff[x]===g.eff[K]).length<=2;
    case 'deadSuit':return (g.type==='wenz'||g.type==='geier')&&I.pos===0&&I.my===0&&bad&&!T(c)&&s.played[g.eff[c]*8+7]&&s.played[g.eff[c]*8+6]&&g.eff[K]!==g.eff[c];
    case 'pull':return I.pos===0&&I.my===1&&oppT&&T(K)&&!T(O);
    case 'pullHigh':return I.pos===0&&I.my===1&&T(K)&&T(O)&&g.pow[K]>g.pow[O]&&outT.some(y=>g.pow[y]>g.pow[O])&&!outT.some(y=>g.pow[y]>g.pow[K]);
    case 'aceLead':return I.pos===0&&I.my===1&&!T(K)&&(K&7)===7&&outT.filter(y=>[1,2,3].some(p=>opp(p)&&hasT(p))).length<=2;
-   case 'aceEarly':return I.pos===0&&I.my===1&&!T(K)&&(K&7)===7&&runs(g.eff[K])===0&&T(O)&&oppT;
+   case 'aceEarly':return !sh&&I.pos===0&&I.my===1&&!T(K)&&(K&7)===7&&runs(g.eff[K])===0&&T(O)&&(O&7)!==3&&(O&7)!==4&&oppT;
    case 'davon':return g.type==='sau'&&I.pos===0&&s.partner===0&&!s.gesucht&&!T(K)&&g.eff[K]===g.suit&&K!==s.ace;
-   case 'showAce':return g.type==='sau'&&I.pos===0&&s.partner===0&&!s.gesucht&&(K===s.ace||O===s.ace)&&me.some(T);
+   case 'showAce':return sh&&g.type==='sau'&&I.pos===0&&s.partner===0&&!s.gesucht&&O===s.ace&&T(K);
    case 'schmier':return I.pos>0&&allyW&&I.wp!==0&&!bw(K)&&P(K)>=10&&trickSafe(s,K)&&P(O)<P(K);
-   case 'feedAlly':return I.pos>0&&!allyW&&!bw(K)&&P(K)>=3&&allyCanTake(s,K)&&P(O)<P(K);
+   case 'feedAlly':return false; // gemessen: Partner holt den Stich zu selten sicher (lang 53 %, kurz 68 % richtig)
    case 'schmierRisk':return I.pos>0&&allyW&&!bw(K)&&P(K)>=10&&!trickSafe(s,K)&&good;
-   case 'overPartner':return I.pos>0&&allyW&&I.wp!==0&&bad&&bw(c)&&!bw(b);
+   case 'overPartner':return I.pos>0&&allyW&&I.wp!==0&&bad&&bw(c)&&!bw(b)&&trickSafe(s,b);
    case 'dump':return I.pos>0&&!canBeat&&!allyW&&P(K)<=2&&P(O)>P(K);
    case 'giveAway':return I.pos>0&&!bw(K)&&!bw(O)&&!allyW&&P(K)===minPts(L.filter(x=>!bw(x)))&&P(O)>P(K);
-   case 'trumpUnder':return void0&&T(K)&&!bw(K)&&!T(O)&&P(O)>P(K);
+   case 'trumpUnder':return false; // gemessen: nur 46 % (lang) / 31 % (kurz) richtig – Trumpf ist oft mehr wert als die Farbkarte
    case 'trumpFollow':return I.pos>0&&I.led===4&&T(K)&&T(O)&&!bw(K)&&!bw(O)&&g.pow[K]<g.pow[O];
-   case 'allyGive':return I.pos>0&&allyW&&!bw(K)&&!trickSafe(s,O)&&P(O)>=10&&P(K)<10;
-   case 'duck':return I.pos>0&&canBeat&&!bw(K)&&bw(O)&&P(K)<=4&&(I.pt<=6||!trickSafe(s,O));
-   case 'secondTake':return I.pos===1&&bw(K)!==bw(O)&&!(T(K)&&T(O));
+   case 'allyGive':return !sh&&I.pos>0&&allyW&&!bw(K)&&!trickSafe(s,O)&&P(O)>=10&&P(K)<10;
+   case 'duck':return sh&&I.pos>0&&canBeat&&!bw(K)&&bw(O)&&P(K)<=4&&I.pt<=4&&T(O)&&(O&7)===4&&g.pow[O]>=g.pow[12];
+   case 'secondTake':return false; // gemessen: nur ~60 % richtig – in zweiter Hand gibt es keine verlässliche Faustregel
    case 'safeTake':return I.pos>0&&bw(K)&&bw(O)&&I.after.every(p=>knownAlly(s,0,p)===true)&&g.pow[K]<g.pow[O];
-   case 'lastTake':return I.pos===3&&bw(K)&&bw(O)&&P(K)>P(O);
+   case 'lastTake':return I.pos===3&&bw(K)&&bw(O)&&P(K)>P(O)&&(!T(K)||T(O)&&(K&7)>=6);
    case 'lastMin':return I.pos===3&&bw(K)&&bw(O)&&g.pow[K]<g.pow[O]&&P(K)<=P(O);
    case 'lastGrab':return I.pos===3&&!allyW&&bw(K)&&!bw(O)&&I.pt+P(K)>=10;
-   case 'unterRuff':return I.pos>0&&I.pos<3&&(g.type==='sau'||g.type==='solo')&&void0&&(K&7)===3&&T(O)&&g.pow[O]<g.pow[K]&&trickThreats(s,O).length>0;
+   case 'unterRuff':return sh&&s.decl===0&&I.pos>0&&I.pos<3&&(g.type==='sau'||g.type==='solo')&&void0&&(K&7)===3&&T(O)&&g.pow[O]<g.pow[K]&&trickThreats(s,O).length>0;
    case 'lowRuff':return I.pos>0&&I.pos<3&&void0&&T(K)&&T(O)&&g.pow[K]<g.pow[O]&&bw(K)&&good;
-   case 'rufSpatz':return g.type==='sau'&&s.decl===0&&!s.gesucht&&!T(K)&&g.eff[K]===g.suit&&I.pos>0&&I.led!==g.suit;
+   case 'rufSpatz':return false&&g.type==='sau'&&s.decl===0&&!s.gesucht&&!T(K)&&g.eff[K]===g.suit&&I.pos>0&&I.led!==g.suit;
    case 'take':return I.pos>0&&bw(K)&&bw(O)&&g.pow[K]<g.pow[O]&&!trickThreats(s,K).length;
    case 'aceFirst':return I.pos>0&&!T(K)&&(K&7)===7&&I.led===g.eff[K]&&runs(I.led)===0;
    case 'ruff':return void0&&T(K)&&bw(K)&&(!bw(O)&&I.pt>=10||T(O)&&bw(O)&&g.pow[K]<g.pow[O]&&!trickThreats(s,K).length);
    case 'trumpLeadSafe':return I.pos===0&&I.my===0&&T(K)&&T(O)&&g.pow[K]>g.pow[O]&&(O&7)===7&&!outT.some(y=>g.pow[y]>g.pow[K]);
-   case 'sideLead':return g.type==='sau'&&I.pos===0&&I.my===1&&!T(K)&&[1,2,3].some(p=>knownAlly(s,0,p)===true&&V(p,g.eff[K])&&hasT(p));
+   case 'sideLead':return g.type==='sau'&&I.pos===0&&I.my===1&&!T(K)&&[1,2,3].some(p=>knownAlly(s,0,p)===true&&V(p,g.eff[K])&&hasT(p))&&![1,2,3].some(p=>opp(p)&&V(p,g.eff[K]));
    case 'selfSearch':return g.type==='sau'&&s.decl===0&&I.pos===0&&!s.gesucht&&bad&&!T(c)&&g.eff[c]===g.suit;
    case 'pullDone':return I.pos===0&&I.my===1&&!oppT&&bad&&T(c)&&!T(b);
    case 'spatzNow':return I.pos===0&&s.decl===0&&g.type!=='sau'&&!oppT&&!T(K)&&(K&7)!==7&&P(K)<=4&&(T(O)||P(O)>=10);
    case 'wenzAce':return (g.type==='wenz'||g.type==='geier')&&I.pos===0&&I.my===0&&!T(K)&&(K&7)===7;
    case 'oppSuit':return I.pos===0&&I.my===0&&!T(K)&&T(O)&&bad;
+   case 'ruffSave':return void0&&!allyW&&T(K)&&bw(K)&&!T(O)&&!bw(O)&&P(O)>=10&&!L.some(x=>!T(x)&&P(x)<=4);
+   case 'freeSuit':return I.pos>0&&!allyW&&!canBeat&&!T(K)&&!T(O)&&P(K)<=4&&P(O)<=4&&(O&7)!==7&&g.eff[K]!==g.eff[O]&&len(g.eff[K])===1&&len(g.eff[O])>=2;
+   case 'safeGrab':return I.pos>0&&I.pos<3&&!allyW&&bw(K)&&!bw(O)&&I.pt>=10&&!trickThreats(s,K).length;
   }
   return false;}
 // Gelesene Schlüsse (≥ 85 % gemessen, als Rückschluss gekennzeichnet) – nur, was nicht ohnehin sicher feststeht
@@ -5139,35 +5141,35 @@ function motif(s,c){
   return {k:'take'};
 }
 const RULES={
-  search:'Als Gegenspieler früh die Rufsau suchen: Der Besitzer muss sie zugeben, ein freier Mitspieler sticht sie – und die Teams sind klar.',
+  search:'Als Gegenspieler die Rufsau suchen statt Trumpf zu spielen: Der Besitzer muss die Sau zugeben, ein freier Mitspieler sticht sie – und die Teams sind klar.',
   pullHigh:'Trumpf von oben: Spielst du Trumpf an, dann den, über dem keiner mehr liegt – ein kleinerer wird überstochen und kostet dich den Stich.',
   lastGrab:'Als Letzter siehst du den ganzen Stich: Liegen Augen drin und du kannst stechen, nimm ihn – er ist dir sicher.',
   lastMin:'Als Letzter reicht die kleinste Karte, die sticht – hohe Trümpfe hebst du auf.',
   oppTrump:'Gegenspieler spielen normalerweise keinen Trumpf – das hilft der Spielpartei, die meist mehr Trümpfe hat.',
-  oppAce:'Eine Farbsau gleich beim ersten Mal spielen – solange die Farbe nicht gelaufen ist, kommt sie am ehesten durch.',
-  kurzLang:'Kurzer Weg – lange Farbe: Sitzt der Spieler direkt hinter dir, spiel deine lange Farbe.',
-  langKurz:'Langer Weg – kurze Farbe: Sitzt der Spieler hinten, spiel deine kurze Farbe und mach dich frei.',
-  deadSuit:'Beim Wenz und Geier gilt: Hast du Sau und Zehn gesehen, musst du von der Farbe gehen – sonst spatzt sich der Spieler billig ab.',
+  oppAce:'Eine Farbsau beim ersten Lauf ihrer Farbe spielen, am besten aus einer kurzen Farbe: Je weniger Karten der Farbe du selbst hast, desto eher müssen die anderen bedienen.',
+  kurzLang:'„Kurzer Weg – lange Farbe“: Sitzt der Spieler direkt hinter dir, spiel deine lange Farbe – die Mitspieler hinter ihm sind dort eher frei und stechen.',
+  langKurz:'„Langer Weg – kurze Farbe“: Sitzt der Spieler hinten, spiel deine kurze Farbe und mach dich frei – eine Sau spielst du ihm dort besser nicht hinein.',
+  deadSuit:'Beim Wenz und Geier: „Hast du Sau und Zehn gesehen, sollst du von der Farbe gehen“ – sonst wirft der Spieler dort billig seine Spatzen ab.',
   pull:'Die Spielpartei zieht Trumpf, bis die Gegner frei sind; danach laufen die Farbsäue durch.',
   aceLead:'Haben die Gegner kaum noch Trumpf, laufen die Farbsäue der Spielpartei durch – jetzt ist ihre Zeit.',
-  aceEarly:'Ausnahme vom Trumpfziehen: Eine Sau beim ersten Lauf ihrer Farbe kommt meist durch – vor allem, wenn die Gegner sonst ihre Augen in Sicherheit bringen.',
-  davon:'Davonlaufen (Ruffarbe klein anspielen, ohne die Sau) ist mit vier oder mehr Karten der Ruffarbe erlaubt. Je länger deine Farbe, desto eher sind die anderen frei und stechen die Sau – mit vier oder fünf Karten ist Davonlaufen meist richtig.',
+  aceEarly:'Ausnahme vom Trumpfziehen: Eine Sau beim ersten Lauf ihrer Farbe kommt oft durch – besser jetzt als einen kleinen Trumpf, bevor die Gegner in der Farbe frei werden.',
+  davon:'Davonlaufen (Ruffarbe klein anspielen, ohne die Sau) ist im langen Blatt ab vier Karten der Ruffarbe erlaubt: Dann sind für die drei anderen nur noch zwei Karten übrig, einer ist sicher frei und würde die Sau stechen. Am besten mit der Zehn dabei.',
   showAce:'Als Partner zeigst du dich mit Trumpf, nicht mit der Rufsau: Die Sau holen die Gegner ohnehin, wenn sie suchen – dann musst du sie zugeben. Nur ohne Trumpf ist die Rufsau ein Weg, dich zu zeigen.',
   schmier:'Liegt der Stich sicher bei deinem Partner, gib ihm Augen mit – am liebsten Sau oder Zehner.',
   feedAlly:'Sitzt dein Partner noch hinter dir und kann den Stich holen, gib Augen mit – holt er ihn, gehören sie euch.',
   schmierRisk:'Schmieren mit Restrisiko lohnt, wenn dein Partner den Stich sehr wahrscheinlich hält – die Augen sind oft spielentscheidend.',
-  overPartner:'Den eigenen Partner nur überstechen, wenn du damit etwas gewinnst – etwa den Stich sicherst oder selbst ausspielen willst.',
+  overPartner:'Hält dein Partner den Stich schon sicher, stich ihn nicht über: Du verbrauchst einen hohen Trumpf, und der Stich gehört euch ohnehin.',
   dump:'Verlorene Stiche nicht füttern – den kleinsten Spatz abwerfen.',
   trumpUnder:'Kannst du nicht überstechen, ist ein kleiner Trumpf oft die billigste Abgabe – deine Farbkarten mit Augen bleiben dir.',
   trumpFollow:'Bei einem Trumpfstich, den du nicht holen kannst: den kleinsten Trumpf zugeben und die hohen aufheben.',
   allyGive:'Liegt dein Partner vorne, gib eine Karte, die dir später wenig fehlt – Sau oder Zehner nur, wenn der Stich wirklich sicher ist.',
-  duck:'Nicht jeden Stich nehmen: Lohnt er nicht oder würde er überstochen, gib billig ab und heb die hohen Karten auf.',
+  duck:'Einen billigen Stich nicht mit einem hohen Ober holen: Liegen kaum Augen drin, gib klein ab – der Ober sticht später, wenn es um mehr geht.',
   giveAway:'Kannst du den Stich nicht holen, gib so wenige Augen wie möglich dazu.',
   secondHand:'„Zweiter Mann so klein er kann“: Hinter dir kann noch überstochen werden – große Karten dort oft verschenkt.',
   secondTake:'In zweiter Hand nur stechen, wenn es sich lohnt: genug Augen im Stich oder eine Karte, die kaum noch überstochen werden kann.',
   safeTake:'Nach dir kommt nur noch deine Partei: Nimm den Stich mit der kleinsten Karte, die reicht.',
-  lastTake:'An letzter Stelle kann keiner mehr drüber: Von den Karten, die stechen, nimm die mit den meisten Augen.',
-  unterRuff:'„Mit am Unter gehst ned unter“: Beim Einstechen in eine Farbe ist ein Unter meist hoch genug, dass keiner mehr drüberkommt – und er kostet keine Augen wie Trumpf-Sau oder -Zehner.',
+  lastTake:'An letzter Stelle kann keiner mehr drüber: Von den Karten, die stechen, nimm die mit den meisten Augen – eine Farb-Sau oder einen Trumpf mit Augen statt eines kleinen Trumpfs.',
+  unterRuff:'„Mit am Unter gehst ned unter“: Als Spieler stichst du eine Farbe mit einem Unter ein – ein kleinerer Trumpf wird leicht überstochen, der Unter kostet keine Augen wie Trumpf-Sau oder -Zehner.',
   lowRuff:'Niedrig einstechen ist mutig: Es geht gut, solange hinter dir keiner frei ist und drüberstechen kann – sonst gilt „mit am Unter gehst ned unter“.',
   rufSpatz:'Als Spieler den Ruffarben-Spatz abwerfen statt einstechen: Wird die Ruffarbe später gesucht, bist du frei und stichst selbst – sonst sticht ein freier Gegner die Rufsau billig.',
   take:'So niedrig wie möglich, so hoch wie nötig stechen.',
@@ -5175,12 +5177,27 @@ const RULES={
   ruff:'Frei in der Farbe? Einstechen, wenn Augen drinliegen. Kann hinter dir noch einer drüber, stich so hoch wie nötig – sonst reicht der kleinste Trumpf.',
   trumpLeadSafe:'Spielt man schon Trumpf an, dann einen, der den Stich sicher holt – eine ungeschützte Trumpf-Sau wird leicht überstochen und bringt den Gegnern 11 Augen.',
   sideLead:'Die Spielpartei spielt Farbe, in der der Partner frei ist oder die Gegner bedienen müssen.',
-  selfSearch:'„Der Spieler sucht nicht selbst“: Die Ruffarbe anzuspielen ist Sache der Gegner – als Spieler verschenkst du damit dein Ausspiel, mit dem du Trumpf ziehen solltest.',
+  selfSearch:'„Der Dumme sucht selber“: Die Ruffarbe anzuspielen ist Sache der Gegner – als Spieler verschenkst du damit dein Ausspiel, mit dem du Trumpf ziehen solltest.',
   pullDone:'Sind die Gegner trumpffrei, hör mit Trumpf auf: Weitere Trümpfe holen nur noch Abwürfe – jetzt laufen deine Säue, und Spatzen gibst du am besten ab, solange die Gegner noch bedienen müssen.',
   spatzNow:'Trümpfe gezogen – jetzt sofort die Spatzen: Solange die Gegner die Farbe noch bedienen müssen, können sie kaum etwas dazuschmieren. Hebst du den Spatz bis zum Schluss auf, werfen sie dir ihre Säue und Zehner in diesen letzten Stich.',
   wenzAce:'„Auf an Wenz g’hört a Sau“: Beim Wenz und Geier hat der Spieler nur wenige Trümpfe – eine Sau kommt durch oder kostet ihn einen davon.',
-  oppSuit:'Gegenspieler spielen Farbe – am besten dort, wo ein Mitspieler frei ist oder der Spieler bedienen muss.'
+  oppSuit:'Gegenspieler spielen Farbe – am besten dort, wo ein Mitspieler frei ist oder der Spieler bedienen muss.',
+  ruffSave:'Frei in der Farbe und nur Sau oder Zehner zum Abwerfen? Dann einstechen – sonst schenkst du dem Gegner die eigenen Augen.',
+  freeSuit:'Musst du einen verlorenen Stich abgeben, nimm den Spatz einer Farbe, von der du nur noch diese Karte hast: Dann bist du dort frei und kannst später stechen oder abwerfen.',
+  safeGrab:'Liegen Augen im Stich und kann nach dir sicher keiner mehr drüber, nimm ihn: Ein sicherer Stich mit Augen ist mehr wert als eine gesparte Karte.'
 };
+// Fassung fürs kurze Blatt (24 Karten: je Farbe nur 9, König, Zehn, Sau – beim Wenz/Geier mit Ober 5 Karten)
+const RULES_SHORT={
+  davon:'Davonlaufen geht im kurzen Blatt schon mit der Sau und zwei weiteren Karten der Ruffarbe – dann bleibt für die drei anderen nur eine Karte, zwei sind sicher frei. Es lohnt selten.',
+  oppAce:g=>`Im kurzen Blatt hat jede Farbe nur ${g.type==='wenz'||g.type==='geier'?5:4} Karten: Eine Sau gleich spielen, wenn sie blank ist – schon mit einer zweiten Karte der Farbe ist ${g.type==='wenz'||g.type==='geier'?'oft':'sicher'} einer frei und kann stechen.`,
+  aceFirst:g=>`Im kurzen Blatt hat jede Farbe nur ${g.type==='wenz'||g.type==='geier'?5:4} Karten: Nach einer vollen Runde ist sie ${g.type==='wenz'||g.type==='geier'?'fast ':''}aufgebraucht – die Sau muss beim ersten Lauf kommen.`,
+  aceLead:g=>`Haben die Gegner keinen Trumpf mehr, laufen deine Säue durch – zähl mit: Im kurzen Blatt gibt es ${g.type==='wenz'||g.type==='geier'?'nur 4 Trümpfe':'12 Trümpfe (4 Ober, 4 Unter, 4 Herz bzw. die Trumpffarbe)'}.`,
+  search:'Als Gegenspieler die Rufsau suchen statt Trumpf zu spielen: Der Besitzer muss die Sau zugeben, ein freier Mitspieler sticht sie – im kurzen Blatt ist oft einer frei.',
+  freeSuit:g=>`Musst du einen verlorenen Stich abgeben, nimm den Spatz einer Farbe, von der du nur noch diese Karte hast: Im kurzen Blatt (${g.type==='wenz'||g.type==='geier'?5:4} Karten je Farbe) bist du so schnell frei und kannst später stechen oder abwerfen.`
+};
+// zusätzlich geprüfte Merksprüche (nur mit passendem ruleFits)
+const RULE_EXTRA=['ruffSave','freeSuit','safeGrab','sideLead','overPartner'];
+function ruleText(k,s){const x=s&&s.variant==='short'&&RULES_SHORT[k];if(x)return typeof x==='function'?x(s.g):x;return RULES[k]||'';}
 function topReply(r){let k='',n=0,tot=0;for(const key in r.reply){tot+=r.reply[key];if(r.reply[key]>n){n=r.reply[key];k=key;}}
   if(!k)return null;return {cards:k.split(',').map(x=>{const [p,c]=x.split(':');return {p:+p,c:+c};}),freq:n/tot};}
 function replyText(s,r){const t=topReply(r);if(!t||t.freq<.35)return '';
@@ -5773,7 +5790,7 @@ const CATN={dump:'Verlorene Stiche gefüttert',giveAway:'Zu viele Augen abgegebe
  trumpFollow:'Zu hohen Trumpf zugegeben',allyGive:'Dem Partner das Falsche gegeben',duck:'Stich genommen, der sich nicht lohnt',secondTake:'In zweiter Hand falsch gestochen',
  safeTake:'Zu hoch gestochen, obwohl sicher',unterRuff:'Zu niedrig eingestochen',lowRuff:'Zu niedrig eingestochen',rufSpatz:'Ruffarben-Spatz nicht abgeworfen',
  trumpLeadSafe:'Ungeschützten Trumpf angespielt',sideLead:'Falsche Farbe angespielt',selfSearch:'Als Spieler selbst gesucht',spatzNow:'Spatzen zu spät',
- wenzAce:'Wenz/Geier: Sau nicht gebracht',oppSuit:'Gegenspieler: falsche Farbe',
+ wenzAce:'Wenz/Geier: Sau nicht gebracht',oppSuit:'Gegenspieler: falsche Farbe',ruffSave:'Augen abgeworfen statt eingestochen',freeSuit:'Nicht frei gemacht',safeGrab:'Sicheren Stich liegen lassen',
  Ansage:'Ansage',Klopfen:'Klopfen',Kontra:'Kontra',Re:'Re'};
 // Übungsschwerpunkt: worauf du im nächsten Spiel achtest (kurz, als Handlung)
 const LESSON={search:'Sauspiel als Gegenspieler: Hast du die Ruffarbe, spiel beim ersten Ausspiel eine kleine Karte davon.',
@@ -6051,7 +6068,7 @@ $('#bHint').onclick=async()=>{
   const res=(PRE&&PRE.kind==='card'&&!PRE.ctrl.stop)?await PRE.promise:await mcEvalBest(clone(st),0,Math.max(30,Math.round(300/waitingCard.length)),4242+st.done*31+st.tc.length);thinking(false);
   const rs=augSort(st,res);const elh=$(`#hand .card[data-c="${rs[0].c}"]`);if(elh)elh.classList.add('hint');
   let why='';try{const ev=await analyzeCard({dead:false},clone(st),rs[0].c,res);why=tipWhy(ev,rs[0].c);}catch(e){}
-  if(!why){try{const m=motif(st,rs[0].c);const r=RULES[m.k]||'';if(r&&!tipContra(rs[0].c,m.k))why=r;}catch(e){}}
+  if(!why){try{const m=motif(st,rs[0].c);const r=rs[1]&&ruleFits(m.k,st,rs[1].c,rs[0].c,'fehler')?ruleText(m.k,st):'';if(r&&!tipContra(rs[0].c,m.k))why=r;}catch(e){}}
   toast(`Tipp: <b>${cardName(rs[0].c)}</b>${why?` – ${why}`:''}<br><small>Ø ${Math.round(rs[0].pts)} Augen · Gewinnchance ${pct(rs[0].win)}</small>`,'s',why?6000:3000);
 };
 // Tipp-Begründung: der konkrete Grund für die empfohlene Karte (aus der Analyse), keine allgemeine Faustregel
