@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='3.3.0';</script>
+<script>var SK_VERSION='3.3.1';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -751,6 +751,13 @@ html.lowfx .card.sel{box-shadow:0 0 0 3px #f2c14e!important}html.lowfx .card.hin
 .snT{margin-top:10px}
 .pf-fr{margin:12px 0 6px}.pf-fr button{border-style:solid;position:relative}.pf-fr em{font-style:normal;background:#d23c2a;color:#fff;border-radius:10px;padding:0 6px;font-size:12px;margin-left:4px}
 /* U: Sheet „Warum genau?“, Revue-Markierung, Lernstand-Karte */
+#lnCard>summary{list-style:none;cursor:pointer;position:relative;padding-right:30px}
+#lnCard>summary::-webkit-details-marker{display:none}
+#lnCard>summary::after{content:'▾';position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:20px;opacity:.85;transition:transform .2s}
+#lnCard[open]>summary::after{transform:translateY(-50%) rotate(180deg)}
+#lnCard .ln-tg{display:block;font-size:12px;color:#2f6b3a;font-weight:700;margin-top:3px}
+#lnCard[open] .ln-tg{display:none}
+
 #sheet .shwhy{margin:6px 0 0;border-top:1px solid #e2d8bf;padding-top:2px}
 #sheet .shwhy>summary{font:800 14.5px Figtree,system-ui,sans-serif;color:#1b5a36;min-height:44px}
 #sheet .shwhy .sec{margin:4px 0 6px}#sheet .shwhy h4{margin:6px 0 2px;font-size:12.5px;text-transform:uppercase;letter-spacing:.4px;color:#6b7a6e}
@@ -1416,6 +1423,30 @@ function convAdj(s,v,c,r){const g=s.g;if(g.type==='bettel'||g.type==='ramsch')re
   if(s.tc.length){const wi=winIdx(g,s.tc),wp=s.tp[wi];
     if(knownAlly(s,v,wp)===true&&(s.tc.length===3||safeWinAfterMe(s,v,s.tc[wi])&&(!r||r.tWin==null||r.tWin>=.9)))a+=PTS[cR(c)]*(g.trump[c]?.5:1);}
   return a;}
+// ===== KI Stufe 4/5: Gegenspieler-Seite (D2) – Konventionen, die die Simulation mit offenen Karten unterschätzt =====
+// Nur für Gegenspieler (st.team[p]===0: p weiß selbst, dass er nicht zur Spielpartei gehört). Nutzt nur eigenes Blatt + Öffentliches.
+var D2_ON={tl:1,rs:1,tn:1,sm:1};
+function d2PartnerKnown(st,p){if(st.g.type!=='sau')return true;return st.acePlayedBy>=0||st.davonBy>=0;}
+function defAdj(st,p,c,q,lv){const g=st.g;if(g.type==='bettel'||g.type==='ramsch'||st.team[p]!==0)return 0;
+  const F=(typeof BOT_X!=='undefined'&&BOT_X.d2)||D2_ON,sh=st.variant==='short',me=st.hands[p];let a=0;
+  // kurzes Blatt, Farbsolo: Zehner-/Schmier-Regel gemessen nachteilig (−6,0 ± 3,6 ct je Spiel, 60 Spiele) → dort aus
+  const nsS=!(sh&&g.type==='solo');
+  if(!st.tc.length){
+    // Sauspiel, Partner noch unbekannt: Gegenspieler spielen Farbe statt Trumpf (Dillig Bd.1 S.233 r.1) – ein Trumpf hilft meist dem Spieler
+    if(F.tl&&g.type==='sau'&&!d2PartnerKnown(st,p)&&g.trump[c])a-=+(F.tlv||(sh?5:6));
+    // Rufsau suchen (Dillig, pagat, Wikibooks): Ruffarbe anspielen, solange nicht gesucht
+    if(F.rs&&g.type==='sau'&&!st.gesucht&&!g.trump[c]&&g.eff[c]===g.suit&&!sh)a+=+(F.rsv||3);
+    // Gegen Solo/Wenz/Geier keinen Zehner anspielen, solange die Sau der Farbe draußen ist (Spieler nimmt 21 Augen)
+    if(F.tn&&nsS&&g.type!=='sau'&&!g.trump[c]&&cR(c)===6){const ace=(c&~7)|7;if(!g.trump[ace]&&!st.played[ace]&&!me.includes(ace))a-=+(F.tnv||4);}
+  }else if(F.sm&&nsS&&g.type!=='sau'&&!g.trump[c]&&PTS[cR(c)]>=10){
+    // Gegen Solo/Wenz/Geier: Partner spielt die höchste Karte einer Farbe (Sau), ich bin frei, der Spieler sitzt noch hinter mir:
+    // schmieren statt die Sau „für später“ aufheben – die Simulation mit offenen Karten überschätzt das Aufheben
+    const led=st.tc[0],e=g.eff[led],wi=winIdx(g,st.tc);
+    if(wi===0&&st.tp[0]!==st.decl&&!g.trump[led]&&!me.some(x=>!g.trump[x]&&g.eff[x]===e)&&st.tp.indexOf(st.decl)<0&&!st.voids[st.decl*5+e]){
+      const hi=deck(st.variant).every(x=>g.trump[x]||g.eff[x]!==e||x===led||st.played[x]||g.pow[x]<g.pow[led]);
+      if(hi)a+=PTS[cR(c)]*(+(F.smv||(sh?.3:.4)));}
+  }
+  return a;}
 function searchChance(s,v,N){const g=s.g;if(g.type!=='sau')return null;const rng=mulberry(777);let n=0,k=0;
   for(let i=0;i<(N||300);i++){const w=sampleWorld(s,v,rng);if(!w)continue;const hs=w.hands||w;n++;
     const others=[0,1,2,3].filter(p=>p!==v&&p!==s.decl&&!hs[p].includes(s.ace));const co=others[0];if(co===undefined)continue;
@@ -1747,6 +1778,24 @@ function botFilter(st,p,L){const g=st.g;if(st.tc.length!==3)return L;
   const wi=winIdx(g,st.tc),wp=st.tp[wi];const win=x=>winIdx(g,st.tc.concat([x]))===3;
   if(knownAlly(st,p,wp)===true){const nw=L.filter(x=>!(win(x)&&g.trump[x]));if(nw.length)return nw;}
   return L;}
+// ===== Spielpartei (Spieler + Partner mit der Rufsau): eigene Zuschläge zur Kartenwahl der Stufen 4/5 (in Augen) =====
+// Die Simulation mit offenen Karten weiß, wo die Trümpfe sitzen – am echten Tisch nicht. Nur Regeln mit gemessenem Gewinn sind aktiv:
+// f2 = Partner zeigt sich / spielt Trumpf (Dillig S. 233 r.8): kennt der Spieler seinen Partner oder ist man selbst der Partner,
+//      bekommt ein Trumpf-Ausspiel (kein Schmiertrumpf A/10) +6, solange noch fremde Trümpfe draußen sind. Lang und kurz.
+// Gemessen ohne Gewinn (daher 0): f1 Spieler im Sauspiel spielt Trumpf, f3 Solo kleiner Trumpf statt von oben, f4 Wenz/Geier hoher Trumpf.
+var DA={on:1,f1:[0,0],f2:[6,6],f3:[0,0],f4:[0,0],f1min:2};
+function declSide(st,p){return p===st.decl||(st.g.type==='sau'&&p===st.partner);}
+function sideAdj(st,p,c,q,lv){if(declSide(st,p))return DA.on?declAdj(st,p,c,q,lv):0;return typeof defAdj==='function'?defAdj(st,p,c,q,lv):0;}
+function dA_out(st,p){const g=st.g,me=st.hands[p];return deck(st.variant).filter(x=>g.trump[x]&&!st.played[x]&&!me.includes(x));}
+function declAdj(st,p,c,q,lv){const g=st.g,me=st.hands[p],S=st.variant==='short'?1:0;let a=0;
+  if(st.tc.length||!g.trump[c])return 0;
+  const out=dA_out(st,p);if(!out.length)return 0;
+  if(g.type==='sau'){const pk=p===st.partner||(p===st.decl&&knownAlly(st,p,st.partner)===true);const schmier=PTS[cR(c)]>=10;
+    if(!pk&&p===st.decl&&!schmier&&me.filter(x=>g.trump[x]).length>=DA.f1min)a+=DA.f1[S];
+    if(pk&&!schmier)a+=DA.f2[S];}
+  else if(g.type==='solo'){if(!out.every(x=>winIdx(g,[c,x])===0))a+=DA.f3[S];}
+  else if(g.type==='wenz'||g.type==='geier'){if(out.every(x=>winIdx(g,[c,x])===0))a+=DA.f4[S];}
+  return a;}
 var BOT_TS=1,BOT_X={};const BOTP={4:{B:120,min:10,dd:12,dd2:12,rdd:16,z:1.6,t:600},5:{B:420,min:12,dd:12,dd2:16,rdd:16,z:2.2,t:1200}};
 // Geld-Ziel direkt aus den Endaugen der Spielpartei (exaktes Endspiel ohne Ausspielen)
 function botUdp(s,v,dpF){const T=s.tar,base=(s.g.type==='sau'?T.sau:T.solo)*(s.g.tout?(T.tout||2):1);let dt=0,ot=0;for(let p=0;p<4;p++){if(s.team[p])dt+=s.tw[p];else ot+=s.tw[p];}
@@ -1760,7 +1809,7 @@ async function botCard(st,p,lv,seed){const L0=legal(st,p);if(L0.length===1)retur
   const rootDD=remaining(st)<=Math.max(st.variant==='short'?Math.min(P.rdd,12):P.rdd,PF_DD);
   const rng=mulberry(seed||1),d0=st.done,t0=Date.now();
   const R=L.map(c=>({c,us:[],tWin:0,n:0,alive:true,pts:0,win:0}));let used=0,i=0;
-  const adj=r=>convAdj(st,p,r.c,{tWin:r.n&&!rootDD?r.tWin/r.n:null,pts:0,win:0});
+  const adj=r=>{const q={tWin:r.n&&!rootDD?r.tWin/r.n:null,pts:0,win:0};return convAdj(st,p,r.c,q)+sideAdj(st,p,r.c,q,lv);};
   const base0=w=>{let a=0;for(let q=0;q<4;q++)if(w.team[q]===1)a+=w.pts[q];return a;};
   for(;;){const A=R.filter(r=>r.alive);if(A.length<=1||used+(rootDD?1:A.length)>B*(rootDD?.5:1))break;{const el=Date.now()-t0;if(i>=6&&el>P.t/BOT_TS||i>=3&&el>1.5*P.t/BOT_TS)break;}
     const w=sampleWorld(st,p,rng);
@@ -2418,6 +2467,30 @@ function convAdj(s,v,c,r){const g=s.g;if(g.type==='bettel'||g.type==='ramsch')re
   if(s.tc.length){const wi=winIdx(g,s.tc),wp=s.tp[wi];
     if(knownAlly(s,v,wp)===true&&(s.tc.length===3||safeWinAfterMe(s,v,s.tc[wi])&&(!r||r.tWin==null||r.tWin>=.9)))a+=PTS[cR(c)]*(g.trump[c]?.5:1);}
   return a;}
+// ===== KI Stufe 4/5: Gegenspieler-Seite (D2) – Konventionen, die die Simulation mit offenen Karten unterschätzt =====
+// Nur für Gegenspieler (st.team[p]===0: p weiß selbst, dass er nicht zur Spielpartei gehört). Nutzt nur eigenes Blatt + Öffentliches.
+var D2_ON={tl:1,rs:1,tn:1,sm:1};
+function d2PartnerKnown(st,p){if(st.g.type!=='sau')return true;return st.acePlayedBy>=0||st.davonBy>=0;}
+function defAdj(st,p,c,q,lv){const g=st.g;if(g.type==='bettel'||g.type==='ramsch'||st.team[p]!==0)return 0;
+  const F=(typeof BOT_X!=='undefined'&&BOT_X.d2)||D2_ON,sh=st.variant==='short',me=st.hands[p];let a=0;
+  // kurzes Blatt, Farbsolo: Zehner-/Schmier-Regel gemessen nachteilig (−6,0 ± 3,6 ct je Spiel, 60 Spiele) → dort aus
+  const nsS=!(sh&&g.type==='solo');
+  if(!st.tc.length){
+    // Sauspiel, Partner noch unbekannt: Gegenspieler spielen Farbe statt Trumpf (Dillig Bd.1 S.233 r.1) – ein Trumpf hilft meist dem Spieler
+    if(F.tl&&g.type==='sau'&&!d2PartnerKnown(st,p)&&g.trump[c])a-=+(F.tlv||(sh?5:6));
+    // Rufsau suchen (Dillig, pagat, Wikibooks): Ruffarbe anspielen, solange nicht gesucht
+    if(F.rs&&g.type==='sau'&&!st.gesucht&&!g.trump[c]&&g.eff[c]===g.suit&&!sh)a+=+(F.rsv||3);
+    // Gegen Solo/Wenz/Geier keinen Zehner anspielen, solange die Sau der Farbe draußen ist (Spieler nimmt 21 Augen)
+    if(F.tn&&nsS&&g.type!=='sau'&&!g.trump[c]&&cR(c)===6){const ace=(c&~7)|7;if(!g.trump[ace]&&!st.played[ace]&&!me.includes(ace))a-=+(F.tnv||4);}
+  }else if(F.sm&&nsS&&g.type!=='sau'&&!g.trump[c]&&PTS[cR(c)]>=10){
+    // Gegen Solo/Wenz/Geier: Partner spielt die höchste Karte einer Farbe (Sau), ich bin frei, der Spieler sitzt noch hinter mir:
+    // schmieren statt die Sau „für später“ aufheben – die Simulation mit offenen Karten überschätzt das Aufheben
+    const led=st.tc[0],e=g.eff[led],wi=winIdx(g,st.tc);
+    if(wi===0&&st.tp[0]!==st.decl&&!g.trump[led]&&!me.some(x=>!g.trump[x]&&g.eff[x]===e)&&st.tp.indexOf(st.decl)<0&&!st.voids[st.decl*5+e]){
+      const hi=deck(st.variant).every(x=>g.trump[x]||g.eff[x]!==e||x===led||st.played[x]||g.pow[x]<g.pow[led]);
+      if(hi)a+=PTS[cR(c)]*(+(F.smv||(sh?.3:.4)));}
+  }
+  return a;}
 function searchChance(s,v,N){const g=s.g;if(g.type!=='sau')return null;const rng=mulberry(777);let n=0,k=0;
   for(let i=0;i<(N||300);i++){const w=sampleWorld(s,v,rng);if(!w)continue;const hs=w.hands||w;n++;
     const others=[0,1,2,3].filter(p=>p!==v&&p!==s.decl&&!hs[p].includes(s.ace));const co=others[0];if(co===undefined)continue;
@@ -2749,6 +2822,24 @@ function botFilter(st,p,L){const g=st.g;if(st.tc.length!==3)return L;
   const wi=winIdx(g,st.tc),wp=st.tp[wi];const win=x=>winIdx(g,st.tc.concat([x]))===3;
   if(knownAlly(st,p,wp)===true){const nw=L.filter(x=>!(win(x)&&g.trump[x]));if(nw.length)return nw;}
   return L;}
+// ===== Spielpartei (Spieler + Partner mit der Rufsau): eigene Zuschläge zur Kartenwahl der Stufen 4/5 (in Augen) =====
+// Die Simulation mit offenen Karten weiß, wo die Trümpfe sitzen – am echten Tisch nicht. Nur Regeln mit gemessenem Gewinn sind aktiv:
+// f2 = Partner zeigt sich / spielt Trumpf (Dillig S. 233 r.8): kennt der Spieler seinen Partner oder ist man selbst der Partner,
+//      bekommt ein Trumpf-Ausspiel (kein Schmiertrumpf A/10) +6, solange noch fremde Trümpfe draußen sind. Lang und kurz.
+// Gemessen ohne Gewinn (daher 0): f1 Spieler im Sauspiel spielt Trumpf, f3 Solo kleiner Trumpf statt von oben, f4 Wenz/Geier hoher Trumpf.
+var DA={on:1,f1:[0,0],f2:[6,6],f3:[0,0],f4:[0,0],f1min:2};
+function declSide(st,p){return p===st.decl||(st.g.type==='sau'&&p===st.partner);}
+function sideAdj(st,p,c,q,lv){if(declSide(st,p))return DA.on?declAdj(st,p,c,q,lv):0;return typeof defAdj==='function'?defAdj(st,p,c,q,lv):0;}
+function dA_out(st,p){const g=st.g,me=st.hands[p];return deck(st.variant).filter(x=>g.trump[x]&&!st.played[x]&&!me.includes(x));}
+function declAdj(st,p,c,q,lv){const g=st.g,me=st.hands[p],S=st.variant==='short'?1:0;let a=0;
+  if(st.tc.length||!g.trump[c])return 0;
+  const out=dA_out(st,p);if(!out.length)return 0;
+  if(g.type==='sau'){const pk=p===st.partner||(p===st.decl&&knownAlly(st,p,st.partner)===true);const schmier=PTS[cR(c)]>=10;
+    if(!pk&&p===st.decl&&!schmier&&me.filter(x=>g.trump[x]).length>=DA.f1min)a+=DA.f1[S];
+    if(pk&&!schmier)a+=DA.f2[S];}
+  else if(g.type==='solo'){if(!out.every(x=>winIdx(g,[c,x])===0))a+=DA.f3[S];}
+  else if(g.type==='wenz'||g.type==='geier'){if(out.every(x=>winIdx(g,[c,x])===0))a+=DA.f4[S];}
+  return a;}
 var BOT_TS=1,BOT_X={};const BOTP={4:{B:120,min:10,dd:12,dd2:12,rdd:16,z:1.6,t:600},5:{B:420,min:12,dd:12,dd2:16,rdd:16,z:2.2,t:1200}};
 // Geld-Ziel direkt aus den Endaugen der Spielpartei (exaktes Endspiel ohne Ausspielen)
 function botUdp(s,v,dpF){const T=s.tar,base=(s.g.type==='sau'?T.sau:T.solo)*(s.g.tout?(T.tout||2):1);let dt=0,ot=0;for(let p=0;p<4;p++){if(s.team[p])dt+=s.tw[p];else ot+=s.tw[p];}
@@ -2762,7 +2853,7 @@ async function botCard(st,p,lv,seed){const L0=legal(st,p);if(L0.length===1)retur
   const rootDD=remaining(st)<=Math.max(st.variant==='short'?Math.min(P.rdd,12):P.rdd,PF_DD);
   const rng=mulberry(seed||1),d0=st.done,t0=Date.now();
   const R=L.map(c=>({c,us:[],tWin:0,n:0,alive:true,pts:0,win:0}));let used=0,i=0;
-  const adj=r=>convAdj(st,p,r.c,{tWin:r.n&&!rootDD?r.tWin/r.n:null,pts:0,win:0});
+  const adj=r=>{const q={tWin:r.n&&!rootDD?r.tWin/r.n:null,pts:0,win:0};return convAdj(st,p,r.c,q)+sideAdj(st,p,r.c,q,lv);};
   const base0=w=>{let a=0;for(let q=0;q<4;q++)if(w.team[q]===1)a+=w.pts[q];return a;};
   for(;;){const A=R.filter(r=>r.alive);if(A.length<=1||used+(rootDD?1:A.length)>B*(rootDD?.5:1))break;{const el=Date.now()-t0;if(i>=6&&el>P.t/BOT_TS||i>=3&&el>1.5*P.t/BOT_TS)break;}
     const w=sampleWorld(st,p,rng);
@@ -3367,7 +3458,7 @@ function enterTable(tid,asHost){if(ONLINE&&ONLINE.tid!==tid)leaveTable(true);
     if(d.status==='play'&&!ONLINE.playing&&!ONLINE.spect)startOnlineGame();else if(!ONLINE.playing)lobbyUpdate();
     for(const w of ONLINE.waiters.slice())w();}));
   ONLINE.unsub.push(()=>{if(ONLINE&&ONLINE.logUn)ONLINE.logUn();});
-  let hbN=0;const hb=()=>{if(ONLINE&&ONLINE.tid===tid&&NET.ok&&document.visibilityState==='visible'){const pt={['beat.'+NET.uid]:Date.now(),['left.'+NET.uid]:false};if(hbN++%10===0){pt['members.'+NET.uid+'.st']=ostSum();pt['members.'+NET.uid+'.k1']=1;}NET.update('tables/'+tid,pt).catch(()=>{});}};hb();const hbi=setInterval(hb,30000);ONLINE.unsub.push(()=>clearInterval(hbi));
+  let hbN=0;const hb=()=>{if(ONLINE&&ONLINE.tid===tid&&NET.ok&&document.visibilityState==='visible'){const pt={['beat.'+NET.uid]:Date.now(),['left.'+NET.uid]:false};if(hbN++%10===0)pt['members.'+NET.uid+'.st']=ostSum();NET.update('tables/'+tid,pt).catch(()=>{});}};hb();const hbi=setInterval(hb,30000);ONLINE.unsub.push(()=>clearInterval(hbi));
   SOC.view='home';
   TAB='stammtisch';startScreen();navPush();}
 function autoSeat(d){const seated=new Set(d.seats.filter(Boolean).map(s=>s.uid));const want=(d.invited||[]).filter(u=>!seated.has(u)&&(d.accepted||{})[u]&&!(d.left||{})[u]);if(!want.length)return;
@@ -3461,13 +3552,11 @@ async function onDeal(ctx){const O=ONLINE;O.rounds=(O.rounds||0);
     if(O.host){await new Promise((res,rej)=>{const chk=()=>{if(ctx.dead||ONLINE!==O){done();rej('abort');return;}renderReady();if(O.go&&allReady()){done();res();}};const done=()=>{const i=O.waiters.indexOf(chk);if(i>=0)O.waiters.splice(i,1);};O.waiters.push(chk);chk();});
       await pushRules();const R0=curRules();const n=R0.variant==='short'?6:8;O.dealer=(O.dealer+1)%4;const vh=(O.dealer+1)%4;let pile=shuffle(deck(R0.variant),Math.random);pile=mixPile(pile);
       const hands=dealFrom(pile,vh,n);const h={};hands.forEach((x,i)=>h[i]=x);
-      await onWrite({a:0,k:'deal',v:{h,dealer:O.dealer,n,rules:R0,rv:rv(),vor:1,k1:k1All()}});}}
+      await onWrite({a:0,k:'deal',v:{h,dealer:O.dealer,n,rules:R0,rv:rv(),vor:1}});}}
   const e=await onWaitEntry(ctx);O.phase='play';hideReady();O.rounds++;const v=onTake(e,0,'deal');O.dealer=v.dealer;
   if(v.rules){Object.assign(cfg,JSON.parse(JSON.stringify(v.rules)),{mode:'off',open:false,lucky:false,talk:false});setNames();sizeCards();}
   const H=v.h?[0,1,2,3].map(i=>v.h[i]):v.hands;
-  return {n:v.n,vor:!!v.vor,k1:!!v.k1,dealer:(v.dealer-O.me+4)%4,hands:[0,1,2,3].map(p=>H[(p+O.me)%4].slice())};}
-// Kontra im 1. Stich nur, wenn alle menschlichen Mitspieler eine App-Version haben, die es kennt (sonst Protokoll-Abweichung)
-function k1All(){const d=ONLINE&&ONLINE.doc||{},m=d.members||{};return (d.seats||[]).every(x=>!x||x.bot||x.uid===NET.uid||(m[x.uid]||{}).k1)?1:0;}
+  return {n:v.n,vor:!!v.vor,dealer:(v.dealer-O.me+4)%4,hands:[0,1,2,3].map(p=>H[(p+O.me)%4].slice())};}
 async function onDec(ctx,p,k,aiFn,meFn){const O=ONLINE,a=onAbs(p);
   if(onPeek())return onTake(onPeek(),a,k);
   if(p===0){const v=await meFn();if(ctx.dead)throw 'abort';if(!onPeek())await onWrite({a,k,v:v===undefined?null:v});const e=await onWaitEntry(ctx);return onTake(e,a,k);}
@@ -3975,7 +4064,7 @@ function pickCard(ctx,L){
     $('#hand').onclick=e=>{const el=e.target.closest('.card');if(!el)return;const c=+el.dataset.c;
       if(!L.includes(c)){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');sfx('bad');toast('Nicht erlaubt: '+illegalWhy(c),'',3200);{const bots=[1,2,3].filter(q=>!(typeof ONL==='function'&&ONL()&&onHuman(q)));if(bots.length&&Math.random()<.75){lastTalk=0;talk(bots[Math.floor(Math.random()*bots.length)],'angry',undefined,true);}}return;}
       if(cfg.confirm&&!el.classList.contains('sel')){for(const x of document.querySelectorAll('#hand .sel'))x.classList.remove('sel');el.classList.add('sel');return;}
-      $('#hand').onclick=null;pending=null;waitingCard=null;if(K1PICK)K1PICK();res(c);};
+      $('#hand').onclick=null;pending=null;waitingCard=null;res(c);};
   });
 }
 let toastT=0;
@@ -4145,20 +4234,15 @@ async function aiKlopfA(p){const lv=cfg.level;if(lv<4||!cfg.klopf)return aiKlopf
   let e;try{e=(WK.ok&&WK.fail<=3)?await klopfEVW(...a):await klopfEV(...a);}catch(err){return aiKlopf(p);}
   return e>(lv>=5?3:4)*TAR().sau/10;}
 // Kontra/Re (Stufe 4/5): nach erwartetem Geld (Kontra verdoppelt – lohnt, wenn man im Mittel gewinnt), mit Sicherheitsabstand
-async function aiKontraA(p,isRe,late){const lv=cfg.level;if(lv<3||late&&lv<4)return false;const g=st.g,S=g.type==='sau',sd=Math.floor(Math.random()*1e9);
+async function aiKontraA(p,isRe){const lv=cfg.level;if(lv<3)return false;const g=st.g,S=g.type==='sau',sd=Math.floor(Math.random()*1e9);
   if(lv===3){const r=await gameWinProbBest(clone(st),p,16,sd);return isRe?r.win>=.8:r.win>=(S?.7:.78)&&kontraOk(st.hands[p],g);}
   // Kalibrierung (offene Karten): gegen Sauspiele lohnt Kontra ab ca. 60 % Gewinnchance; gegen Solo/Wenz/Geier überschätzt die Schätzung die Gegenspieler deutlich → erst ab ca. 78 %
   const th=isRe?[0,lv>=5?.62:.68]:lv>=5?(S?[.1,.6]:[.35,.78]):(S?[.15,.65]:[.4,.8]);
-  // Kontra nach der 1. Karte: nur neu rechnen, wenn die Vorab-Schätzung nicht weit unter der Schwelle lag
-  const KW=R&&R.kw||{},kw=late&&!isRe?KW[p]:undefined;if(kw!==undefined&&kw<th[1]-.12)return false;
-  let r=await gameWinProbBest(clone(st),p,lv>=5?(late?60:40):30,sd);
+  let r=await gameWinProbBest(clone(st),p,lv>=5?40:30,sd);
   // knapp an der Schwelle: nachrechnen (spart Zeit bei klaren Fällen)
   if(Math.abs(r.win-th[1])<.15){const r2=await gameWinProbBest(clone(st),p,lv>=5?100:40,sd+1);const n1=r.n||1,n2=r2.n||1;
     r={win:(r.win*n1+r2.win*n2)/(n1+n2),ev:(r.ev*n1+r2.ev*n2)/(n1+n2)};}
   const m=r.ev/(S?TAR().sau:TAR().solo);
-  if(!isRe&&!late&&R){R.kw=R.kw||{};R.kw[p]=r.win;}
-  // spät: Sicherheitsabstand + Mittel mit der Vorab-Schätzung (sonst gibt man Kontra nur, weil die zweite Schätzung zufällig höher ausfällt)
-  if(late&&!isRe)return m>=th[0]&&r.win>=th[1]+.06&&(kw===undefined||(r.win+kw)/2>=th[1]);
   return m>=th[0]&&r.win>=th[1];}
 function aiBid(p,opts){
   const lv=cfg.level;const N=pfN([0,10,18,36,70,130][lv],6);let best=null,bev=-1e9;
@@ -4378,7 +4462,7 @@ function kontraFacts(hand,g,me,decl,isRe){
   if(decl!==me){const d=(decl-me+4)%4;if(d===3)pro.push(`${NAMES[decl]} spielt direkt vor dir – du reagierst auf ${typeof isFemale==='function'&&isFemale(decl)?'ihre':'seine'} Karten.`);else if(d===1)con.push(`${NAMES[decl]} sitzt direkt hinter dir und entscheidet nach dir.`);}
   return {pro,con};
 }
-async function analyzeKontra(ctx,did,isRe,r,lt){
+async function analyzeKontra(ctx,did,isRe,r){
   if(ctx.dead)throw 'abort';
   const nm=isRe?'Re':'Kontra';let grade=null,text='';
   const ein=st.g.type!=='sau'&&!isRe,hi=isRe?.78:ein?.70:.65,lo=isRe?.70:ein?.62:.58,thr=isRe?'78':ein?'70':'65';
@@ -4391,9 +4475,6 @@ async function analyzeKontra(ctx,did,isRe,r,lt){
     else if(p>=lo){grade='ungenau';text=`${nm} war gewagt: Deine Seite gewinnt ${p<.03?'praktisch nie':'nur '+pct(p)} – für ${nm} sollten es mindestens ${thr} % sein.`;}
     else if(p<.5){grade='fehler';text=p<.5?`${nm} war ein Fehler: Deine Seite gewinnt ${p<.03?'praktisch nie':'nur '+pct(p)} – sie verliert also öfter, als sie gewinnt, und zahlt jetzt doppelt.`:`${nm} war zu gewagt: Die Simulation sieht deine Seite nur bei ${pct(p)} – für ${nm} braucht es dort mindestens ${thr} %.`;}else{grade='ungenau';text=`${nm} war sehr gewagt: Deine Seite gewinnt ${p<.03?'praktisch nie':'nur '+pct(p)} – knapp über der Hälfte, für ${nm} sollten es mindestens ${thr} % sein.`;}}
   else if(p>=hi+.08&&(isRe||kontraOk(st.hands[0],st.g))){grade=p>=hi+.17?'fehler':'ungenau';text=`Hier hätte sich ${nm} gelohnt: Deine Seite gewinnt ${pct(p)}${grade==='fehler'?' – das wäre fast sicher doppeltes Geld gewesen':''}.`;}
-  // Kein Kontra nach der 1. Karte: nur melden, wenn es jetzt klar lohnt und die Vorab-Bewertung das nicht schon gesagt hat
-  if(lt&&!did&&!isRe){if(!(p>=hi+.17&&kontraOk(st.hands[0],st.g)&&!(R.k0p>=hi+.08)))return null;
-    grade='ungenau';text=`Nach dem Ausspielen hätte sich Kontra noch gelohnt: Deine Seite gewinnt jetzt ${pct(p)}.`;}
   const kf=isRe?reFacts(st.hands[0],st.g,st.kontraBy):kontraFacts(st.hands[0],st.g,0,st.decl,isRe);
   if(!grade){grade='ok';if(did)text=`${nm} vertretbar: Deine Seite gewinnt ${pct(p)}.`;
     else if(p<+thr/100)text=`Kein ${nm} – richtig so: Deine Seite gewinnt ${p<.03?'praktisch nie':'nur '+pct(p)}.`;
@@ -4407,8 +4488,7 @@ async function analyzeKontra(ctx,did,isRe,r,lt){
    :st.g.type==='sau'?(st.nPer<=6?'Kontra im Sauspiel (kurzes Blatt): zwei Farben kontrollieren und auf 3 der 6 Stiche hoffen dürfen; 4 Trümpfe allein reichen nicht.':'Kontra im Sauspiel: zwei Farben kontrollieren und auf 4 Stiche hoffen dürfen; 5 Trümpfe allein reichen nicht.')
    :st.nPer<=6?'Kontra gegen ein Solo (kurzes Blatt): 2 sichere Stiche auf der eigenen Hand und gute Aussicht auf einen dritten – bei nur 6 Stichen zählt jeder.':'Kontra gegen ein Solo: etwa 3 sichere Stiche auf der eigenen Hand; mit 2 nur, wenn der Spieler vor dir sitzt.';
   const items=[...kf.pro.map(x=>'＋ '+x),...kf.con.map(x=>'－ '+x)];
-  const ltF=lt?[`${lt.leader===0?'Du spielst':NAMES[lt.leader]+' spielt'} ${cardName(lt.lead)} aus${lt.leader===st.decl&&st.decl!==0?' – das ist der Spieler selbst':''}. ${nm} ist noch erlaubt, solange nur diese erste Karte liegt.`]:[];
-  const ev=genericDetail({head:lt?(did?nm+' nach der 1. Karte gegeben':'Kein '+nm+' nach der 1. Karte'):did?nm+' gegeben':'Kein '+nm,phase:nm,grade,text,facts:[`Angesagt ist ${gameName(st.g)} von ${NAMES[st.decl]}${st.decl===0?'':' – wer ansagt, hat meist ein gutes Blatt'}.`,...ltF],rule:grade==='fehler'||grade==='ungenau'?rule:''},
+  const ev=genericDetail({head:did?nm+' gegeben':'Kein '+nm,phase:nm,grade,text,facts:[`Angesagt ist ${gameName(st.g)} von ${NAMES[st.decl]}${st.decl===0?'':' – wer ansagt, hat meist ein gutes Blatt'}.`],rule:grade==='fehler'||grade==='ungenau'?rule:''},
     [...items.slice(0,5),`Gewinnchance deiner Seite bei bestem Spiel aller: ${pct(p)} (Schwelle ${thr} %).`]);
   ev.short=spl(text)[0];
   {const neg=grade==='fehler'||(did&&grade==='ungenau')||(!did&&grade==='ok');const L=neg?kf.con:kf.pro;const lead=L.find(x=>!/sitzt direkt|direkt vor dir|sitzt vor dir/.test(x))||'';
@@ -5051,7 +5131,7 @@ function histLines(s,focus,lim,forceT){lim=lim||3;
   const g=s.g,L=[];
   if(R){const pas=R.bidLog.filter(b=>b.txt==='weiter').map(b=>NAMES[b.p]);const kl=[0,1,2,3].filter(p=>R.klopf[p]).map(p=>NAMES[p]);
     let a=g.type==='ramsch'?'Keiner wollte spielen – Ramsch':`${NAMES[s.decl]} ${vb(s.decl,'spielst','spielt')} ${gameName(g)}`;
-    if(pas.length)a+=`; „weiter“: ${pas.join(', ')}`;if(kl.length)a+=`; geklopft: ${kl.join(', ')}`;if(R.kontra>=0)a+=`; Kontra: ${NAMES[R.kontra]}${R.kLate?' (nach der 1. Karte)':''}`;if(R.re>=0)a+=`; Re: ${NAMES[R.re]}`;
+    if(pas.length)a+=`; „weiter“: ${pas.join(', ')}`;if(kl.length)a+=`; geklopft: ${kl.join(', ')}`;if(R.kontra>=0)a+=`; Kontra: ${NAMES[R.kontra]}`;if(R.re>=0)a+=`; Re: ${NAMES[R.re]}`;
     L.push(a+'.');}
   const TL=[];for(const H of (R?R.hist:[])){if(H.w<0)continue;const led=g.eff[H.cards[0]];
     const nf=H.cards.map((x,k)=>({p:H.pl[k],x})).filter(o=>g.eff[o.x]!==led);
@@ -5830,60 +5910,9 @@ async function userTurn(ctx){
     return c;
   }
 }
-// Re-Runde nach einem Kontra (vor dem Ausspielen oder nach der 1. Karte); Reihenfolge ab Vorhand wie Klopfen/Kontra (Online-Gleichlauf)
-async function reRound(ctx,vh,lt){
-    const snapH=()=>lt?R.hist[0].hands.map(h=>h.slice()):st.hands.map(h=>h.slice());
-    for(let i=0;i<4&&R.re<0;i++){const p=(vh+i)%4;if(st.team[p]!==1)continue;
-      if(ONL()){const k=await onDec(ctx,p,'re',async()=>{if(cfg.level<3||!(p===st.decl||st.partner===p))return false;return aiKontraA(p,true);},()=>ask(ctx,'Re geben? (verdoppelt nochmal)',[{l:'Nein',v:false},{l:'Re',v:true,cls:'pri'}]));if(k)R.re=p;}
-      else if(p===0){const s0=clone(st);const P=cfg.mode!=='off'?preStart('re',ctrl=>gameWinProbBest(s0,0,160,Math.floor(Math.random()*1e9),null,ctrl),30):null;
-        const k=await ask(ctx,'Re geben? (verdoppelt nochmal)',[{l:'Nein',v:false},{l:'Re',v:true,cls:'pri'}]);
-        if(P){const ev=await analyzeKontra(ctx,k,true,await preGet(P,'Analysiere …'),lt);if(ev)ev.snap=Object.assign({type:'re',hands:snapH()},lt?{late:lt.lead,by:lt.leader}:{});await feedback(ctx,ev,false);}if(k)R.re=0;}
-      else if(cfg.level>=3&&(p===st.decl||st.partner===p)){const k=await aiKontraA(p,true);if(ctx.dead)throw 'abort';if(k)R.re=p;}
-      if(R.re>=0){sfx('kontra');if(R.re===0||!cfg.talk)bubble(R.re,'<b>Re!</b>',2000);else talk(R.re,'re');toast(`${R.re===0?'Du gibst':NAMES[R.re]+' gibt'} Re!`);renderSeats();gameBanner();await wait(ctx,800);}
-    }}
-// Kontra nach dem Ausspielen: erlaubt, solange nur die erste Karte liegt (Schafkopfschule 3.3; pagat: „before the second card is played to the first trick“).
-// Feste Reihenfolge (Online-Gleichlauf): erst die beiden hinteren Gegenspieler, zuletzt der, der als Nächster legt – seine Karte schließt das Fenster.
-// Der Ausspieler selbst hatte vor dem Ausspielen die Wahl und erfährt durch die eigene Karte nichts Neues.
-let K1PICK=null;
-function uTurn(ctx){if(R&&R.k1card!==undefined){const c=R.k1card;R.k1card=undefined;if(st.turn===0&&legal(st,0).includes(c))return Promise.resolve(c);}return userTurn(ctx);}
-async function lateKontra(ctx,vh){const H=R.hist[0],L=H.leader,lt={lead:H.cards[0],leader:L};
-  const ord=[2,3,1].map(i=>(L+i)%4).filter(p=>st.team[p]!==1);
-  for(const p of ord){if(R.kontra>=0)break;const next=p===(L+1)%4;let k;
-    // Online gilt der Protokoll-Eintrag (z. B. wenn der Computer einen Platz übernommen hat) – dann keine vorgemerkte Karte behalten
-    if(ONL()){k=await onDec(ctx,p,'kontra',()=>aiKontraA(p,false,true),()=>askK1(ctx,next,lt));if(k!==-1)R.k1card=undefined;}
-    else if(p===0)k=await askK1(ctx,next,lt);
-    else{if(cfg.level<4)continue;k=await aiKontraA(p,false,true);if(ctx.dead)throw 'abort';}
-    if(k===true){R.kontra=p;R.kLate=1;st.kontraBy=p;sfx('kontra');if(p===0||!cfg.talk)bubble(p,'<b>Kontra!</b>',2000);else talk(p,'kontra');
-      toast(`${p===0?'Du gibst':NAMES[p]+' gibt'} Kontra – nach der 1. Karte!`);renderSeats();gameBanner();await wait(ctx,900);}
-    if(k===-1)break;}
-  if(R.kontra>=0)await reRound(ctx,vh,lt);}
-// Mensch: Knopf in der Aktionsleiste. Wer als Nächster legt, sieht ihn neben der eigenen Hand (Karte legen = kein Kontra);
-// sonst läuft ein kurzes Fenster ab („Weiter“ schließt es sofort).
-async function askK1(ctx,next,lt){const an=cfg.mode!=='off';let P=null;
-  const go=()=>{const s0=clone(st);return preStart('kontra',ctrl=>gameWinProbBest(s0,0,160,Math.floor(Math.random()*1e9),null,ctrl),30);};
-  if(an&&!next)P=go();
-  const v=await k1Chip(ctx,next);
-  if(v&&typeof v==='object'){R.k1card=v.c;return -1;}
-  if(an&&(P||v)){if(!P)P=go();const r=await preGet(P,'Analysiere …');if(ctx.dead)throw 'abort';const ev=await analyzeKontra(ctx,v,false,r,lt);
-    if(ev){ev.snap={type:'kontra',hands:R.hist[0].hands.map(h=>h.slice()),late:lt.lead,by:lt.leader};await feedback(ctx,ev,false);}}
-  return v;}
-function k1Chip(ctx,next){return new Promise((res,rej)=>{if(ctx.dead)return rej('abort');
-  const a=$('#actions');let done=false,ti=null,left=Math.max(2,Math.round(3*(SPEEDS[cfg.speed]??1)));
-  const clr=()=>{clearInterval(ti);K1PICK=null;if(a.dataset.k1){delete a.dataset.k1;a.onclick=null;a.innerHTML='';relayoutTable();}};
-  const fin=v=>{if(done)return;done=true;clr();pending=null;if(ctx.dead)rej('abort');else res(v);};
-  const draw=()=>{a.innerHTML=`<div class="prompt">${next?'Kontra geht noch – bis du deine Karte legst':'Die 1. Karte liegt – Kontra geht noch'}</div>`+(next?'':`<button class="btn" data-k="0">Weiter (${left})</button>`)+`<button class="btn pri" data-k="1">Kontra</button>`;};
-  a.dataset.k1='1';draw();relayoutTable();
-  a.onclick=e=>{const b=e.target.closest('[data-k]');if(!b||done)return;const k=b.dataset.k==='1';
-    if(k&&next){$('#hand').onclick=null;waitingCard=null;try{renderHand(null);}catch(er){}}
-    fin(k);};
-  if(next){K1PICK=()=>{if(!done){done=true;clr();}};
-    userTurn(ctx).then(c=>res({c}),er=>{clr();rej(er);});}
-  else{pending=er=>{done=true;clr();rej(er);};
-    ti=setInterval(()=>{if(done)return;if(ctx.dead){fin(false);return;}left--;if(left<=0)fin(false);else{const b=a.querySelector('[data-k="0"]');if(b)b.textContent=`Weiter (${left})`;}},1000);}
-});}
 async function runRound(ctx){
-  let hands,n,abs,VOR=true,K1=true;
-  if(ONL()){ROT=0;setNames();const D=await onDeal(ctx);n=D.n;VOR=!!D.vor;K1=!!D.k1;dealer=D.dealer;hands=D.hands;abs={hands:hands.map(h=>h.slice()),dealer,base:dealer};}
+  let hands,n,abs,VOR=true;
+  if(ONL()){ROT=0;setNames();const D=await onDeal(ctx);n=D.n;VOR=!!D.vor;dealer=D.dealer;hands=D.hands;abs={hands:hands.map(h=>h.slice()),dealer,base:dealer};}
   else if(REPLAY){ROT=REPLAY.k;setNames();n=REPLAY.hands[0].length;dealer=(REPLAY.dealer-ROT+4)%4;hands=[0,1,2,3].map(i=>REPLAY.hands[(i+ROT)%4].slice());abs={hands:REPLAY.hands,dealer:REPLAY.dealer,base:REPLAY.base};}
   else if(PRAC){const PK=PRAC.k;PRAC=null;ROT=0;setNames();const base=(dealer+1)%4;n=cfg.variant==='short'?6:8;let D=null;try{D=await pracDeal(PK,cfg.variant);}catch(e){console.warn(e);}if(ctx.dead)throw 'abort';
     if(D&&D.hands){dealer=D.dealer;hands=D.hands;}else{dealer=base;PILE=shuffle(deck(cfg.variant),Math.random);hands=dealFrom(PILE,(dealer+1)%4,n);}
@@ -5967,17 +5996,26 @@ async function runRound(ctx){
     if(ONL()){const k=await onDec(ctx,p,'kontra',()=>aiKontraA(p,false),()=>ask(ctx,`Kontra geben gegen ${gameName(g)}?`,[{l:'Nein',v:false},{l:'Kontra',v:true,cls:'pri'}]));if(k){R.kontra=p;st.kontraBy=p;}}
     else if(p===0){const s0=clone(st);const P=cfg.mode!=='off'?preStart('kontra',ctrl=>gameWinProbBest(s0,0,160,Math.floor(Math.random()*1e9),null,ctrl),30):null;
       const k=await ask(ctx,`Kontra geben gegen ${gameName(g)}?`,[{l:'Nein',v:false},{l:'Kontra',v:true,cls:'pri'}]);
-      if(P){const r0=await preGet(P,'Analysiere …');R.k0p=r0.win;const ev=await analyzeKontra(ctx,k,false,r0);if(ev)ev.snap={type:'kontra',hands:st.hands.map(h=>h.slice())};await feedback(ctx,ev,false);}if(k){R.kontra=0;st.kontraBy=0;}}
+      if(P){const ev=await analyzeKontra(ctx,k,false,await preGet(P,'Analysiere …'));if(ev)ev.snap={type:'kontra',hands:st.hands.map(h=>h.slice())};await feedback(ctx,ev,false);}if(k){R.kontra=0;st.kontraBy=0;}}
     else if(cfg.level>=3){const k=await aiKontraA(p,false);if(ctx.dead)throw 'abort';if(k){R.kontra=p;st.kontraBy=p;}}
     if(R.kontra>=0){sfx('kontra');if(R.kontra===0||!cfg.talk)bubble(R.kontra,'<b>Kontra!</b>',2000);else talk(R.kontra,'kontra');toast(`${R.kontra===0?'Du gibst':NAMES[R.kontra]+' gibt'} Kontra!`);renderSeats();gameBanner();await wait(ctx,900);}
   }
-  if(R.kontra>=0)await reRound(ctx,vh,null);
+  if(R.kontra>=0){
+    for(let i=0;i<4&&R.re<0;i++){const p=(vh+i)%4;if(st.team[p]!==1)continue;
+      if(ONL()){const k=await onDec(ctx,p,'re',async()=>{if(cfg.level<3||!(p===st.decl||st.partner===p))return false;return aiKontraA(p,true);},()=>ask(ctx,'Re geben? (verdoppelt nochmal)',[{l:'Nein',v:false},{l:'Re',v:true,cls:'pri'}]));if(k)R.re=p;}
+      else if(p===0){const s0=clone(st);const P=cfg.mode!=='off'?preStart('re',ctrl=>gameWinProbBest(s0,0,160,Math.floor(Math.random()*1e9),null,ctrl),30):null;
+        const k=await ask(ctx,'Re geben? (verdoppelt nochmal)',[{l:'Nein',v:false},{l:'Re',v:true,cls:'pri'}]);
+        if(P){const ev=await analyzeKontra(ctx,k,true,await preGet(P,'Analysiere …'));if(ev)ev.snap={type:'re',hands:st.hands.map(h=>h.slice())};await feedback(ctx,ev,false);}if(k)R.re=0;}
+      else if(cfg.level>=3&&(p===st.decl||st.partner===p)){const k=await aiKontraA(p,true);if(ctx.dead)throw 'abort';if(k)R.re=p;}
+      if(R.re>=0){sfx('kontra');if(R.re===0||!cfg.talk)bubble(R.re,'<b>Re!</b>',2000);else talk(R.re,'re');toast(`${R.re===0?'Du gibst':NAMES[R.re]+' gibt'} Re!`);renderSeats();gameBanner();await wait(ctx,800);}
+    }
+  }
   // Play
   while(!over(st)){
     const p=st.turn;renderSeats(p);let c;
     if(st.tc.length===0)R.hist.push({n:st.done+1,hands:st.hands.map(h=>h.slice()),leader:st.leader,cards:[],pl:[],w:-1,pts:0});
-    if(ONL()){const t0=Date.now();c=await onDec(ctx,p,'card',()=>aiCardAsync(p),()=>uTurn(ctx));if(ctx.dead)throw 'abort';if(p!==0)await wait(ctx,Math.max(0,(st.tc.length===0?650:520)-(Date.now()-t0)));}
-    else if(p===0)c=await uTurn(ctx);
+    if(ONL()){const t0=Date.now();c=await onDec(ctx,p,'card',()=>aiCardAsync(p),()=>userTurn(ctx));if(ctx.dead)throw 'abort';if(p!==0)await wait(ctx,Math.max(0,(st.tc.length===0?650:520)-(Date.now()-t0)));}
+    else if(p===0)c=await userTurn(ctx);
     else{const t0=Date.now();c=await aiCardAsync(p);if(ctx.dead)throw 'abort';await wait(ctx,Math.max(0,(st.tc.length===0?650:520)-(Date.now()-t0)));}
     const before=st.acePlayedBy;
     {const H=R.hist[R.hist.length-1];H.cards.push(c);H.pl.push(p);}
@@ -5985,7 +6023,6 @@ async function runRound(ctx){
     if(g.type==='sau'&&before<0&&st.acePlayedBy>=0&&st.acePlayedBy!==0)talk(st.acePlayedBy,'partner',.55);
     if(g.type==='sau'&&before<0&&st.acePlayedBy>=0&&st.acePlayedBy!==0)toast(`${NAMES[st.acePlayedBy]} hat die ${SUITS[g.suit]}-Sau – Partner von ${NAMES[g.decl]==='Du'?'dir':NAMES[g.decl]}`,'',2400);
     gameBanner();renderSeats(-1);if(st.tc.length)tpts(`${trickSum()} Augen im Stich`);else tpts(`${st.last.pts} Augen → ${NAMES[st.last.w]}`);
-    if(K1&&cfg.kontra&&best&&R.kontra<0&&st.done===0&&st.tc.length===1)await lateKontra(ctx,vh);
     if(st.tc.length===0){const L=st.last;
       {const led=g.eff[L.tc[0]],wc=L.tc[winIdx(g,L.tc)];const sauTrumped=g.trump[wc]&&L.tc.some(x=>(x&7)===7&&!g.trump[x]&&g.eff[x]===led);
        const losers=[1,2,3].filter(q=>q!==L.w&&g.type!=='ramsch'&&st.team[q]!==st.team[L.w]);
@@ -6213,7 +6250,7 @@ function rvNext(){const S=RVS;if(!S)return;clearTimeout(REVT);if(S.col)return;
   else{S.k++;rvDraw(true);}}
 function rvBoxHTML(k){const S=RVS,steps=S.steps,n=S.n,g=st.g;let h='';
   if(k<0){h+=`<p><b>Ansagen:</b> ${R.bidLog.map(b=>`${b.p===0?'Du':NAMES[b.p]}: ${b.txt}`).join(' → ')||'–'}</p>`;
-    if(R.kontra>=0)h+=`<p><b>${R.kontra===0?'Du gibst':NAMES[R.kontra]+' gibt'} Kontra${R.kLate?' (nach der 1. Karte)':''}</b>${R.re>=0?` – ${R.re===0?'du gibst':NAMES[R.re]+' gibt'} Re`:''}.</p>`;
+    if(R.kontra>=0)h+=`<p><b>${R.kontra===0?'Du gibst':NAMES[R.kontra]+' gibt'} Kontra</b>${R.re>=0?` – ${R.re===0?'du gibst':NAMES[R.re]+' gibt'} Re`:''}.</p>`;
     for(const e of R.evals.filter(e=>e.ti===undefined))h+=`<p class="rvev"><span class="gb g-${e.grade}">${GI[e.grade]}</span> <b>${e.phase}:</b> ${e.short||spl(e.text)[0]||''}</p>`;
     h+=`<p class="desc">Tippe auf „Weiter“ – die Karten werden Stich für Stich gelegt.</p>`;return h;}
   if(k>=n){let A=0;for(let p=0;p<4;p++)if(st.team[p]===st.team[0])A+=st.pts[p];
@@ -6231,7 +6268,7 @@ function rvBoxHTML(k){const S=RVS,steps=S.steps,n=S.n,g=st.g;let h='';
 function openSnap(i){
   const e=R.evals[i];if(!e||!e.snap)return;if(!$('#view.on'))navPush('view');const S=e.snap,gg=st?st.g:G0;
   const title={klopf:'Klopfen',bid:'Ansage',kontra:'Kontra',re:'Re'}[S.type];
-  let h=`<div class="vhead"><b>${title} – Ausgangslage</b><span>${S.type==='klopf'?`Die ersten ${S.hands[0].length} Karten jedes Spielers`:S.type==='bid'?'Alle Blätter zum Zeitpunkt der Ansage':S.late!==undefined?`Alle Blätter vor dem 1. Stich – ${NAMES[S.by]==='Du'?'du spielst':NAMES[S.by]+' spielt'} ${cardName(S.late)} aus`:`Alle Blätter, als ${gameName(st.g)} angesagt war`}</span></div>`;
+  let h=`<div class="vhead"><b>${title} – Ausgangslage</b><span>${S.type==='klopf'?`Die ersten ${S.hands[0].length} Karten jedes Spielers`:S.type==='bid'?'Alle Blätter zum Zeitpunkt der Ansage':`Alle Blätter, als ${gameName(st.g)} angesagt war`}</span></div>`;
   if(S.type==='bid'||S.type==='klopf')h+=`<p class="desc"><b>Ansagen:</b> ${R.bidLog.map(b=>`${NAMES[b.p]}: ${b.txt}`).join(' → ')||'–'}${st?` · gespielt wurde ${gameName(st.g)}${st.decl>=0?' von '+NAMES[st.decl]:''}`:''}</p>`;
   const order=[0,1,2,3].map(k=>(R.vh+k)%4);
   h+=order.map(p=>{const hs=S.hands[p].slice().sort((a,b)=>sortKey(S.type==='klopf'||S.type==='bid'?G0:gg,a)-sortKey(S.type==='klopf'||S.type==='bid'?G0:gg,b));
@@ -6376,13 +6413,14 @@ function lernCardHTML(){const P=pracThemes(),S=P.S,sh=P.vr==='short';const k=PRA
   const head=(S.games?`${S.games} analysierte Spiele${avg?' · Ø Note '+avg:''}${S.pg?` · davon ${S.pg} Übungsrunden`:''}`:'Noch keine analysierten Spiele')+` · ${sh?'kurzes':'langes'} Blatt`;
   const top=P.mine[0],nm=x=>PRAC_NM[x]||CATN[x]||x;
   const q=x=>{const b=(P.V.bad||{})[x]||0,c=(P.V.cnt||{})[x]||0;return c>=2?Math.round(Math.min(100,100*b/2/c)):Math.round(Math.min(100,100*(S.bad[x]||0)/2/Math.max(1,S.cnt[x]||1)));};
-  return `<div class="lncard" id="lnCard"><div class="ln-h"><b>📈 Dein Lernstand</b><small>${head}</small></div>
+  return `<details class="lncard" id="lnCard"${LNOPEN?' open':''}><summary class="ln-h"><b>📈 Dein Lernstand</b><small>${head}</small><span class="ln-tg">${top?'Schwerpunkt: '+(CATN[top]||nm(top))+' · ':''}Übungsrunde starten</span></summary>
    ${top?`<p><b>Übungsschwerpunkt:</b> ${CATN[top]||nm(top)} <small>– in ${q(top)}&nbsp;% der Fälle</small></p>`:`<p>Noch kein Übungsschwerpunkt – nach ein paar Spielen mit Analyse steht hier, woran du arbeiten solltest. Bis dahin: such dir ein Thema aus.</p>`}
    <div class="seg ln-seg">${P.list.map(x=>`<button data-pk="${x}" class="${x===k?'on':''}">${nm(x)}${x===top?'<small>häufigster Fehler</small>':P.mine.includes(x)?'<small>auch oft</small>':''}</button>`).join('')}</div>
    <p class="desc">${pracLesson(k,P.vr)}</p>
    <button class="btn pri" id="bPrac">🎯 Übungsrunde: ${nm(k)}</button>
-   <p class="desc" style="margin-top:4px">Normales Spiel, nur passend gegeben · zählt nicht für die Kasse.</p></div>`;}
-function lernBind(start){const c=$('#lnCard');if(!c)return;
+   <p class="desc" style="margin-top:4px">Normales Spiel, nur passend gegeben · zählt nicht für die Kasse.</p></details>`;}
+let LNOPEN=false;
+function lernBind(start){const c=$('#lnCard');if(!c)return;c.addEventListener('toggle',()=>{LNOPEN=c.open;});
   c.onclick=e=>{const b=e.target.closest('[data-pk]');if(b){PRACSEL=b.dataset.pk;c.outerHTML=lernCardHTML();lernBind(start);return;}
     if(e.target.closest('#bPrac')){const P=pracThemes();const k=PRACSEL&&P.list.includes(PRACSEL)?PRACSEL:P.list[0];start(k);}};}
 // Ansage-Fehler genauer: zu mutig (Spiel statt „Weiter“), zu vorsichtig („Weiter“ statt Spiel) – lang/kurz getrennt
@@ -6481,7 +6519,7 @@ function startScreen(){
     <h3>Zusätzliche Spielarten</h3>
     ${tg('bettel','Bettel','Spieler darf keinen Stich machen – zählt wie ein Solo')}${tg('fg','Farbgeier','Ober und eine Trumpffarbe')}${tg('fw','Farbwenz','Unter und eine Trumpffarbe')}
     ${tg('tout','Tout','Einzelspiel mit allen Stichen')}${tg('ramsch','Ramsch statt Zamschmeißen','Wenn keiner spielt: jeder gegen jeden, die meisten Augen verlieren')}
-    <h3>Doppeln</h3>${tg('klopf','Klopfen nach den ersten Karten')}${tg('kontra','Kontra und Re','Kontra geht vor dem Ausspielen und noch, solange nur die erste Karte liegt')}
+    <h3>Doppeln</h3>${tg('klopf','Klopfen nach den ersten Karten')}${tg('kontra','Kontra und Re')}
     <div class="desc">Höchstens verdoppeln bis</div>${seg('cap',[[0,'unbegrenzt'],[1,'×4'],[2,'×8']])}
     <h3>Laufende</h3>${tg('lauf','Laufende bezahlen')}<div class="desc">Laufende zählen ab</div>${seg('laufAb',[[0,'Standard','3, Wenz/Geier 2'],[2,'2'],[3,'3'],[4,'4']])}
     ${inT?`    <h3>Mischen nach jedem Spiel</h3>${seg('mix',[[0,'Abheben','kaum gemischt'],[1,'Leicht','1× gemischt'],[2,'Normal','3× gemischt'],[3,'Gründlich','ganz zufällig']])}
