@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='3.2.2';</script>
+<script>var SK_VERSION='3.3.0';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -750,6 +750,20 @@ html.lowfx .card.sel{box-shadow:0 0 0 3px #f2c14e!important}html.lowfx .card.hin
 .lb-leave{margin:10px 0 0}.lb-leave .btn{width:100%;justify-content:center;color:#b3261e}
 .snT{margin-top:10px}
 .pf-fr{margin:12px 0 6px}.pf-fr button{border-style:solid;position:relative}.pf-fr em{font-style:normal;background:#d23c2a;color:#fff;border-radius:10px;padding:0 6px;font-size:12px;margin-left:4px}
+/* U: Sheet „Warum genau?“, Revue-Markierung, Lernstand-Karte */
+#sheet .shwhy{margin:6px 0 0;border-top:1px solid #e2d8bf;padding-top:2px}
+#sheet .shwhy>summary{font:800 14.5px Figtree,system-ui,sans-serif;color:#1b5a36;min-height:44px}
+#sheet .shwhy .sec{margin:4px 0 6px}#sheet .shwhy h4{margin:6px 0 2px;font-size:12.5px;text-transform:uppercase;letter-spacing:.4px;color:#6b7a6e}
+#sheet .shwhy ul{margin:2px 0;padding-left:18px;font-size:14px}#sheet .shwhy li{margin:3px 0}
+body:has(#sheet.on) #chatBtn,body:has(#rvt.on) #chatBtn{opacity:0;pointer-events:none}
+#sheet .sh-b{position:sticky;bottom:calc(-1 * max(16px,env(safe-area-inset-bottom)));background:var(--paper);padding:8px 0 max(4px,env(safe-area-inset-bottom));margin-bottom:calc(-1 * max(4px,env(safe-area-inset-bottom)));z-index:1}
+#rvt .rvhand .card.rvbest{z-index:4;outline:3px solid #36c26b;outline-offset:1px;box-shadow:0 0 0 1px #fff,0 0 14px 4px rgba(54,194,107,.7)}
+#rvt .rvhand .card.rvbest::after{content:'besser';position:absolute;left:50%;bottom:5px;transform:translateX(-50%);background:#1b7a43;color:#fff;font:800 11px/1 Figtree,system-ui,sans-serif;padding:3px 6px;border-radius:8px;white-space:nowrap;pointer-events:none}
+#rvt .rvc.rvbad{outline:3px dashed #f0a040;outline-offset:1px}#rvt .rvc.rvgood{outline:3px solid #36c26b;outline-offset:1px}
+.lncard{background:#f2ead6;border-radius:14px;padding:10px 12px 8px;margin:6px 0 12px;font-size:14px;color:var(--ink)}
+.lncard .ln-h b{font:800 16px Figtree,system-ui,sans-serif}.lncard .ln-h small{display:block;color:#6b7a6e;font-weight:600;font-size:12px;margin-top:1px}
+.lncard p{margin:6px 0}.lncard p small{color:#6b7a6e}.lncard .ln-seg{margin:6px 0}.lncard .ln-seg button{flex:1 1 45%;min-height:44px}
+.lncard .btn{width:100%;margin-top:4px}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="rr" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#fff4ec"/><rect width="7" height="7" fill="#b8323a"/><rect x="7" y="7" width="7" height="7" fill="#b8323a"/></pattern><pattern id="rg" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#f3f7ee"/><rect width="7" height="7" fill="#2f7d45"/><rect x="7" y="7" width="7" height="7" fill="#2f7d45"/></pattern><pattern id="rk" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#f4f8ff"/><rect width="7" height="7" fill="#3b7cc4"/><rect x="7" y="7" width="7" height="7" fill="#3b7cc4"/></pattern></defs></svg>
 <div id="app"><div id="rot"><div>📱↻<br>Bitte das Handy hochkant halten – der Trainer ist fürs Hochformat gebaut.</div></div>
@@ -4079,7 +4093,7 @@ function gameBanner(){
   const g=st.g;gamePill();
   if(g.type==='ramsch'){banner('Ramsch','Jeder gegen jeden – wer die meisten Augen hat, verliert'+(multText()?' · '+multText():''));return;}const extra=[];if(g.type==='sau'&&st.acePlayedBy>=0)extra.push(`mit ${NAMES[st.acePlayedBy]}`);
   const m=multText();if(m)extra.push(m);
-  banner(st&&st.nPer?`Stich ${Math.min(st.done+1,st.nPer)} von ${st.nPer}`:`${NAMES[g.decl]==='Du'?'Du spielst':NAMES[g.decl]+' spielt'} ${g.type==='sau'?'auf die '+SUITS[g.suit]+'-Sau':gameName(g)}`,[teamLine(),...extra.filter(x=>!x.startsWith('mit '))].filter(Boolean).join(' · '));
+  banner((R&&R.prac?'🎯 ':'')+(st&&st.nPer?`Stich ${Math.min(st.done+1,st.nPer)} von ${st.nPer}`:`${NAMES[g.decl]==='Du'?'Du spielst':NAMES[g.decl]+' spielt'} ${g.type==='sau'?'auf die '+SUITS[g.suit]+'-Sau':gameName(g)}`),[teamLine(),...extra.filter(x=>!x.startsWith('mit '))].filter(Boolean).join(' · '));
 }
 function showPlay(p,c){sfx('card');{const to=$('#toast');if(/sticht –|Dein Stich –/.test(to.textContent))to.className='';}const el=document.createElement('div');el.className=`card p${p} in${p}`;el.innerHTML=cardSVG(c);$('#trick').appendChild(el);}
 function bubble(p,txt,ms,noSpeak){
@@ -4575,6 +4589,7 @@ async function analyzeCard(ctx,s,c,res){
   if(ev.grade==='ok'&&/^Normalerweise spielen Gegenspieler|\(Hier Ausnahme/.test(ev.rule||''))ev.rule='';
   if(/\(Hier Ausnahme/.test(ev.rule||'')&&!(ev.full||[]).some(x=>x.items.some(i=>/Ausnahme/.test(i))))ev.rule=ev.rule.replace(/ \(Hier Ausnahme, siehe oben\.\)/,'');
   if(ev.short)ev.short=clampTxt(ev.short,200,2);if(ev.live)ev.live=clampTxt(ev.live,190,2);budgetFull(ev,450);
+  try{addFallen(ev,s,c);}catch(e){}
   return ev;
 }
 // ---------- Analyst: Motive, beste Antworten, Ausnahmen
@@ -5435,6 +5450,22 @@ function liveLine(ev){
   o=o.replace(/\s+/g,' ').trim();
   if(o.length>190){const cut=Math.max(o.lastIndexOf(' – ',185),o.lastIndexOf('; ',185),o.lastIndexOf('. ',185));o=cut>=60?o.slice(0,cut).replace(/[,;:.]$/,'')+'.':o.slice(0,o.lastIndexOf(' ',185))+' …';}
   return o;}
+// „Schon gefallen: 9 von 14 Trümpfen …“ – sicheres Wissen aus dem Mitzählen (lang 14 / kurz 12 Trümpfe im Sauspiel/Solo, Wenz 4 Unter, Geier 4 Ober)
+const FALLEN_K=new Set(['pull','pullDone','pullHigh','trumpLeadSafe','ruff','lowRuff','unterRuff','ruffSave','trumpUnder','trumpFollow','aceLead','aceEarly','aceFirst','oppAce','wenzAce','spatzNow','schmierRisk','safeTake','oppTrump','lastMin']);
+function fallenLine(s){const g=s.g;if(!g||g.type==='ramsch'||g.type==='bettel')return '';const F=CFs(s);if(!F||!F.trumpTotal)return '';
+  const tot=F.trumpTotal,myT=s.hands[0].filter(c=>g.trump[c]).length,out=F.trumpsOut.slice().sort((a,b)=>g.pow[b]-g.pow[a]),fal=tot-out.length-myT;if(fal<1)return '';
+  const what=g.type==='wenz'?' (nur die 4 Unter)':g.type==='geier'?' (nur die 4 Ober)':'';
+  const hs=[...new Set(out.map(c=>F.holder[c]))],loc=out.length&&hs.length===1&&hs[0]>=0?hs[0]:-1;
+  const rest=!out.length?'draußen keiner mehr – deine Farbkarten kann keiner stechen':out.length<=4?`draußen noch ${out.map(cardName).join(', ')}${loc>=0?` – ${out.length>1?'alle ':''}bei ${NAMES[loc]}`:''}`:`draußen noch ${out.length}, der höchste ist ${cardName(out[0])}`;
+  return `Schon gefallen: ${fal} von ${tot} Trümpfen${what}, ${myT} bei dir – ${rest}.`;}
+function addFallen(ev,s,c){if(!ev||!ev.full||ev.grade==='ok')return;const g=s.g;const k=ev.rk||'',m=ev.mk||'';
+  const b=ev.best,tr=x=>x!==undefined&&g.trump[x]===1;const led=s.tc.length?s.tc[0]:-1;
+  const ruffing=led>=0&&!tr(led)&&tr(b);const trumpLead=!s.tc.length&&(tr(c)||tr(b));const sideLead=!s.tc.length&&(!tr(c)||!tr(b));
+  const rel=FALLEN_K.has(k)||FALLEN_K.has(m)||trumpLead||ruffing||(sideLead&&/^(aceLead|oppAce|aceFirst|aceEarly|spatzNow|wenzAce|pullDone)$/.test(k||m));
+  if(!rel||s.done<1)return;const t=fallenLine(s);if(!t)return;
+  let sec=ev.full.find(x=>x.h==='Sicher gewusst');if(!sec){sec={h:'Sicher gewusst',items:[]};ev.full.splice(1,0,sec);}
+  // ersetzt die kürzere Zählzeile („Noch 3 Trümpfe draußen …“ / „Kein Trumpf mehr draußen …“)
+  sec.items=[t].concat(sec.items.filter(x=>!/^(Noch \d+ Trümpfe? draußen|Kein Trumpf mehr draußen)/.test(String(x).replace(/<[^>]+>/g,''))));ev.fallen=t;}
 // Sicheres Wissen zum Zug (aus Bedienpflicht + Abzählen), das nicht schon im Satz steht
 function sureOf(ev,txt){const sec=(ev.full||[]).find(x=>x.h==='Sicher gewusst');if(!sec||!sec.items||!sec.items.length)return '';const t0=String(txt||'').replace(/<[^>]+>/g,'');
   for(const it of sec.items){const t=String(it).replace(/<[^>]+>/g,'').trim();if(t&&t.length<=130&&!t0.includes(t.slice(0,30)))return t;}return '';}
@@ -5448,7 +5479,21 @@ function learnExtra(ev){const bad=ev.grade==='fehler'||ev.grade==='ungenau';
   if(pb.n>=2&&rl)out.push(`🔁 Typischer Fehler bei dir (${CATN[pb.k]||'dieses Muster'}): ${shortLine(rl,120)}`);
   else if(rl&&(R&&R.statPrior?R.statPrior.games:9)<5)out.push(`Merke: ${shortLine(rl,120)}`);
   return out.slice(0,2).map(x=>`<p style="font-size:.88em;margin-top:4px">${x}</p>`).join('');}
-function compactHTML(ev,live){if(live)return `<div class="cmp">${ev.head?`<b>${ev.head}</b>`:''}${ev.chips?ev.chips.filter(c=>!/%/.test(c)).map(c=>`<span class="cp ${c.startsWith('−')?'neg':'pos'}">${c}</span>`).join(''):''}<p>${liveLine(ev)}</p>${(()=>{try{return learnExtra(ev);}catch(e){return '';}})()}<p style="opacity:.6;font-size:.82em;margin-top:4px">Genaue Erklärung im Bericht nach dem Spiel.</p></div>`;return `<div class="cmp">${ev.head?`<b>${ev.head}</b>`:''}${ev.chips?ev.chips.filter(c=>!live||!/%/.test(c)).map(c=>`<span class="cp ${c.startsWith('−')?'neg':'pos'}">${c}</span>`).join(''):''}<p>${ev.short||ev.text}</p></div>`;}
+// „Warum genau?“ im Fehler-Sheet: die Abschnitte aus „Ausführlich“ (Warum / Sicher gewusst / Gelesen / Bisher) zum Aufklappen –
+// nur, was im Sheet noch nicht steht; sonst wie bisher der Hinweis auf den Bericht
+function whyMoreHTML(ev){const plain=x=>String(x||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
+  let ex='';try{ex=learnExtra(ev);}catch(e){}const seen=plain(liveLine(ev))+' '+plain(ex)+' '+plain(ev.head);
+  const src=ev.full||ev.sections||[],out=[],used=new Set();
+  const HS=ev.ti===undefined?[['Warum','Warum'],['Dein Blatt','Dein Blatt'],['Lage','Lage'],['Sicher gewusst','Sicher gewusst']]:[['Warum','Warum'],['Sicher gewusst','Sicher gewusst'],['Gelesen','Gelesen (Schluss aus dem Spiel)'],['Bisher','Bisher']];
+  for(const [h,lab] of HS){const sec=src.find(x=>x.h===h);if(!sec||!sec.items)continue;
+    // satzweise: was schon oben im Sheet steht, nicht noch einmal
+    const it=[];for(const i of sec.items){const raw=String(i),t0=plain(raw);if(/^Simulation/.test(t0))continue;const lead=/^<b>Ausblick:<\/b> /.test(raw)?'<b>Ausblick:</b> ':'';
+      const S=spl(t0.replace(/^Ausblick: /,'')).filter(x=>{const k=x.slice(0,40);if(x.length<9||seen.includes(k)||used.has(k))return false;used.add(k);return true;});
+      if(!S.length)continue;const txt=S.join(' ');it.push(txt===t0.replace(/^Ausblick: /,'')&&!lead?raw:lead+txt);}
+    if(it.length)out.push(`<div class="sec"><h4>${lab}</h4><ul>${it.slice(0,3).map(i=>`<li>${i}</li>`).join('')}</ul></div>`);}
+  if(!out.length)return `<p style="opacity:.6;font-size:.82em;margin-top:4px">Genaue Erklärung im Bericht nach dem Spiel.</p>`;
+  return `<details class="exp evd shwhy"><summary>Warum genau?</summary>${out.join('')}</details>`;}
+function compactHTML(ev,live){if(live)return `<div class="cmp">${ev.head?`<b>${ev.head}</b>`:''}${ev.chips?ev.chips.filter(c=>!/%/.test(c)).map(c=>`<span class="cp ${c.startsWith('−')?'neg':'pos'}">${c}</span>`).join(''):''}<p>${liveLine(ev)}</p>${(()=>{try{return learnExtra(ev);}catch(e){return '';}})()}${(()=>{try{return whyMoreHTML(ev);}catch(e){return '';}})()}</div>`;return `<div class="cmp">${ev.head?`<b>${ev.head}</b>`:''}${ev.chips?ev.chips.filter(c=>!live||!/%/.test(c)).map(c=>`<span class="cp ${c.startsWith('−')?'neg':'pos'}">${c}</span>`).join(''):''}<p>${ev.short||ev.text}</p></div>`;}
 function sitInfo(s){
   const g=s.g,pos=s.tc.length,after=[];for(let i=pos+1;i<4;i++)after.push((s.leader+i)%4);
   let led=-1,wc=-1,wp=-1,pt=0;if(pos){led=g.eff[s.tc[0]];const wi=winIdx(g,s.tc);wc=s.tc[wi];wp=s.tp[wi];for(const x of s.tc)pt+=PTS[x&7];}
@@ -5729,7 +5774,8 @@ function showSheet(ctx,ev,canUndo){
     pending=rej;const sh=$('#sheet');
     sh.innerHTML=`<div class="sh-h"><div class="gb g-${ev.grade}">${GI[ev.grade]}</div><div><small>${ev.phase}</small><b>${GT[ev.grade]}</b></div></div>${compactHTML(ev,true)}
       <div class="sh-b">${canUndo?'<button class="btn lt" data-v="undo">Zurücknehmen</button>':''}<button class="btn pri" data-v="ok">${canUndo?'Trotzdem so spielen':'Weiter'}</button></div>`;
-    $('#toast').className='';sh.classList.add('on');
+    $('#toast').className='';sh.classList.add('on');sh.scrollTop=0;
+    {const d=sh.querySelector('details.shwhy');if(d)d.addEventListener('toggle',()=>{if(d.open)setTimeout(()=>{try{const sb=sh.querySelector('.sh-b'),top=d.offsetTop-8,room=sh.clientHeight-(sb?sb.offsetHeight:0);if(d.offsetTop+d.offsetHeight>sh.scrollTop+room)sh.scrollTo({top:Math.min(top,d.offsetTop+d.offsetHeight-room),behavior:'smooth'});}catch(e){}},30);});}
     const done=v=>{sh.onclick=null;SHEETCLOSE=null;sh.classList.remove('on');pending=null;res(v);};
     SHEETCLOSE=()=>done(canUndo?'undo':'ok');
     sh.onclick=e=>{const b=e.target.closest('button');if(!b)return;done(b.dataset.v);};
@@ -5839,7 +5885,10 @@ async function runRound(ctx){
   let hands,n,abs,VOR=true,K1=true;
   if(ONL()){ROT=0;setNames();const D=await onDeal(ctx);n=D.n;VOR=!!D.vor;K1=!!D.k1;dealer=D.dealer;hands=D.hands;abs={hands:hands.map(h=>h.slice()),dealer,base:dealer};}
   else if(REPLAY){ROT=REPLAY.k;setNames();n=REPLAY.hands[0].length;dealer=(REPLAY.dealer-ROT+4)%4;hands=[0,1,2,3].map(i=>REPLAY.hands[(i+ROT)%4].slice());abs={hands:REPLAY.hands,dealer:REPLAY.dealer,base:REPLAY.base};}
-  else{ROT=0;setNames();dealer=(dealer+1)%4;n=cfg.variant==='short'?6:8;const vh0=(dealer+1)%4;const want=cfg.lucky&&Math.random()<.65;
+  else if(PRAC){const PK=PRAC.k;PRAC=null;ROT=0;setNames();const base=(dealer+1)%4;n=cfg.variant==='short'?6:8;let D=null;try{D=await pracDeal(PK,cfg.variant);}catch(e){console.warn(e);}if(ctx.dead)throw 'abort';
+    if(D&&D.hands){dealer=D.dealer;hands=D.hands;}else{dealer=base;PILE=shuffle(deck(cfg.variant),Math.random);hands=dealFrom(PILE,(dealer+1)%4,n);}
+    abs={hands:hands.map(h=>h.slice()),dealer,base,prac:PK};PRACHIT=!!(D&&D.hit);}
+  else{if(PRACMODE){cfg.mode=PRACMODE;PRACMODE=null;}ROT=0;setNames();dealer=(dealer+1)%4;n=cfg.variant==='short'?6:8;const vh0=(dealer+1)%4;const want=cfg.lucky&&Math.random()<.65;
     if(!PILE||PILE.length!==n*4)PILE=shuffle(deck(cfg.variant),Math.random);
     if(want){for(let a=0;a<500;a++){PILE=shuffle(PILE,Math.random);hands=dealFrom(PILE,vh0,n);if(klopfScore(hands[0])>=(n===6?8:10.5))break;}}
     else{PILE=mixPile(PILE);hands=dealFrom(PILE,vh0,n);}
@@ -5847,10 +5896,11 @@ async function runRound(ctx){
   const vh=(dealer+1)%4;
   sfx('shuffle');
   {const gp=$('#gpill');if(gp)gp.classList.remove('on');}
-  R={passInfo:[-1,-1,-1,-1],bidLog:[],hands,vh,n,half:n/2,shown:n/2,klopf:[0,0,0,0],say:['','','',''],kontra:-1,re:-1,evals:[],tricks:[],hist:[],abs,replay:!!REPLAY};st=null;try{R.statPrior=loadStat();}catch(e){}
+  R={passInfo:[-1,-1,-1,-1],bidLog:[],hands,vh,n,half:n/2,shown:n/2,klopf:[0,0,0,0],say:['','','',''],kontra:-1,re:-1,evals:[],tricks:[],hist:[],abs,replay:!!REPLAY};st=null;try{R.statPrior=loadStat();}catch(e){}if(abs.prac&&!REPLAY){R.prac=abs.prac;R.pracHit=PRACHIT;}try{chatSync();}catch(e){}
   if(R.replay)toast(ROT?`Nochmal – diesmal mit den Karten von ${BASEN()[ROT]}`:'Nochmal – gleiche Karten','s',2400);
   $('#trick').innerHTML='';sizeCards();
-  banner(`${NAMES[dealer]==='Du'?'Du gibst':NAMES[dealer]+' gibt'}`,cfg.klopf?`Erste ${n/2} Karten – Klopfen?`:'');
+  if(R.prac){const nm=PRAC_NM[R.prac]||CATN[R.prac]||'',l1=spl(pracLesson(R.prac,RV()))[0]||'';banner('🎯 Übungsrunde',nm+(cfg.klopf?' · Klopfen?':''));toast(`🎯 Übungsrunde: ${nm}${l1&&l1.length<=95?' – '+l1:''}`,'s',3600);}
+  else banner(`${NAMES[dealer]==='Du'?'Du gibst':NAMES[dealer]+' gibt'}`,cfg.klopf?`Erste ${n/2} Karten – Klopfen?`:'');
   renderSeats();renderHand(null,true);await wait(ctx,700);
   // Klopfen
   // Klopfen: jeder kann sofort nach dem Austeilen sagen, ob er klopft – gemeldet wird in Sitzreihenfolge
@@ -5904,7 +5954,7 @@ async function runRound(ctx){
         R.bidLog.push({p,txt:ch?shortGameName(ch):'zieht nicht nach'});
         bubble(p,ch?SAYTXT(ch):'Passt, spiel du.',1700);renderSeats();}
       if(!chg)break;}}
-  if(!best&&!cfg.ramsch){banner('Zamgschmissen!','Keiner wollte spielen – neu geben');renderSeats();if(!R.replay)PILE=[0,1,2,3].flatMap(p=>hands[(vh+p)%4]);if(ONL())await onNext(ctx);else await ask(ctx,'',[{l:'Neu geben',v:1,cls:'pri'}]);REPLAY=null;dealer=R.abs.base;ROT=0;setNames();return;}
+  if(!best&&!cfg.ramsch){banner('Zamgschmissen!','Keiner wollte spielen – neu geben');renderSeats();if(!R.replay)PILE=[0,1,2,3].flatMap(p=>hands[(vh+p)%4]);if(R.prac&&!ONL())PRAC={k:R.prac};if(ONL())await onNext(ctx);else await ask(ctx,'',[{l:'Neu geben',v:1,cls:'pri'}]);REPLAY=null;dealer=R.abs.base;ROT=0;setNames();return;}
   const g=best?makeGame(best.type,best.suit,best.decl,best.tout):makeGame('ramsch',2,-1);st=newState(hands,g,vh,RV(),TAR());st.passInfo=R.passInfo.slice();if(R.klopf)st.klopfBy=R.klopf.slice();if(best)st.bidsBy=R.bidLog.filter(b=>b.o&&b.p!==best.decl).map(b=>({p:b.p,type:b.o.type,suit:b.o.suit,tout:b.o.tout}));
   R.say=['','','',''];if(best)R.say[best.decl]=shortGameName(best).replace(/^Sauspiel \((.+)\)$/,'auf die $1-Sau');
   gameBanner();renderSeats();renderHand(null);
@@ -5977,14 +6027,14 @@ async function showResult(ctx){
   const multRow=mult>1?`<tr><td>Verdoppelt (${[nk?nk+'× geklopft':'',R.kontra>=0?'Kontra':'',R.re>=0?'Re':''].filter(Boolean).join(', ')})</td><td>×${mult}${mult<2**k?' (Limit)':''}</td></tr>`:'';
   const pay=[0,0,0,0];let h='';
   if(r.ramsch){
-    for(let p=0;p<4;p++){pay[p]=r.pay[p]*mult;if(!R.replay)bal[(p+ROT)%4]+=pay[p];}
+    for(let p=0;p<4;p++){pay[p]=r.pay[p]*mult;if(!R.replay&&!R.prac)bal[(p+ROT)%4]+=pay[p];}
     h=`<h2>${pay[0]>0?'Gut geramscht!':'Ramsch verloren'}</h2><p style="margin:0 0 10px">${r.durch>=0?`${NAMES[r.durch]} ${r.durch===0?'machst':'macht'} einen <b>Durchmarsch</b> und kassiert von allen.`:`${NAMES[r.loser]} ${r.loser===0?'hast':'hat'} mit <b>${st.pts[r.loser]} Augen</b> die meisten und ${r.loser===0?'verlierst':'verliert'} den Ramsch.`}</p>`;
     h+=`<table class="rows">${[0,1,2,3].map(p=>`<tr><td>${NAMES[p]}${st.tw[p]===0?' (Jungfrau – zählt doppelt)':''}</td><td>${st.pts[p]} Augen</td></tr>`).join('')}<tr><td>Tarif je Mitspieler</td><td>${T.ramsch} ${u}</td></tr>${multRow}</table>`;
   }else{
     const isB=g.type==='bettel';const lauf=cfg.lauf&&!isB?laufende(st,cfg.laufAb||0):0;
     const base=g.type==='sau'?T.sau:T.solo;const ex=(isB||g.tout)?0:(r.schwarz?T.schwarz:r.schneider?T.schneider:0);
     const val=(base+ex+lauf*T.lauf)*(g.tout?T.tout:1)*mult;
-    for(let p=0;p<4;p++){const s=(st.team[p]===1)===r.win?1:-1;pay[p]=s*val*(g.type==='sau'?1:(p===g.decl?3:1));if(!R.replay)bal[(p+ROT)%4]+=pay[p];}
+    for(let p=0;p<4;p++){const s=(st.team[p]===1)===r.win?1:-1;pay[p]=s*val*(g.type==='sau'?1:(p===g.decl?3:1));if(!R.replay&&!R.prac)bal[(p+ROT)%4]+=pay[p];}
     const declTeam=[0,1,2,3].filter(p=>st.team[p]).map(p=>NAMES[p]).join(' & ');
     const verb=st.team.filter(x=>x).length>1?'haben':(g.decl===0?'hast':'hat');
     let line;
@@ -5998,9 +6048,9 @@ async function showResult(ctx){
     if(g.tout)h+=`<tr><td>Tout</td><td>×${T.tout}</td></tr>`;
     h+=multRow+`<tr><td><b>Wert ${g.type==='sau'?'pro Spieler':'pro Gegenspieler'}</b></td><td><b>${val} ${u}</b></td></tr></table>`;
   }
-  save();if(!R.replay){try{profRecord(pay,r);}catch(e){console.warn(e);}try{seatRecord(pay,r);}catch(e){console.warn(e);}}
+  save();if(!R.replay&&!R.prac){try{profRecord(pay,r);}catch(e){console.warn(e);}try{seatRecord(pay,r);}catch(e){console.warn(e);}}
   if(!ONL()&&typeof PENDTABLE!=='undefined'&&PENDTABLE)pendTableGo();sfx(pay[0]>0?'win':'lose');
-  h+=`<h3>Abrechnung</h3><table class="rows"><tr><td></td><td style="font-size:13px;font-weight:700;color:#3d4a40">dieses Spiel · Kasse</td></tr>${[0,1,2,3].map(p=>`<tr><td>${NAMES[p]}${st.team[p]?' (Spielpartei)':''}</td><td><span class="${pay[p]>0?'pos':'neg'}">${ct(pay[p])}</span> · ${euro(balOf(p))}</td></tr>`).join('')}</table>${R.replay?'<p class="desc">Übungsrunde – zählt nicht für die Kasse.</p>':''}`;
+  h+=`<h3>Abrechnung</h3><table class="rows"><tr><td></td><td style="font-size:13px;font-weight:700;color:#3d4a40">dieses Spiel · Kasse</td></tr>${[0,1,2,3].map(p=>`<tr><td>${NAMES[p]}${st.team[p]?' (Spielpartei)':''}</td><td><span class="${pay[p]>0?'pos':'neg'}">${ct(pay[p])}</span> · ${euro(balOf(p))}</td></tr>`).join('')}</table>${R.replay?'<p class="desc">Übungsrunde – zählt nicht für die Kasse.</p>':R.prac?`<p class="desc">🎯 Übungsrunde (${PRAC_NM[R.prac]||CATN[R.prac]||R.prac}) – zählt nicht für die Kasse${R.pracHit?'':'; diesmal hat sich kein ganz passendes Blatt gefunden'}.</p>`:''}`;
   R.lost=pay[0]<0;
   if(cfg.mode!=='off')h+=reportHTML();
   if(cfg.selfpay==='on'){const fx=[];
@@ -6013,7 +6063,7 @@ async function showResult(ctx){
     h=`<div class="selfpay ${ok?'ok':'no'}">${ok?'✓ <b>Richtig gerechnet!</b> '+ct(pay[0]):`✗ Du hattest <b>${ct(guess)}</b> – richtig ist <b>${ct(pay[0])}</b>. Die Rechnung siehst du unten.`}</div>`+h;
     try{const S=JSON.parse(localStorage.getItem('sk_selfpay')||'{"n":0,"ok":0}');S.n++;if(ok)S.ok++;localStorage.setItem('sk_selfpay',JSON.stringify(S));}catch(e){}}
   const B=BASEN(),seats=cfg.mode==='off'?[ROT]:[0,1,2,3];
-  h+=`<button class="btn pri go" id="bNext">Nächstes Spiel</button><div class="again" ${ONL()?'hidden':''}><span>Nochmal spielen${seats.length>1?' als':''}:</span>${seats.map(k=>`<button class="btn lt" data-k="${k}">${seats.length>1?(k===0?'Du':B[k]):'Gleiche Karten'}</button>`).join('')}</div>`;
+  h+=`<button class="btn pri go" id="bNext">Nächstes Spiel</button>${R.prac&&!ONL()?'<button class="btn lt go" id="bPracN" style="margin-top:8px">🎯 Noch eine Übungsrunde</button>':''}<div class="again" ${ONL()?'hidden':''}><span>Nochmal spielen${seats.length>1?' als':''}:</span>${seats.map(k=>`<button class="btn lt" data-k="${k}">${seats.length>1?(k===0?'Du':B[k]):'Gleiche Karten'}</button>`).join('')}</div>`;
   $('#ov').innerHTML=`<div class="panel">${h}</div>`;$('#ov').classList.add('on');renderSeats();
   {const top=()=>{const o=$('#ov');o.scrollTop=0;const pn=o.querySelector('.panel');if(pn)pn.scrollTop=0;};top();requestAnimationFrame(top);setTimeout(top,120);}
   return await new Promise((res,rej)=>{pending=rej;$('#ov').onclick=e=>{
@@ -6021,8 +6071,9 @@ async function showResult(ctx){
     const rvb=e.target.closest('[data-revue]');if(rvb){e.preventDefault();openRevue(-1,false);return;}
     const v=e.target.closest('[data-view]');if(v){e.preventDefault();openView(+v.dataset.view);return;}
     const sn=e.target.closest('[data-snap]');if(sn){e.preventDefault();openSnap(+sn.dataset.snap);return;}
-    const b=e.target.closest('#bNext,.again button');if(!b)return;pending=null;$('#ov').onclick=null;$('#ov').classList.remove('on');
-    res(b.id==='bNext'?null:{replay:true,k:+b.dataset.k});};});
+    const b=e.target.closest('#bNext,#bPracN,.again button');if(!b)return;pending=null;$('#ov').onclick=null;$('#ov').classList.remove('on');
+    if(b.id==='bPracN')PRAC={k:R.prac};
+    res(b.id==='bNext'||b.id==='bPracN'?null:{replay:true,k:+b.dataset.k});};});
 }
 function askPay(fx,u){return new Promise((res,rej)=>{pending=rej;let sign=0;
   const O=$('#ov');O.innerHTML=`<div class="panel"><h2>Was kostet das Spiel?</h2><p class="desc">Rechne selbst: Was bekommst oder zahlst <b>du</b>?</p>
@@ -6146,7 +6197,11 @@ function rvDraw(animate){
     if(S.auto)REVT=setTimeout(()=>{if(RVS&&RVS.tok===tok)rvNext();},[6500,5200,4200,3400][cfg.speed]||5200);};
   REVT=setTimeout(step,250);
 }
-function rvMarkWin(T){const S=RVS;if(!S||S.k<0||S.k>=S.n)return;const H=S.steps[S.k].H;const sv=T.querySelectorAll('.rvs');if(H.w>=0&&sv[H.w])sv[H.w].classList.add('won');}
+function rvMarkWin(T){const S=RVS;if(!S||S.k<0||S.k>=S.n)return;const H=S.steps[S.k].H;const sv=T.querySelectorAll('.rvs');if(H.w>=0&&sv[H.w])sv[H.w].classList.add('won');
+  // deine Karte: grün = gut/stark, orange gestrichelt = Fehler/ungenau; die bessere Karte leuchtet in deinem Blatt grün („besser“)
+  const ev=S.steps[S.k].ev;if(!ev||ev.chosen===undefined)return;const bad=ev.grade==='fehler'||ev.grade==='ungenau',good=ev.grade==='gut'||ev.grade==='stark';
+  const j=H.pl.indexOf(0),tc=T.querySelectorAll('.rvc');if(j>=0&&tc[j]&&(bad||good))tc[j].classList.add(bad?'rvbad':'rvgood');
+  if(bad&&ev.best!==undefined&&ev.best!==ev.chosen){const hc=T.querySelector(`.rvhand .card[data-c="${ev.best}"]`);if(hc)hc.classList.add('rvbest');}}
 function rvNext(){const S=RVS;if(!S)return;clearTimeout(REVT);if(S.col)return;
   if(S.k>=S.n){S.auto=false;rvDraw(false);return;}
   const T=$('#rvt'),tok=S.tok;
@@ -6168,7 +6223,8 @@ function rvBoxHTML(k){const S=RVS,steps=S.steps,n=S.n,g=st.g;let h='';
     h+=errs.length?`<p><b>Daraus lernen:</b></p>`+errs.slice(0,3).map(e=>`<p>• ${e.phase}: ${learnWhy(e)}${e.rule?` – <i>${e.rule}</i>`:''}</p>`).join(''):`<p>Keine Fehler oder ungenauen Züge – stark gespielt!</p>`;return h;}
   const X=steps[k];
   if(X.ev){h+=`<p class="rvev"><span class="gb g-${X.ev.grade}">${GI[X.ev.grade]}</span> <b>Dein Zug: ${GT[X.ev.grade]}</b>${X.ev.chosen!==undefined?` (${cardName(X.ev.chosen)})`:''} – ${X.ev.short||''}</p>`;
-    if(X.ev.grade==='fehler'||X.ev.grade==='ungenau'){const f=sureOf(X.ev,X.ev.short);if(f)h+=`<p class="rvread">📌 Sicher wusstest du: ${f}</p>`;}}
+    if(X.ev.grade==='fehler'||X.ev.grade==='ungenau'){const f=sureOf(X.ev,X.ev.short);if(f)h+=`<p class="rvread">📌 Sicher wusstest du: ${f}</p>`;
+      if(X.ev.best!==undefined&&X.ev.best!==X.ev.chosen)h+=`<p class="rvread">🟩 Besser: <b>${cardName(X.ev.best)}</b> – in deinem Blatt grün umrandet.</p>`;}}
   h+=X.lines.map(x=>`<p>${x}</p>`).join('');
   if(X.read.length)h+=`<p class="rvread">🔍 ${X.read.join('<br>🔍 ')}</p>`;
   h+=`<p><a href="#" data-rvhands="${X.i}">Alle Karten zu diesem Stich ansehen</a></p>`;return h;}
@@ -6213,7 +6269,7 @@ const LESSON={search:'Sauspiel als Gegenspieler: Hast du die Ruffarbe, spiel bei
 function statKey(e){if(e.ti===undefined)return e.phase;if(e.rk&&RULES[e.rk])return e.rk;for(const k in RULES)if(RULES[k]===e.rule)return k;if(e.mk&&RULES[e.mk])return e.mk;return 'other';}
 function loadStat(){let S=null;try{S=JSON.parse(localStorage.getItem('sk_stat')||'null');}catch(e){}S=S||{games:0,cnt:{},bad:{},notes:[]};
   S.cnt=S.cnt||{};S.bad=S.bad||{};S.notes=S.notes||[];S.v=S.v||{long:{games:0,cnt:{},bad:{}},short:{games:0,cnt:{},bad:{}}};S.ex=S.ex||{};S.h=S.h||[];return S;}
-function recordStat(note){if(cfg.mode==='off'||!R||R.replay||R.statDone)return;R.statDone=1;const S=loadStat();S.games++;S.notes=S.notes.concat(note).slice(-20);
+function recordStat(note){if(cfg.mode==='off'||!R||R.replay||R.statDone)return;R.statDone=1;const S=loadStat();S.games++;if(R.prac)S.pg=(S.pg||0)+1;S.notes=S.notes.concat(note).slice(-20);
   const vr=RV()==='short'?'short':'long',V=S.v[vr]||(S.v[vr]={games:0,cnt:{},bad:{}});V.games++;const gb={};
   for(const e of R.evals){const k=statKey(e);S.cnt[k]=(S.cnt[k]||0)+1;V.cnt[k]=(V.cnt[k]||0)+1;if(e.grade==='fehler'||e.grade==='ungenau'){const w=e.grade==='fehler'?2:1;S.bad[k]=(S.bad[k]||0)+w;V.bad[k]=(V.bad[k]||0)+w;gb[k]=(gb[k]||0)+w;
     if(k!=='other')S.ex[k]={t:shortLine(learnWhy(e).replace(/<[^>]+>/g,''),160),v:vr,g:S.games};}}
@@ -6233,6 +6289,102 @@ function statHTML(){const S=loadStat();if(S.games<2)return S.games?'<p class="de
       const ex=S.ex&&S.ex[k]?`<br><small>Zuletzt: ${S.ex[k].t}</small>`:'';
       return `<li><b>${CATN[k]||k}</b> – ${Math.round(Math.min(100,100*v/2/Math.max(1,S.cnt[k])))} % der Fälle${vt}${tr}${ex}${RULES[k]?`<br><i>${RULES[k]}</i>`:''}</li>`;}).join('')}</ul></div>`
      +(LESSON[top[0][0]]?`<p class="desc"><b>Dein Übungsschwerpunkt:</b> ${LESSON[top[0][0]]}</p>`:''):'<p class="desc">Bisher keine wiederkehrenden Fehler – stark!</p>');}
+// ===== Übungsrunde: Blätter, in denen dein häufigster Fehler oft vorkommt =====
+// Ganz normales, regelgerechtes Austeilen (gemischt, je 2× halbe Hand) – es werden nur so lange Mischungen und Geber
+// durchprobiert, bis die Lage wahrscheinlich entsteht. Zählt nicht für Kasse und Profil-Statistik.
+let PRAC=null,PRACSEL=null,PRACMODE=null,PRACHIT=false;
+const PRAC_SC={search:'defSau1',kurzLang:'defSau1',langKurz:'defSau1',oppSuit:'defSau',oppAce:'defSau',aceFirst:'defSau',schmier:['defSau','defSolo'],feedAlly:'defSau',allyGive:'defSau',
+ overPartner:'defSau',dump:'defSau',giveAway:'defSau',schmierRisk:['defSau','defSolo'],secondHand:'defSau',secondTake:'defSau',lastGrab:'defSau',lastTake:'defSau',lastMin:'defSau',freeSuit:'defSau',
+ duck:'defSau',trumpFollow:'defSau',take:'defSau',safeTake:'defSau',safeGrab:'defSau',davon:'davon',showAce:'partner',
+ selfSearch:'declSau',rufSpatz:'declSau',sideLead:'declSau',unterRuff:'declSau',lowRuff:'declSau',trumpLeadSafe:'declSau',aceEarly:'declSau',
+ pull:'decl',pullDone:'decl',pullHigh:'decl',spatzNow:'decl',aceLead:'decl',oppTrump:'defSolo',ruffSave:'defSoloVoid',deadSuit:'defWenz',wenzAce:'defWenz',
+ ruff:'defVoid',trumpUnder:'defVoid',Ansage:'bid',Klopfen:'klopf',Kontra:'kontra',Re:'declStrong'};
+const PRAC_NM={search:'Rufsau suchen',kurzLang:'Kurzer Weg – lange Farbe',langKurz:'Langer Weg – kurze Farbe',oppSuit:'Farbe als Gegenspieler',oppAce:'Sau gleich bringen',aceFirst:'Sau gleich bringen',
+ aceEarly:'Sau vor Trumpf',schmier:'Schmieren',feedAlly:'Partner füttern',allyGive:'Dem Partner zugeben',overPartner:'Partner nicht überstechen',dump:'Verlorene Stiche',giveAway:'Billig abgeben',
+ schmierRisk:'Schmieren mit Risiko',davon:'Davonlaufen',showAce:'Als Partner zeigen',pull:'Trumpf ziehen',pullDone:'Trumpfziehen beenden',pullHigh:'Trumpf von oben',selfSearch:'Nicht selbst suchen',
+ spatzNow:'Spatzen rechtzeitig',trumpLeadSafe:'Sicher Trumpf anspielen',aceLead:'Säue laufen lassen',rufSpatz:'Ruffarben-Spatz',sideLead:'Farbe als Spieler',unterRuff:'Mit dem Unter einstechen',
+ lowRuff:'Niedrig einstechen',oppTrump:'Gegen Solo: Farbe spielen',deadSuit:'Wenz/Geier: Farbe wechseln',wenzAce:'Wenz/Geier: Sau bringen',ruffSave:'Einstechen statt Augen abwerfen',ruff:'Einstechen',
+ trumpUnder:'Kleiner Trumpf statt Augen',trumpFollow:'Trumpf zugeben',take:'So hoch wie nötig',secondHand:'Zweite Hand',secondTake:'Zweite Hand stechen',lastTake:'Letzte Hand: Augen nehmen',
+ lastGrab:'Letzte Hand: Stich nehmen',lastMin:'Letzte Hand: knapp stechen',safeTake:'Billig und sicher stechen',safeGrab:'Sicheren Stich nehmen',duck:'Billige Stiche lassen',freeSuit:'Frei machen',
+ Ansage:'Ansage',Klopfen:'Klopfen',Kontra:'Kontra geben',Re:'Re geben'};
+// Ansage-Richtung aus dem letzten Ansage-Fehler: −1 zu mutig („… statt Weiter“), +1 zu vorsichtig („Weiter statt …“)
+function pracBidDir(){try{const S=loadStat(),t=(S.ex&&S.ex.Ansage&&S.ex.Ansage.t)||'';return / statt Weiter/.test(t)?-1:/^Weiter statt /.test(t)?1:0;}catch(e){return 0;}}
+function pracLesson(k,v){const sh=v==='short';
+  if(k==='Ansage'){const d=pracBidDir();return d<0?(sh?'Kurzes Blatt, 6 Karten: Solo erst ab 4 Trümpfen mit den beiden höchsten Obern (oder 5 mit einem davon), Wenz/Geier mit 2 Trümpfen nur mit 3 Säuen – sonst „Weiter“.':'Langes Blatt, 8 Karten: Solo meist erst ab 6 Trümpfen mit Obern von oben, Wenz/Geier mit 2–3 Trümpfen nur mit Säuen – sonst „Weiter“.')
+    :d>0?'Nicht zu vorsichtig: Hast du die höchsten Trümpfe und genug Trumpf, sag dein Spiel an – „Weiter“ bringt 0 ct.':(sh?'Kurzes Blatt (6 Karten): ':'Langes Blatt (8 Karten): ')+LESSON.Ansage;}
+  if(k==='Kontra'||k==='Re')return LESSON[k]+(sh?' Im kurzen Blatt reichen dafür schon 2 sichere Stiche.':'');
+  if(sh&&RULES_SHORT[k]){const x=RULES_SHORT[k];return typeof x==='function'?x(makeGame('sau',0,1)):x;}
+  return LESSON[k]||RULES[k]||'';}
+// grobe Ansage aller vier (wie die Computer schätzen): bestes Spiel je Spieler, Gewinner = höchste Spielart, bei Gleichstand der Vordere
+function pracBids(hs,vh,v,al){const r=[];
+  // je Spieler: unter den Spielen über der Schwelle das höchste (Solo vor Wenz/Geier vor Sauspiel – so entscheiden auch die Computer meist), sonst das beste darunter
+  for(let p=0;p<4;p++){let bo=null,bz=-9,po=null,pz=-9;for(const o of bidOptions(hs[p],0,al)){if(o.tout||o.type==='bettel')continue;const g=makeGame(o.type,o.suit,p);const z=declScore(hs[p],g,v)-declThr(g,v);
+      if(z>bz){bz=z;bo=o;}if(z>0&&(!po||o.prio>po.prio||o.prio===po.prio&&z>pz)){po=o;pz=z;}}
+    r[p]=po?{o:po,z:pz,zb:bz}:{o:bo,z:bz,zb:bz};}
+  let win=-1;for(let i=0;i<4;i++){const p=(vh+i)%4,x=r[p];if(x.o&&x.z>0&&(win<0||x.o.prio>r[win].o.prio))win=p;}
+  return {r,win};}
+// Passt das Blatt zur Übungs-Lage? ≥ 1 = ja (kleiner Zufall gegen immer gleiche Blätter), darunter = nur teilweise
+function pracScore(sc,hs,vh,v,al,dir){const B=pracBids(hs,vh,v,al),me=B.r[0],w=B.win,o=w>=0?B.r[w].o:null,h=hs[0],L=v!=='short',rr=1+Math.random()*.01;
+  const G=o?makeGame(o.type,o.suit,w):null,T=G?h.filter(c=>G.trump[c]).length:0;
+  const side=e=>G?h.filter(c=>!G.trump[c]&&G.eff[c]===e).length:0;
+  const voids=()=>G?[0,1,2,3].filter(e=>!G.trump[e*8+7]&&side(e)===0).length:0;
+  const hasA=()=>G&&h.some(c=>!G.trump[c]&&(c&7)===7),hasAT=()=>G&&h.some(c=>!G.trump[c]&&(c&7)>=6);
+  const def=w>0&&me.z<0,ace=o&&o.type==='sau'?o.suit*8+7:-1;
+  if(o&&o.type==='sau'&&/^(defSau1|defSau|davon|partner|defVoid)$/.test(sc)){for(let p=1;p<4;p++)for(const x of bidOptions(hs[p],o.prio,al)){if(x.tout||x.type==='bettel')continue;const g=makeGame(x.type,x.suit,p);if(declScore(hs[p],g,v)-declThr(g,v)>-1.5)return .45;}
+    // … und kein zweiter Computer mit einem eigenen Sauspiel (sonst spielt oft der andere – mit anderer Rufsau)
+    for(let p=1;p<4;p++)if(p!==w&&B.r[p].zb>-.8)return .5;}
+  switch(sc){
+    case 'defSau1':return def&&o.type==='sau'?(vh===0&&side(o.suit)>=1&&!h.includes(ace)?rr:.5):0;
+    case 'defSau':return def&&o.type==='sau'?(!h.includes(ace)?rr:.5):def?.3:0;
+    case 'davon':{if(!(w>0&&o.type==='sau'&&me.z<.3&&h.includes(ace)))return 0;const k=side(o.suit);
+      // der Spieler kann nur diese Sau rufen – sonst ruft er oft eine andere
+      const only=bidOptions(hs[w],0,al).filter(x=>x.type==='sau').length===1;return k>=(L?4:3)?(vh===0&&only?rr:only?.8:.7):.2+.1*k;}
+    case 'partner':return w>0&&o.type==='sau'&&me.z<.3&&h.includes(ace)?(T>=2&&side(o.suit)<=2?rr:.6):0;
+    case 'declSau':return w===0&&o.type==='sau'?(vh===0?rr:.7):0;
+    case 'decl':return w===0&&(o.type==='sau'||o.type==='solo')?(vh===0?rr:.7):0;
+    case 'declStrong':return w===0?(me.z>.8?rr:.5):0;
+    case 'defSolo':return def&&o.type==='solo'?(T>=2?rr:.7):def&&o.type!=='sau'?.4:0;
+    case 'defSoloVoid':return def&&o.type!=='sau'?(voids()>=1&&T>=1&&hasAT()?rr:.6):def?.2:0;
+    case 'defWenz':return def&&/wenz|geier/.test(o.type)?(hasA()?rr:.6):def&&o.type!=='sau'?.3:0;
+    case 'defVoid':return def?(voids()>=1&&T>=2?rr:.5):0;
+    case 'bid':{if(!me.o)return 0;const z=me.z,hi=[1,2,3].some(p=>B.r[p].o&&B.r[p].z>0&&B.r[p].o.prio>=me.o.prio);
+      const ok=dir<0?(z>-.9&&z<-.05):dir>0?(z>.05&&z<.9):Math.abs(z)<.7;return ok?(vh===0&&!hi?rr:.7):.1;}
+    case 'klopf':{const k=klopfScore(h.slice(0,h.length/2));return k>=3.6&&k<=5.8?(w>=0?rr:.8):.1;}
+    // Grenzfall fürs Kontra: Gegenspieler-Blatt aus den besten ~10 % (gelernte Gewinnchance kontraWin: Sauspiel ≥ 0,5, Solo/Wenz/Geier ≥ 0,37)
+    case 'kontra':{if(!def)return 0;const kw=kontraWin(h,G);return kw!=null&&kw>=(o.type==='sau'?.5:.37)?(o.type!=='sau'||Math.random()<.4?rr:.9):.2;}
+  }
+  return w>=0?rr:0;}
+// sucht bis zu ~0,8 s (in Häppchen, die Oberfläche bleibt flüssig) nach einem passenden Blatt fürs eingestellte Blatt (kurz/lang); Geber wird dafür frei gewählt
+async function pracDeal(k,v,ms){const n=v==='short'?6:8,al=ALLOW();let sc=PRAC_SC[k]||'any';if(Array.isArray(sc))sc=sc[Math.floor(Math.random()*sc.length)];
+  if(sc==='klopf'&&!cfg.klopf)sc='bid';if(sc==='kontra'&&!cfg.kontra)sc='defSolo';
+  const dir=k==='Ansage'?pracBidDir():0,t0=Date.now(),TL=ms||800;let best=null,bs=-1,tries=0,t1=t0;
+  // Davonlaufen ist selten (Sau + 3 bzw. 2 weitere Karten der Ruffarbe): dein Blatt wird mit dieser Farbe vorbelegt, der Rest zufällig – auch das ist eine ganz normale Verteilung
+  const seed=()=>{const X=[0,1,3][Math.floor(Math.random()*3)],D=shuffle(deck(v),Math.random),sx=D.filter(c=>(c>>3)===X&&(c&7)!==7&&(c&7)!==3&&(c&7)!==4);
+    const mine=[X*8+7].concat(sx.slice(0,v==='short'?2:3)),rest=D.filter(c=>!mine.includes(c)),h0=shuffle(mine.concat(rest.slice(0,n-mine.length)),Math.random),r=rest.slice(n-mine.length);
+    return [h0,r.slice(0,n),r.slice(n,2*n),r.slice(2*n,3*n)];};
+  while(tries<1||Date.now()-t0<TL&&tries<60000){tries++;const P=shuffle(deck(v),Math.random),S=sc==='davon'?seed():null;
+    for(let d=0;d<4;d++){const hs=S||dealFrom(P,(d+1)%4,n);const x=pracScore(sc,hs,(d+1)%4,v,al,dir);if(x>bs){bs=x;best={hands:hs,dealer:d};}}
+    if(bs>=1)break;if(Date.now()-t1>30){await new Promise(r=>setTimeout(r,0));t1=Date.now();}}
+  return {hands:best.hands,dealer:best.dealer,hit:bs>=1,sc,tries,ms:Date.now()-t0};}
+function pracThemes(){const S=loadStat(),vr=cfg.variant==='short'?'short':'long',V=(S.v&&S.v[vr])||{bad:{},cnt:{}};
+  const rank=o=>Object.entries(o||{}).filter(([k,x])=>x>0&&PRAC_SC[k]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+  const mine=rank(V.bad).concat(rank(S.bad)).filter((k,i,a)=>a.indexOf(k)===i).slice(0,3);
+  const gen=['search','pull','schmier','Ansage'].filter(k=>!mine.includes(k));
+  return {S,V,vr,mine,list:mine.concat(gen).slice(0,4)};}
+function lernCardHTML(){const P=pracThemes(),S=P.S,sh=P.vr==='short';const k=PRACSEL&&P.list.includes(PRACSEL)?PRACSEL:P.list[0];
+  const avg=S.notes.length?(S.notes.reduce((a,b)=>a+b,0)/S.notes.length).toFixed(1).replace('.',','):'';
+  const head=(S.games?`${S.games} analysierte Spiele${avg?' · Ø Note '+avg:''}${S.pg?` · davon ${S.pg} Übungsrunden`:''}`:'Noch keine analysierten Spiele')+` · ${sh?'kurzes':'langes'} Blatt`;
+  const top=P.mine[0],nm=x=>PRAC_NM[x]||CATN[x]||x;
+  const q=x=>{const b=(P.V.bad||{})[x]||0,c=(P.V.cnt||{})[x]||0;return c>=2?Math.round(Math.min(100,100*b/2/c)):Math.round(Math.min(100,100*(S.bad[x]||0)/2/Math.max(1,S.cnt[x]||1)));};
+  return `<div class="lncard" id="lnCard"><div class="ln-h"><b>📈 Dein Lernstand</b><small>${head}</small></div>
+   ${top?`<p><b>Übungsschwerpunkt:</b> ${CATN[top]||nm(top)} <small>– in ${q(top)}&nbsp;% der Fälle</small></p>`:`<p>Noch kein Übungsschwerpunkt – nach ein paar Spielen mit Analyse steht hier, woran du arbeiten solltest. Bis dahin: such dir ein Thema aus.</p>`}
+   <div class="seg ln-seg">${P.list.map(x=>`<button data-pk="${x}" class="${x===k?'on':''}">${nm(x)}${x===top?'<small>häufigster Fehler</small>':P.mine.includes(x)?'<small>auch oft</small>':''}</button>`).join('')}</div>
+   <p class="desc">${pracLesson(k,P.vr)}</p>
+   <button class="btn pri" id="bPrac">🎯 Übungsrunde: ${nm(k)}</button>
+   <p class="desc" style="margin-top:4px">Normales Spiel, nur passend gegeben · zählt nicht für die Kasse.</p></div>`;}
+function lernBind(start){const c=$('#lnCard');if(!c)return;
+  c.onclick=e=>{const b=e.target.closest('[data-pk]');if(b){PRACSEL=b.dataset.pk;c.outerHTML=lernCardHTML();lernBind(start);return;}
+    if(e.target.closest('#bPrac')){const P=pracThemes();const k=PRACSEL&&P.list.includes(PRACSEL)?PRACSEL:P.list[0];start(k);}};}
 // Ansage-Fehler genauer: zu mutig (Spiel statt „Weiter“), zu vorsichtig („Weiter“ statt Spiel) – lang/kurz getrennt
 function lessonFor(k,e){if(!e||!e.head)return LESSON[k]||'';const sh=RV()==='short';
   if(k==='Klopfen')return e.head==='Geklopft'?LESSON.Klopfen:'Nicht zu vorsichtig: Mit zwei Obern/Untern und einer Sau in den ersten Karten wird es meist ein eigenes Spiel – dann klopfen.';
@@ -6305,6 +6457,7 @@ function startScreen(){
     ${(()=>{const d=ONLINE.doc;if(!d)return '';const free=[1,2,3].filter(i=>!d.seats[i]);if(!free.length)return '';const lab=['','links','gegenüber','rechts'];
       return `<h3>Namen der Computer</h3>`+(ONLINE.host?`<div class="names">${free.map(i=>`<label>${lab[i]}<input data-bot="${i}" maxlength="12" value="${esc(botName(i))}"></label>`).join('')}</div>`:`<div class="desc">${free.map(i=>esc(botName(i))+' ('+lab[i]+')').join(' · ')}</div>`);})()}
    `:`<h2 class="sec-h" id="sec-spiel">🎴 Spiel</h2>
+    ${(()=>{try{return lernCardHTML();}catch(e){return '';}})()}
     <h3>Variante</h3>${seg('variant',[['short','Kurz','24 Karten, ab 9'],['long','Lang','32 Karten, mit 7 und 8']])}
     <h3>Schwierigkeit</h3>${seg('level',LEVELS.map((l,i)=>[i+1,String(i+1),l[0].replace('Fortgeschritten','Fortg.')]))}<div class="desc" id="lvd"></div>
     <h3>Modus</h3>${seg('mode',MODES)}
@@ -6396,7 +6549,8 @@ function startScreen(){
   const info=()=>{const T=TAR(),u=U();for(const k of ['sndCard','sndKlopf','sndMisc','sndHint']){const el=$('#c_'+k);if(el){el.disabled=!cfg.sound;const lb=el.closest('label');if(lb)lb.style.opacity=cfg.sound?'':'.45';}}if($('#strictBox'))$('#strictBox').hidden=cfg.mode==='off';$('#lvd').innerHTML=`<b>${LEVELS[cfg.level-1][0]}:</b> ${LEVELS[cfg.level-1][1]}`;
     $('#tinfo').textContent=`Sauspiel ${T.sau} ${u}, Einzelspiel ${T.solo} ${u} · Schneider +${T.schneider} ${u} · Schwarz +${T.schwarz} ${u}${cfg.lauf?` · je Laufender ${T.lauf} ${u}`:''} · Ramsch ${T.ramsch} ${u} · Tout ×${T.tout}. Klopfen, Kontra und Re verdoppeln jeweils.`;
     for(const k of Object.keys(cfg.tar)){const el=$('#t_'+k);if(el&&document.activeElement!==el)el.value=cfg.tar[k];}
-    const sp=document.querySelector('#ov .seg[data-k="tpre"]');for(const x of sp.children)x.classList.toggle('on',+x.dataset.v===cfg.tpre);};
+    const sp=document.querySelector('#ov .seg[data-k="tpre"]');for(const x of sp.children)x.classList.toggle('on',+x.dataset.v===cfg.tpre);
+    {const lc=$('#lnCard');if(lc&&lc.dataset.v!==cfg.variant){try{lc.outerHTML=lernCardHTML();const n=$('#lnCard');if(n)n.dataset.v=cfg.variant;lernBind(pracStart);}catch(e){}}}};
   showTab();pics();info();
   $('#ov .tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;TAB=b.dataset.t;showTab();$('#ov').scrollTop=0;};
   const goSec=(id,smooth)=>{const el=$('#sec-'+id);if(!el)return;const O=$('#ov'),sn=document.querySelector('#ov .subnav:not([hidden])'),tb=$('#ov .tabs');const off=(sn?sn.offsetHeight:0)+(tb&&getComputedStyle(tb).position==='sticky'?tb.offsetHeight:0)+8;
@@ -6408,7 +6562,7 @@ function startScreen(){
   for(const s of document.querySelectorAll('#ov .seg[data-k]'))s.onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=s.dataset.k;
     cfg[k]=NUMK.includes(k)?+b.dataset.v:b.dataset.v;for(const ss of document.querySelectorAll(`#ov .seg[data-k="${k}"]`))for(const x of ss.children)x.classList.toggle('on',x.dataset.v===b.dataset.v);if(typeof onRulesEdited==='function'&&RULEKEYS.includes(k))onRulesEdited();
     if(k==='tpre'&&cfg.tpre<4)cfg.tar={...TPRESETS[cfg.tpre]};
-    if(k==='perf')applyPerf();
+    if(k==='perf')applyPerf();if(k==='mode')PRACMODE=null;
     setNames();save();pics();info();sizeCards();if(k==='vol')sfx('card');};
   const read=()=>{if(ONL())return read0();read0();};window.SKREAD=read;const read0=()=>{for(const k of ['sort','showLegal','peek','bettel','fg','fw','tout','ramsch','klopf','kontra','lauf','open','lucky','idx','tap','confirm','anim','sound','sndHint','sndCard','sndKlopf','sndSay','sndMisc','talk','chat']){const el=$('#c_'+k);if(el)cfg[k]=el.checked;}
     for(const k of Object.keys(cfg.tar)){const el=$('#t_'+k);if(!el)continue;const v=Math.max(0,Math.min(1000,Math.round(+el.value||0)));if(v!==cfg.tar[k]){cfg.tar[k]=v;cfg.tpre=4;}}
@@ -6426,6 +6580,9 @@ function startScreen(){
   if($('#lbClose'))$('#lbClose').onclick=()=>{if(confirm('Stammtisch endgültig auflösen? Der Code wird ungültig.'))leaveTable(false,'close');};
   if($('#lbQuit'))$('#lbQuit').onclick=()=>{if(confirm('Aus diesem Stammtisch austreten?'))leaveTable(false,'quit');};
   if($('#bGo'))$('#bGo').onclick=()=>{if(running&&!confirm('Laufendes Spiel abbrechen und neu geben?'))return;read();$('#ov').classList.remove('on');newLoop();};
+  function pracStart(k){if(running&&!confirm('Laufendes Spiel abbrechen und eine Übungsrunde geben?'))return;read();
+    if(cfg.mode==='off'){PRACMODE='off';cfg.mode='live';}PRAC={k};$('#ov').classList.remove('on');newLoop();}
+  {const lc=$('#lnCard');if(lc){lc.dataset.v=cfg.variant;lernBind(pracStart);}}
   const back=()=>{read();$('#ov').classList.remove('on');$('#ov').onclick=null;sizeCards();renderSeats();renderHand(waitingCard);if(st)gameBanner();};
   const bb=$('#bBack');if(bb)bb.onclick=back;
   if(running)$('#ov').onclick=e=>{if(e.target===$('#ov'))back();};
