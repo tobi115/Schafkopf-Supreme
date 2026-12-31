@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Schafkopf">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>var SK_VERSION='3.3.2';</script>
+<script>var SK_VERSION='3.3.3';</script>
 <script src="firebase-config.js" onerror="void 0"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schafkopf Trainer</title>
@@ -4234,16 +4234,32 @@ async function aiKlopfA(p){const lv=cfg.level;if(lv<4||!cfg.klopf)return aiKlopf
   let e;try{e=(WK.ok&&WK.fail<=3)?await klopfEVW(...a):await klopfEV(...a);}catch(err){return aiKlopf(p);}
   return e>(lv>=5?3:4)*TAR().sau/10;}
 // Kontra/Re (Stufe 4/5): nach erwartetem Geld (Kontra verdoppelt – lohnt, wenn man im Mittel gewinnt), mit Sicherheitsabstand
-async function aiKontraA(p,isRe){const lv=cfg.level;if(lv<3)return false;const g=st.g,S=g.type==='sau',sd=Math.floor(Math.random()*1e9);
-  if(lv===3){const r=await gameWinProbBest(clone(st),p,16,sd);return isRe?r.win>=.8:r.win>=(S?.7:.78)&&kontraOk(st.hands[p],g);}
-  // Kalibrierung (offene Karten): gegen Sauspiele lohnt Kontra ab ca. 60 % Gewinnchance; gegen Solo/Wenz/Geier überschätzt die Schätzung die Gegenspieler deutlich → erst ab ca. 78 %
-  const th=isRe?[0,lv>=5?.62:.68]:lv>=5?(S?[.1,.6]:[.35,.78]):(S?[.15,.65]:[.4,.8]);
-  let r=await gameWinProbBest(clone(st),p,lv>=5?40:30,sd);
-  // knapp an der Schwelle: nachrechnen (spart Zeit bei klaren Fällen)
-  if(Math.abs(r.win-th[1])<.15){const r2=await gameWinProbBest(clone(st),p,lv>=5?100:40,sd+1);const n1=r.n||1,n2=r2.n||1;
-    r={win:(r.win*n1+r2.win*n2)/(n1+n2),ev:(r.ev*n1+r2.ev*n2)/(n1+n2)};}
-  const m=r.ev/(S?TAR().sau:TAR().solo);
-  return m>=th[0]&&r.win>=th[1];}
+// Kontra/Re der Computer – kalibriert am ECHTEN Spielausgang (Bot gegen Bot, Stufe 5/4, 3.3.1, je Blatt ≥ 2000 Spiele).
+// Die Schätzung mit offenen Karten (MC) überschätzt die Gegenspieler stark – gegen Solo/Wenz/Geier gewann ein Kontra selbst bei MC ≥ 90 % nur gut die Hälfte.
+// Deshalb: Gewinnchance p = σ(a + b·logit(MC-Anteil aus n Stichproben) + c·logit(kontraWin)), je Blatt (lang/kurz), Spielart (Sauspiel / Solo / Wenz+Geier) und n.
+const KCAL={"long":{"sau":{"16":[-0.151,0.287,0.704],"32":[-0.174,0.467,0.468],"46":[-0.177,0.504,0.416],"64":[-0.183,0.617,0.272]},"solo":{"16":[-1.26,0.41,0.299],"32":[-1.55,0.657,0.082],"46":[-1.646,0.728,-0.004],"64":[-1.674,0.762,-0.019]},"wg":{"16":[-1.06,0.321,0.724],"32":[-1.108,0.353,0.659],"46":[-1.157,0.392,0.612],"64":[-1.166,0.411,0.607]}},"short":{"sau":{"16":[-0.043,0.297,0.641],"32":[-0.075,0.444,0.442],"46":[-0.092,0.509,0.355],"64":[-0.115,0.616,0.212]},"solo":{"16":[-0.763,0.352,0.607],"32":[-0.874,0.455,0.504],"46":[-0.907,0.483,0.47],"64":[-0.997,0.567,0.39]},"wg":{"16":[-1.128,0.357,0.443],"32":[-1.244,0.526,0.279],"46":[-1.283,0.569,0.222],"64":[-1.305,0.584,0.195]}}};
+// Schwellen je Stufe (1: nie; 2: nur Blattmodell im Sauspiel; 3: 16 Stichproben; 4: +16 im Grenzfall; 5: +30 im Grenzfall)
+const KTH={"2":0.48,"3":{"sau":0.46,"solo":0.5,"wg":0.5},"4":{"sau":0.54,"solo":0.62,"wg":0.62},"5":{"sau":0.52,"solo":0.62,"wg":0.62}};
+const KTAU={sau:.45,solo:.3,wenz:.33,geier:.33};
+// n Stichproben weiter ziehen (acc sammelt); cond = {k,tau}: nur Verteilungen, in denen der Kontra-Geber k ein Kontra-Blatt hat (Schluss aus seiner Ansage)
+async function kSamp(st0,p,acc,n,rng,cond){let tries=0;while(acc.n<n){const s=sampleWorld(st0,p,rng);tries++;
+    if(cond&&tries<n*12){const q=kontraWin(s.hands[cond.k],s.g);if(q!==null&&q<cond.tau)continue;}
+    playoutBest(s);const r=result(s);acc.n++;if((s.team[p]===1)===r.win)acc.w++;if(acc.n%4===0)await yld();}
+  return acc;}
+function kCalP(acc,kw,D,grp,n){const c=KCAL[D][grp][n],x=Math.log((acc.w+.5)/(acc.n-acc.w+.5)),q=Math.min(.999,Math.max(.001,kw));
+  return 1/(1+Math.exp(-(c[0]+c[1]*x+c[2]*Math.log(q/(1-q)))));}
+async function aiKontraA(p,isRe){const lv=cfg.level;if(lv<2)return false;const g=st.g,D=st.variant==='short'?'short':'long',rng=mulberry(Math.floor(Math.random()*1e9)),s0=clone(st);
+  const grp=g.tout?null:g.type==='sau'?'sau':g.type==='solo'?'solo':g.type==='wenz'||g.type==='geier'?'wg':null;
+  if(isRe){if(lv<3)return false;// Re: nur, wenn die eigene Seite auch NACH dem Kontra klar vorn liegt (Verteilungen passend zum Kontra-Blatt des Gegners)
+    const k=st.kontraBy,cond=lv>=4&&k!=null&&k>=0?{k,tau:KTAU[g.type]||.33}:null;const a=await kSamp(s0,p,{w:0,n:0},lv>=5?32:lv===4?32:16,rng,cond);
+    return a.w/a.n>=(lv>=5?.94:lv===4?.97:.94);}
+  const h=st.hands[p],kw=kontraWin(h,g);
+  if(!grp||kw===null){if(lv<3)return false;const a=await kSamp(s0,p,{w:0,n:0},16,rng);return a.w/a.n>=.9&&kontraOk(h,g);}
+  if(lv===2)return grp==='sau'&&kw>=KTH[2];
+  const T=KTH[lv][grp];if(T>=1)return false;
+  const a=await kSamp(s0,p,{w:0,n:0},16,rng);let q=kCalP(a,kw,D,grp,16);
+  if(lv>=4&&Math.abs(q-T)<.08){const n=lv>=5?46:32;await kSamp(s0,p,a,n,rng);q=kCalP(a,kw,D,grp,n);}
+  return q>=T;}
 function aiBid(p,opts){
   const lv=cfg.level;const N=pfN([0,10,18,36,70,130][lv],6);let best=null,bev=-1e9;
   for(const o of opts){const r=simBid(R.hands,p,o,R.vh,RV(),N,Math.floor(Math.random()*1e9),TAR());
@@ -4465,13 +4481,18 @@ function kontraFacts(hand,g,me,decl,isRe){
 async function analyzeKontra(ctx,did,isRe,r){
   if(ctx.dead)throw 'abort';
   const nm=isRe?'Re':'Kontra';let grade=null,text='';
-  const ein=st.g.type!=='sau'&&!isRe,hi=isRe?.78:ein?.70:.65,lo=isRe?.70:ein?.62:.58,thr=isRe?'78':ein?'70':'65';
+  const ein=st.g.type!=='sau'&&!isRe;let hi=isRe?.78:ein?.70:.65,lo=isRe?.70:ein?.62:.58;
   // Kontra wird meist schnell entschieden → oft nur 30 Stichproben (± 8 %). Liegt die Chance nah an einer Schwelle: nachrechnen.
   {const n=r.n||160,p0=r.win,se=Math.sqrt(Math.max(.04,p0*(1-p0))/n);
    if(n<120&&[lo,hi,hi+.08].some(t=>Math.abs(p0-t)<2*se)){const more=await gameWinProbBest(clone(st),0,Math.max(60,n),99173+st.nPer*7+(isRe?1:0));if(ctx.dead)throw 'abort';
      const m=more.n||60;r={...r,win:(p0*n+more.win*m)/(n+m),n:n+m};}}
-  const p=r.win;
-  if(did){if(p>=hi){grade='gut';text=`${nm} war berechtigt: Bei bestem Spiel aller gewinnt deine Seite ${pct(p)}.`;}
+  let p=r.win;
+  // Offene Stichproben überschätzen die Gegenspieler (v. a. gegen Solo/Wenz/Geier) – auf echte Bot-Ergebnisse kalibrieren
+  if(!isRe&&typeof kCalP==='function'){const g=st.g,grp=g.tout?null:g.type==='sau'?'sau':g.type==='solo'?'solo':(g.type==='wenz'||g.type==='geier')?'wg':null,kw=typeof kontraWin==='function'?kontraWin(st.hands[0],g):null;
+    if(grp&&kw!=null){const n=r.n||60,b=n>=64?64:n>=46?46:n>=32?32:16,w=Math.round(p*n);try{p=kCalP({w,n},kw,st.variant==='short'?'short':'long',grp,b);hi=.55;lo=.48;}catch(e){}}}
+  if(isRe){hi=.9;lo=.8;}
+  const thr=Math.round(hi*100)+'';
+  if(did){if(p>=hi){grade='gut';text=`${nm} war berechtigt: Deine Seite gewinnt geschätzt ${pct(p)}.`;}
     else if(p>=lo){grade='ungenau';text=`${nm} war gewagt: Deine Seite gewinnt ${p<.03?'praktisch nie':'nur '+pct(p)} – für ${nm} sollten es mindestens ${thr} % sein.`;}
     else if(p<.5){grade='fehler';text=p<.5?`${nm} war ein Fehler: Deine Seite gewinnt ${p<.03?'praktisch nie':'nur '+pct(p)} – sie verliert also öfter, als sie gewinnt, und zahlt jetzt doppelt.`:`${nm} war zu gewagt: Die Simulation sieht deine Seite nur bei ${pct(p)} – für ${nm} braucht es dort mindestens ${thr} %.`;}else{grade='ungenau';text=`${nm} war sehr gewagt: Deine Seite gewinnt ${p<.03?'praktisch nie':'nur '+pct(p)} – knapp über der Hälfte, für ${nm} sollten es mindestens ${thr} % sein.`;}}
   else if(p>=hi+.08&&(isRe||kontraOk(st.hands[0],st.g))){grade=p>=hi+.17?'fehler':'ungenau';text=`Hier hätte sich ${nm} gelohnt: Deine Seite gewinnt ${pct(p)}${grade==='fehler'?' – das wäre fast sicher doppeltes Geld gewesen':''}.`;}
@@ -5997,7 +6018,7 @@ async function runRound(ctx){
     else if(p===0){const s0=clone(st);const P=cfg.mode!=='off'?preStart('kontra',ctrl=>gameWinProbBest(s0,0,160,Math.floor(Math.random()*1e9),null,ctrl),30):null;
       const k=await ask(ctx,`Kontra geben gegen ${gameName(g)}?`,[{l:'Nein',v:false},{l:'Kontra',v:true,cls:'pri'}]);
       if(P){const ev=await analyzeKontra(ctx,k,false,await preGet(P,'Analysiere …'));if(ev)ev.snap={type:'kontra',hands:st.hands.map(h=>h.slice())};await feedback(ctx,ev,false);}if(k){R.kontra=0;st.kontraBy=0;}}
-    else if(cfg.level>=3){const k=await aiKontraA(p,false);if(ctx.dead)throw 'abort';if(k){R.kontra=p;st.kontraBy=p;}}
+    else if(cfg.level>=2){const k=await aiKontraA(p,false);if(ctx.dead)throw 'abort';if(k){R.kontra=p;st.kontraBy=p;}}
     if(R.kontra>=0){sfx('kontra');if(R.kontra===0||!cfg.talk)bubble(R.kontra,'<b>Kontra!</b>',2000);else talk(R.kontra,'kontra');toast(`${R.kontra===0?'Du gibst':NAMES[R.kontra]+' gibt'} Kontra!`);renderSeats();gameBanner();await wait(ctx,900);}
   }
   if(R.kontra>=0){
